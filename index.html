@@ -653,12 +653,19 @@ const SFX = (() => {
   const ALIAS = { besta:['pancada', 1.9, .4], gelo:['brilho', 1.5, .3], gelo_acerto:['acerto', 1.7, .4] };
   let ac = null, master = null, on = true; const buf = {}, last = {};
   try { on = localStorage.getItem('torre-som') !== '0'; } catch (e) {}
+  // iPhone: o som só é liberado quando o dedo SOLTA (touchend/pointerup/click), não no pointerdown; por isso unlock roda nesses eventos também,
+  // toca um silêncio curtinho para destravar, volta depois de trocar de app ('interrupted') e pede para tocar mesmo com a chave do silencioso
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
   function unlock() {
-    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    if (ac) { if (ac.state !== 'running') ac.resume().catch(() => {}); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     ac = new AC(); master = ac.createGain(); master.connect(ac.destination);
-    for (const n of Object.keys(VOL)) fetch('assets/sons/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(d => { buf[n] = d; }).catch(() => {});
+    try { const s = ac.createBufferSource(); s.buffer = ac.createBuffer(1, 1, 22050); s.connect(ac.destination); s.start(0); } catch (e) {}
+    if (ac.state !== 'running') ac.resume().catch(() => {});
+    for (const n of Object.keys(VOL)) fetch('assets/sons/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(d => { buf[n] = d; }).catch(() => {});
   }
+  for (const ev of ['touchend', 'pointerup', 'click', 'keydown']) addEventListener(ev, unlock, true);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && ac && ac.state !== 'running') ac.resume().catch(() => {}); });
   // gap: intervalo mínimo entre repetições do mesmo som (evita metralhadora com 6 torres); vary: variação de tom
   function play(n, o = {}) {
     if (ALIAS[n]) { const [m, r, v] = ALIAS[n]; o = { ...o, rate:r, vol:(o.vol ?? 1)*v/(VOL[m] ?? .7), key:n }; n = m; }
