@@ -4,7 +4,7 @@
 // Sem ctx.filter (o Safari do iPhone não tem): a versão branca do acerto é pré-calculada.
 const Inimigos = (() => {
 const RAD = Math.PI/180, cl = k => Math.max(0, Math.min(1, k)), ease = k => k < .5 ? 2*k*k : 1 - ((-2*k + 2) ** 2)/2;
-const IMG = {}; let AR = null, GN = null;
+const IMG = {}; let AR = null, GN = null, DR = null;
 function white(img) { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d');
   g.drawImage(img, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); return c; }
 // variações da aranha só por cor (sem imagem nova): a runa laranja muda de cor e o corpo ganha um tom
@@ -17,8 +17,8 @@ function recolor(img, T) { const c = document.createElement('canvas'); c.width =
   g.putImageData(d, 0, 0); return c; }
 const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 async function load(base = 'assets/inimigos/') {
-  [AR, GN] = await Promise.all([fetch(base + 'aranha.json?v=1').then(r => r.json()), fetch(base + 'gnomo.json?v=3').then(r => r.json())]);
-  const names = ['aranha_corpo', ...AR.legs.map((_, i) => 'aranha_pata' + i), ...Object.keys(GN).map(n => /^gnomo\d_/.test(n) ? n : 'gnomo_' + n), 'gnomo_perna_f', 'gnomo_perna_t'];
+  [AR, GN, DR] = await Promise.all([fetch(base + 'aranha.json?v=1').then(r => r.json()), fetch(base + 'gnomo.json?v=4').then(r => r.json()), fetch(base + 'dragao.json?v=1').then(r => r.json())]);
+  const names = ['aranha_corpo', ...AR.legs.map((_, i) => 'aranha_pata' + i), ...Object.keys(GN).map(n => /^(gnomo\d|cura)_/.test(n) ? n : 'gnomo_' + n), 'gnomo_perna_f', 'gnomo_perna_t', 'dragao_corpo', 'dragao_asa_a', 'dragao_asa_b'];
   await Promise.all(names.map(async n => { IMG[n] = await loadImg(base + n + '.png?v=3'); IMG[n + '_w'] = white(IMG[n]); }));
   for (const t of [2, 3]) for (const n of names.filter(n => n.startsWith('aranha'))) { IMG[n + '_t' + t] = recolor(IMG[n], AR_TIER[t]); IMG[n + '_t' + t + '_w'] = IMG[n + '_w']; }
 }
@@ -62,10 +62,11 @@ function aranha(ctx, WT, o) {
 const GVIEW = { right:['right',1], left:['right',-1], front:['front',1], back:['back',1],
   qfront_r:['qfront',1], qfront_l:['qfront',-1], qback_r:['qback',1], qback_l:['qback',-1] };
 const GN_H = 46;     // altura do gnomo nível 1 no mundo
-const gkey = (tier, nm) => tier > 1 ? `gnomo${tier}_${nm}` : nm, gimg = (tier, nm) => tier > 1 ? `gnomo${tier}_${nm}` : 'gnomo_' + nm;
+// pref: outro personagem na mesma folha de vistas do gnomo (o curandeiro 'cura'), com as mesmas pernas
+const gkey = (tier, nm, pref) => pref ? `${pref}_${nm}` : tier > 1 ? `gnomo${tier}_${nm}` : nm, gimg = (tier, nm, pref) => pref ? `${pref}_${nm}` : tier > 1 ? `gnomo${tier}_${nm}` : 'gnomo_' + nm;
 // o: { x, y, view, tier (1..3), lt, flash, alpha, die (0..1 ou null), cast (0..1 ou null) }
 function gnomo(ctx, WT, o) {
-  const tier = o.tier || 1, [nm, mir] = GVIEW[o.view] || GVIEW.right, I = GN[gkey(tier, nm)] || GN[nm], img = im(GN[gkey(tier, nm)] ? gimg(tier, nm) : 'gnomo_' + nm, o.flash);
+  const tier = o.tier || 1, [nm, mir] = GVIEW[o.view] || GVIEW.right, I = GN[gkey(tier, nm, o.pref)] || GN[nm], img = im(GN[gkey(tier, nm, o.pref)] ? gimg(tier, nm, o.pref) : 'gnomo_' + nm, o.flash);
   const size = GN_H*(1 + .08*(tier - 1)), s = size/I.h, w = o.lt*8.5, die = o.die == null ? -1 : o.die, L = I.legs, Hh = img.height, Ww = img.width;
   const side = nm === 'right' || nm === 'qfront' || nm === 'qback', walking = die < 0 && o.cast == null;
   ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y);
@@ -101,15 +102,40 @@ function gnomo(ctx, WT, o) {
     if (L.x1 < Ww) ctx.drawImage(img, L.x1, L.cut, Ww - L.x1, Hh - L.cut, L.x1, L.cut, Ww - L.x1, Hh - L.cut);
   } else ctx.drawImage(img, 0, 0);
   if (o.cast != null && I.gem && !o.flash) {   // a pedra do cajado acende no feitiço
-    const k = Math.sin(Math.PI*cl(o.cast)), [gx, gy] = I.gem, r = (14 + 22*k)/s, col = GEMCOL[tier];
+    const k = Math.sin(Math.PI*cl(o.cast)), [gx, gy] = I.gem, r = (14 + 22*k)/s, col = o.pref ? GEMCOL[o.pref] : GEMCOL[tier];
     ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, r);
     g.addColorStop(0, `rgba(${col},${.9*k})`); g.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(gx, gy, r, 0, 7); ctx.fill(); }
   ctx.restore();
 }
-const GEMCOL = { 1:'170,255,130', 2:'130,200,255', 3:'220,140,255' };
+const GEMCOL = { 1:'170,255,130', 2:'130,200,255', 3:'220,140,255', cura:'255,225,120' };
 // ponta do cajado no mundo (de onde sai o feitiço)
-function gnomoGem(o) { const tier = o.tier || 1, [nm, mir] = GVIEW[o.view] || GVIEW.right, I = GN[gkey(tier, nm)] || GN[nm], s = GN_H*(1 + .08*(tier - 1))/I.h;
+function gnomoGem(o) { const tier = o.tier || 1, [nm, mir] = GVIEW[o.view] || GVIEW.right, I = GN[gkey(tier, nm, o.pref)] || GN[nm], s = GN_H*(1 + .08*(tier - 1))/I.h;
   if (!I.gem) return [o.x, o.y - GN_H*.6]; return [o.x + mir*(I.gem[0] - I.ax)*s, o.y + (I.gem[1] - I.ay)*s]; }
 
-return { load, aranha, gnomo, gnomoGem, GN_H };
+// ---- dragão -------------------------------------------------------------------------------
+// Vista de cima, como a aranha: corpo inteiro + duas asas que batem (encolhem no comprimento a partir da raiz, no ombro).
+// Voa a DR_ALT acima do chão; a sombra fica na estrada. o: { x, y (chão), ang, lt, flash, alpha, die (0..1), sopro (0..1 ou null), k }
+const DR_S = .19, DR_ALT = 62;
+function dragaoPose(o) { const die = o.die == null ? -1 : o.die; return { alt: DR_ALT*(die < 0 ? 1 : 1 - ease(cl(die/.7))) + (die < 0 ? 4*Math.sin(o.lt*3) : 0), s: DR_S*(o.k || 1) }; }
+function dragao(ctx, WT, o) {
+  const die = o.die == null ? -1 : o.die, { alt, s } = dragaoPose(o), F = DR.f, [cx, cy] = DR.c;
+  const bat = o.sopro != null ? .82 + .1*Math.sin(o.lt*16) : die >= 0 ? .5 + .4*Math.sin(die*30)*(1 - die) : .55 + .45*Math.sin(o.lt*7);
+  ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y);
+  ctx.save(); ctx.scale(1, .45); ctx.globalAlpha = .22*(o.alpha ?? 1)*(die < 0 ? 1 : 1 - die); ctx.fillStyle = '#000';   // sombra no chão, do tamanho das asas
+  ctx.beginPath(); ctx.ellipse(0, 0, 70*s/DR_S*(.7 + .3*bat), 42*s/DR_S, 0, 0, 7); ctx.fill(); ctx.restore();
+  ctx.globalAlpha = (o.alpha ?? 1)*(die < 0 ? 1 : 1 - cl((die - .6)/.4));
+  ctx.translate(0, -alt); ctx.rotate(o.ang + (die >= 0 ? .8*ease(cl(die/.7)) : 0)); ctx.scale(1, .85);
+  if (o.sopro != null) ctx.translate(-6*Math.sin(Math.PI*cl(o.sopro/.3)), 0);   // recua a cabeça antes de soltar o fogo
+  ctx.scale(s, s); ctx.translate(-cx, -cy);
+  for (const A of DR.asas) { const g = im(A.n, o.flash), P = DR[A.n];
+    ctx.save(); ctx.translate(A.sock[0], A.sock[1]); ctx.scale(1, bat); ctx.translate(-A.root[0], -A.root[1]);
+    ctx.drawImage(g, P.x, P.y, g.width*F, g.height*F); ctx.restore(); }
+  const b = im('dragao_corpo', o.flash); ctx.drawImage(b, DR.dragao_corpo.x, DR.dragao_corpo.y, b.width*F, b.height*F);
+  ctx.restore();
+}
+// boca do dragão no mundo (de onde sai o fogo)
+function dragaoBoca(o) { const { alt, s } = dragaoPose(o), dx = (DR.boca[0] - DR.c[0])*s, dy = (DR.boca[1] - DR.c[1])*s*.85, c = Math.cos(o.ang), n = Math.sin(o.ang);
+  return [o.x + dx*c - dy*n, o.y - alt + dx*n + dy*c]; }
+
+return { load, aranha, gnomo, gnomoGem, dragao, dragaoBoca, GN_H, DR_ALT };
 })();
