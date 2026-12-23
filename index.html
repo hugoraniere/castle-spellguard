@@ -164,6 +164,8 @@ const HUD = { x:8, y:8, s:1 }, BAR = { on:false, top:0, bot:0 }, UI = { inL:0, i
 const UW = 1000, UH = 560; let UT = new DOMMatrix(), UV = [0, 0, UW, UH];
 const SAFEBOX = document.getElementById('safe');
 // tela cheia: onde o navegador deixa (Android, computador); no iPhone, só adicionando à Tela de Início
+// iPhone/iPad no Safari, fora do claude.ai e fora do app da Tela de Início: só lá a dica de tela cheia funciona
+const IOS_DICA = /iP(hone|od|ad)/.test(navigator.userAgent) && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches && window.top === window;
 const FS = { can: !!(document.fullscreenEnabled || document.webkitFullscreenEnabled),
   on: () => !!(document.fullscreenElement || document.webkitFullscreenElement),
   toggle() { const d = document.documentElement; try {
@@ -867,7 +869,8 @@ function drawScreen() {
     if (t > .8) reg('img', R(-lw/2, -lh/2, lw, lh), { label:'logo' }); ctx.restore();
     if (t > 1) { const a = cl((t - 1)/.4), g = ctx.createLinearGradient(0, UV[3] - 110, 0, UV[3]);
       g.addColorStop(0, 'rgba(14,10,30,0)'); g.addColorStop(1, `rgba(14,10,30,${.6*a})`); ctx.fillStyle = g; ctx.fillRect(UV[0], UV[3] - 110, UV[2] - UV[0], 110);
-      ctx.save(); ctx.globalAlpha = a*(.7 + .3*Math.sin(t*3.2)); label('Toque para começar', R(b.x, b.y + b.h - 44, b.w, 44), 34, { stroke:'#2a1a0e', fill:'#fff8e6', box:b }); ctx.restore(); }
+      ctx.save(); ctx.globalAlpha = a*(.7 + .3*Math.sin(t*3.2)); label('Toque para começar', R(b.x, b.y + b.h - 44, b.w, 44), 34, { stroke:'#2a1a0e', fill:'#fff8e6', box:b }); ctx.restore();
+    if (IOS_DICA) { ctx.save(); ctx.globalAlpha = a; label('Tela cheia no iPhone: Compartilhar → Adicionar à Tela de Início', R(b.x, b.y + 6, b.w, 30), 20, { stroke:'#2a1a0e', fill:'#ffe08a', box:b }); ctx.restore(); } }
     return; }
   cornerBtns();
   if (UI.screen === 'menu') {
