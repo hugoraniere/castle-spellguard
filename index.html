@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Castle Spellguard</title>
-<meta name="claude:search" content="Castle Spellguard: protótipo jogável de tower defense para celular, com tela de abertura, menu, pontuação, estrelas e placar. Trolls andam por uma estrada sinuosa até o portão de uma escola de magia, e o jogador constrói torres de mago (raio num alvo) e de mago de fogo (bola de fogo com dano em área) nas plataformas de pedra. As torres evoluem de madeira a pedra em três níveis, e os trolls das últimas ondas vêm de capacete e armadura. Ondas sem fim, ouro e HUD. Cristais ganhos em cada partida ficam guardados e compram, numa loja do menu, novas torres, armas do castelo, bônus e uma habilidade.">
+<meta name="claude:search" content="Castle Spellguard: protótipo jogável de tower defense para celular, com tela de abertura, menu, pontuação, estrelas e placar. Trolls andam por uma estrada sinuosa até o portão de uma escola de magia, e o jogador constrói torres de mago (raio num alvo) e de mago de fogo (bola de fogo com dano em área) nas plataformas de pedra. As torres evoluem de madeira a pedra em três níveis, e os trolls das últimas ondas vêm de capacete e armadura. Ondas sem fim, ouro e HUD. Cristais ganhos em cada partida ficam guardados e compram, numa loja do menu, novas torres, armas do castelo, bônus e uma habilidade. Ondas sem fim com ciclo do tempo: noite escura com tochas e monstros de olhos acesos, e inverno com o mapa coberto de neve.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Lilita+One&display=swap" rel="stylesheet">
 <style>
@@ -90,7 +90,7 @@ const nCura = i => i < 5 ? 0 : i >= 12 && (i % 3 === 0) ? 2 : 1, nDragao = i => 
 // saci: a partir da 7ª onda, em trio que cresce devagar; jabuti: a partir da 10ª, à frente de um grupo de trolls (para o escudo valer)
 const ESTREIA = { saci:6, jabuti:9 };
 const nSaci = i => i < ESTREIA.saci ? 0 : Math.min(3 + Math.floor((i - ESTREIA.saci)/2), 9), nJabuti = i => i < ESTREIA.jabuti ? 0 : Math.min(1 + Math.floor((i - ESTREIA.jabuti)/4), 3);
-function waveCounts(i) { const w = WAVE(i), ns = i >= 2 ? Math.min(3 + Math.round(1.6*(i - 2)), 24) : 0, ng = i >= 4 ? Math.min(6 + 2*Math.floor((i - 4)/2), 16) : 0, nc = nCura(i), nd = nDragao(i), nsa = nSaci(i), nj = nJabuti(i);
+function waveCounts(i) { const w = WAVE(i), ns = i >= 2 ? Math.round(Math.min(3 + Math.round(1.6*(i - 2)), 24)*(fase(i).noite ? NOITE.aranhas : 1)) : 0, ng = i >= 4 ? Math.min(6 + 2*Math.floor((i - 4)/2), 16) : 0, nc = nCura(i), nd = nDragao(i), nsa = nSaci(i), nj = nJabuti(i);
   return { nt: Math.max(4, w.n - Math.round(ns*.5) - Math.round(ng*.4) - 2*nd - Math.round(nsa*.2) - nj), ns, ng, nc, nd, nsa, nj }; }
 function waveList(i) { const w = WAVE(i), { nt, ns, ng, nc, nd, nsa, nj } = waveCounts(i), L = Array.from({ length: nt }, () => ({ kind:'troll', gap:w.gap }));
   for (let k = 0; k < ns; k++) L.splice(1 + Math.floor(Math.random()*L.length), 0, { kind:'aranha', gap:.55 });   // aranhas espalhadas
@@ -154,6 +154,28 @@ const LVL = t => TT[t.type].lv[t.lvl];
 // obra: segundos para construir (nível 1) e para melhorar para o nível 2 e 3. Durante a obra a torre não atira.
 const OBRA = [3, 6, 10];
 const rangeOf = t => LVL(t).range*(ALTO.has(t.spot) ? ALCANCE_ALTO : 1);   // na colina a torre enxerga mais longe
+// ---- ciclo do tempo: 4 ondas de verão, 4 de inverno, e assim por diante; a noite vem a cada 3 ondas
+// (no inverno, uma onda sim, uma não). Poucas regras e muito visual: o mapa e os monstros mudam, e a troca aparece no meio da tela.
+const TEMPO_ON = new URLSearchParams(location.search).get('tempo') !== '0';   // ?tempo=0 desliga (simulação "antes")
+const ESTACOES = ['verao', 'inverno'], EST_ONDAS = 4;
+const ESTACAO = {
+  verao:   { nome:'Verão' },
+  inverno: { nome:'Inverno', fogo:{ dano:.85, area:.95 }, gelo:{ lento:.1, tempo:1.25, congela:.08, congelaK:2 }, noiteCada:2 } };   // fogo mais fraco, gelo mais forte
+const NOITE = { trollHp:1.15, aranhas:1.35 };   // à noite: trolls mais fortes e mais aranhas
+const NEUTRA = { est:null, noite:false, E:{} };
+function fase(i) { if (!TEMPO_ON) return NEUTRA; i = Math.max(0, i); const est = ESTACOES[Math.floor(i/EST_ONDAS) % ESTACOES.length], E = ESTACAO[est];
+  return { est, E, noite: E.noiteCada ? i % E.noiteCada === 1 : i % 3 === 2 }; }
+const FASE = () => fase(S.wave);
+const CEU = { n:0, neve:0, rn:0, rneve:0, queda:0 };   const FLOCOS = [];   // neve caindo (ver flocosUpdate)   // o céu de agora: 0 a 1 de noite e de neve (muda aos poucos)
+const fogoK = () => { const f = FASE().E.fogo; return { dano: f ? f.dano : 1, area: f ? f.area : 1 }; };
+function geloL(L) { const g = FASE().E.gelo; if (!g) return L; const c = L.congela || g.congela || 0;
+  return { ...L, lento: Math.min(.8, L.lento + g.lento), lentoT: L.lentoT*g.tempo, congela: c*g.congelaK }; }
+// o aviso do meio da tela: o que mudou em uma linha
+function avisoFase(f, ant) { if (!f.est) return null;
+  if (f.est !== ant.est) return f.est === 'inverno' ? { icone:'neve', titulo:'Inverno', sub:'Fogo mais fraco, gelo mais forte' } : { icone:'sol', titulo:'Verão', sub:'O gelo derreteu' };
+  if (f.noite && !ant.noite) return { icone:'lua', titulo:'Noite', sub:'Trolls mais fortes e mais aranhas' };
+  if (!f.noite && ant.noite) return { icone:'sol', titulo:'Amanhece', sub:'' };
+  return null; }
 const TROLL_K = .15, TROLL_SPEED = 46;
 // ouro por troll: cresce com a vida dele e ganha extra pelo capacete ou armadura
 const trollGold = (hp, arm) => 8 + Math.round(hp/20) + 4*arm;
@@ -312,7 +334,7 @@ function naCupula(x0, y0, x1, y1, cx, cy, rx, ry) {   // primeiro ponto do segme
 
 // ---- estado ----
 let S;
-function reset() {
+function reset() { CEU.n = CEU.neve = CEU.rn = CEU.rneve = CEU.queda = 0; FLOCOS.length = 0;
   S = { gold:140 + 20*lojaLv('ouro'), lives:vidaPortao(), livesMax:vidaPortao(), gateHit:0, gateFall:-1, fechada:new Set(Object.keys(FECHADA).map(Number)), limpos:0, wave:0, mode:'build', next:WAIT.first, trolls:[], extra:[], list:[], pocas:[], towers:SPOTS.map(() => null), shots:[], fire:[], trail:[], fx:[], queue:0, spawnT:0, time:0,
         sel:null, paused:false, speed:1, banner:{text:'Defenda o castelo!', sub:'Construa torres nas plataformas. Os trolls não param de vir!', t:0, dur:4.5}, shake:0, hurt:0, heartBump:0, coinBump:0,
         kills:0, perfect:0, waveHurt:false, end:null,
@@ -377,12 +399,12 @@ function startWave() { if (S.mode !== 'build') return; if (Math.random() < .7) A
     : S.wave === 7 ? { text:'Dragão!', sub:'Voa por cima de tudo e queima as torres. Torre destruída se conserta com o martelo.', t:0, dur:4.2 }
     : S.wave === ESTREIA.saci ? { text:'Sacis!', sub:'Pulam rápido e às vezes somem num redemoinho. Fogo e óleo ainda acertam.', t:0, dur:4.2 }
     : S.wave === ESTREIA.jabuti ? { text:'Jabuti!', sub:'Lento e duro. Às vezes protege os vizinhos com um escudo. Derrube-o primeiro.', t:0, dur:4.2 }
-    : { text:`Onda ${S.wave + 1}`, sub: waveDesc(S.wave), t:0 }; }
+    : { text:`Onda ${S.wave + 1}${FASE().noite ? ' · Noite' : ''}`, sub: waveDesc(S.wave), t:0 }; }
 const armNote = w => w.arm[2] > 0 ? ', alguns de armadura' : w.arm[1] > 0 ? ', alguns de capacete' : '';
 function makeEnemy(kind, d = 0, tier) { const K = KIND[kind], w = WAVE(S.wave); let arm = 0;
   if (kind === 'troll') { const u = Math.random(); arm = u < w.arm[2] ? 2 : u < w.arm[2] + w.arm[1] ? 1 : 0; }
   tier = tier || (kind === 'aranha' || kind === 'gnomo' ? tierFor(S.wave) : kind === 'jabuti' ? tierFor(S.wave - 4) : 1); const T = TIER[kind];
-  const hp = Math.max(8, Math.round(w.hp*K.hp*ARMOR[arm].hp*T.hp[tier - 1]));
+  const noiteT = FASE().noite && kind === 'troll', hp = Math.max(8, Math.round(w.hp*K.hp*ARMOR[arm].hp*T.hp[tier - 1]*(noiteT ? NOITE.trollHp : 1)));
   return { kind, tier, lvl: NIVEL(S.wave) + 2*(tier - 1), d, hp, max:hp, arm, gold: kind === 'filhote' ? 2 : Math.round(trollGold(hp, arm)*K.gold), state:'walk', stop: STOP - (kind === 'saci' ? 9 + 4*Math.random() : Math.random()*(kind === 'troll' ? 30 : kind === 'jabuti' ? 0 : 46) + (kind === 'jabuti' ? 22 : 0)),   // jabuti: casco no chão, à frente da porta   // saci: um passo à frente da porta, para o chute aparecer t:0, flash:0,
     view:'right', hold:0, ang:0, castCd: 1 + Math.random()*2, walk:Math.random()*3, speed: TROLL_SPEED*K.speed*T.speed[tier - 1]*(1 + .04*Math.min(S.wave, 12))*(0.94 + Math.random()*.12) }; }
 function spawn() { const e = S.list.shift() || { kind:'troll', gap:1 }; S.trolls.push(makeEnemy(e.kind)); return e.gap; }
@@ -410,7 +432,7 @@ function hurt(tr, dmg, x, y) { if (tr.escudo > 0) { const a = Math.min(tr.escudo
 function incoming(tr) { let d = 0; for (const sh of S.shots) if (sh.target === tr) d += sh.dmg*ARMOR[tr.arm].mul;
   for (const t of S.towers) if (t && (t.type === 'mago' || t.type === 'mira') && t.atk && !t.atk.fired && t.atk.target === tr) d += LVL(t).dmg*ARMOR[tr.arm].mul; return d; }
 function update(dt) {
-  S.time += dt; S.banner.t += dt; S.shake = Math.max(0, S.shake - dt); S.hurt = Math.max(0, S.hurt - dt); S.heartBump = Math.max(0, S.heartBump - dt); S.coinBump = Math.max(0, S.coinBump - dt);
+  S.time += dt; ceuUpdate(dt); S.banner.t += dt; S.shake = Math.max(0, S.shake - dt); S.hurt = Math.max(0, S.hurt - dt); S.heartBump = Math.max(0, S.heartBump - dt); S.coinBump = Math.max(0, S.coinBump - dt);
   if (!S.end && S.mode !== 'lost') for (const k of HAB_ORDEM) { const h = S.hab[k]; h.pronta = Math.max(0, h.pronta - dt); h.aperto = Math.max(0, (h.aperto || 0) - dt); if (h.cd > 0 && (h.cd -= dt) <= 0) { h.cd = 0; h.pronta = PRONTA_T; } }   // recarga
   if (S.aviso) S.aviso.t += dt; S.parado = Math.max(0, S.parado - dt); if (S.escPortao > 0 && (S.escPortao -= dt) <= 0) { S.escPortao = 0; quebraEscudo(...CUP_PORTAO, 'portao'); }
   if (S.mode === 'wave' && S.queue > 0) { S.spawnT -= dt; if (S.spawnT <= 0) { S.spawnT = spawn(); S.queue--; } }
@@ -500,9 +522,9 @@ function update(dt) {
     if (TT[t.type].arma) { armaUpdate(t, L, dt); continue; }
     if (t.atk) { t.atk.t += dt;
       if (!t.atk.fired && t.atk.t >= .32) { t.atk.fired = true; const [x,y] = tipOf(t), tr = t.atk.target;
-        if (t.type === 'fogo') { const dur = .75, [tx, ty] = at(tr.d + (tr.state === 'walk' ? tr.speed*dur : 0)); S.fire.push({ x0:x, y0:y, tx, ty, t:0, dur, dmg:L.dmg, area:L.area, lvl:t.lvl }); SFX.play('fogo', { gap:.08 }); }
+        if (t.type === 'fogo') { const dur = .75, [tx, ty] = at(tr.d + (tr.state === 'walk' ? tr.speed*dur : 0)); const fk = fogoK(); S.fire.push({ x0:x, y0:y, tx, ty, t:0, dur, dmg:L.dmg*fk.dano, area:L.area*fk.area, lvl:t.lvl }); SFX.play('fogo', { gap:.08 }); }
         else if (t.type === 'mira') { SFX.play('besta', { gap:.07 }); const crit = Math.random() < L.crit; S.shots.push({ kind:'mira', x, y, target:tr, dmg:L.dmg*(crit ? 2 : 1), crit, lvl:t.lvl, tx:0, ty:0, vx:0, vy:0, life:0, v:1300 }); }
-        else if (t.type === 'gelo') { SFX.play('gelo', { gap:.07 }); S.shots.push({ kind:'gelo', x, y, target:tr, dmg:L.dmg, L, lvl:t.lvl, tx:0, ty:0, vx:0, vy:0, life:0 }); }
+        else if (t.type === 'gelo') { SFX.play('gelo', { gap:.07 }); S.shots.push({ kind:'gelo', x, y, target:tr, dmg:L.dmg, L:geloL(L), lvl:t.lvl, tx:0, ty:0, vx:0, vy:0, life:0 }); }
         else { SFX.play('feitico', { gap:.07 }); S.shots.push({ x, y, target:tr, dmg:L.dmg, lvl:t.lvl, tx:0, ty:0, vx:0, vy:0, life:0 }); } }
       if (t.atk.t >= .66) t.atk = null; }
     if (!t.atk && t.cd <= 0 && !(t.stun > 0) && S.mode !== 'lost') {
@@ -571,7 +593,8 @@ function update(dt) {
   if (S.gateFall < 0 && S.mode === 'wave' && S.queue === 0 && S.trolls.length === 0) {
     const perf = !S.waveHurt; if (perf) S.perfect++;
     S.wave++; S.mode = 'build'; S.next = WAIT.between; SFX.play('onda_vencida', { vary:0 }); const premio = 30 + 10*lojaLv('premio'); S.gold += premio;
-    S.banner = { text: perf ? 'Onda perfeita!' : 'Onda vencida!', sub: perf ? `+${PTS.perfeita} pontos · +${premio} de ouro` : `+${premio} de ouro`, t:0 }; }
+    S.banner = { text: perf ? 'Onda perfeita!' : 'Onda vencida!', sub: perf ? `+${PTS.perfeita} pontos · +${premio} de ouro` : `+${premio} de ouro`, t:0 };
+    const av = avisoFase(FASE(), fase(S.wave - 1)); if (av) S.avisoFase = { ...av, t:0 }; }   // a troca de fase aparece grande no meio da tela
   // placar do fim: estrelas e moedas soam quando aparecem
   if (S.end) { const E = S.end; E.t += dt;
     for (let i = E.snd; i < E.stars; i++) if (E.t >= END_T.star + i*END_T.starGap) { E.snd = i + 1; SFX.play('brilho', { vary:0, gap:0 }); }
@@ -749,6 +772,230 @@ function star(x, y, r, vazia) { ctx.beginPath(); for (let i = 0; i < 10; i++) { 
 // derrota: cada monstro pula comemorando e some ao passar pela porta
 const festa = tr => S.mode === 'lost' && S.gateFall >= CENA.festa && S.gateFall < CENA.entra + .3 && alive(tr) ? Math.abs(Math.sin(S.time*8 + tr.d*.07))*12*(tr.kind === 'troll' ? 1 : .7) : 0;
 const sumir = tr => S.mode === 'lost' ? cl((TOTAL - tr.d)/26) : 1;
+// ---- ciclo do tempo: o mapa muda de verdade (geada e neve no inverno, escuro com tochas à noite) e os monstros também
+// (geada no inverno, olhos acesos e luar na aranha à noite). Tudo desenhado no código, sem imagem nova.
+// O céu muda junto com o aviso: no fim de uma onda, a fase da próxima chega em 2,5 s (aviso, placa e mapa contam a mesma coisa).
+const TOCHAS = [[1112, 318], [1226, 372]];   // tochas fixas na muralha do castelo
+const ESCURO_N = document.createElement('canvas'), EC = ESCURO_N.getContext('2d'); ESCURO_N.width = W/4; ESCURO_N.height = H/4;
+const NEVE = document.createElement('canvas');   // montes de neve (desligados: sobre o chão já branco, a sombra deles virava elipse azulada solta)
+function montes() { NEVE.width = W; NEVE.height = H; const g = NEVE.getContext('2d'); g.scale(2, 2);   // resolução cheia: borda nítida (feito na 1ª vez que o inverno aparece)
+  const P = []; for (let d = 0; d <= TOTAL; d += 16) P.push(at(d));
+  let sd = 7; const r = () => (sd = (sd*16807) % 2147483647)/2147483647;
+  for (let i = 0; i < 0; i++) { const x = r()*W/2, y = 30 + r()*(H/2 - 30), R = 4 + r()*9, n = 1 + Math.floor(r()*3), o = [];   // monte = 1 a 3 corcovas juntas
+    if (x < 80 || x > W/2 - 80 || y < 110 || y > H/2 - 60 || P.some(([px, py]) => Math.hypot(px - 2*x, py - 2*y) < 48 + R*1.7*(n + .6))) continue;   // longe da estrada e do HUD: monte inteiro, sem corte reto
+    for (let j = 0; j < n; j++) o.push([x + (j - (n - 1)/2)*R*1.5, y - r()*R*.3, R*(.75 + r()*.4)]);
+    const forma = d => { g.beginPath(); for (const [ox, oy, rr] of o) { g.moveTo(ox + rr*1.7, oy + d); g.ellipse(ox, oy + d, rr*1.7, rr*.72, 0, 0, 7); } };   // montes baixos e largos
+    g.fillStyle = 'rgba(90,115,160,.5)'; g.beginPath(); g.ellipse(x, y + R*.5, (n*1.5 + 1)*R*.8, R*.34, 0, 0, 7); g.fill();   // sombra de contato achatada no chão
+    forma(2); g.fillStyle = 'rgba(120,150,195,.45)'; g.fill();   // sombra azul embaixo
+    const gr = g.createLinearGradient(0, y - R, 0, y + R*.7); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.55, '#eef5ff'); gr.addColorStop(1, '#b9cbe4');   // volume: topo branco, base azul-acinzentada
+    forma(0); g.lineWidth = 1.2; g.strokeStyle = 'rgb(70,88,128)'; g.stroke(); g.fillStyle = gr; g.fill(); } }
+let ESTRADA = null;   // o caminho como Path2D (neve pisada no inverno)
+function estrada() { if (!ESTRADA) { montes(); ESTRADA = new Path2D(); for (let d = 0; d <= TOTAL - 70; d += 8) { const [x, y] = at(d); d ? ESTRADA.lineTo(x, y) : ESTRADA.moveTo(x, y); }
+    const g = NEVE.getContext('2d'); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-out'; 
+    furos(g, 1, 1); g.restore(); }   // geada fraca em volta do castelo e das plataformas
+  return ESTRADA; }
+function luzes() { const L = TOCHAS.map(([x, y]) => [x, y - 30, 88]);   // [x, y, raio]
+  for (const t of S.towers) if (t && !t.ruina) { const [x, y] = SPOTS[t.spot]; L.push(t.type === 'fogo' && !(t.obra > 0 && !t.sobe) ? [x, y - 60, 200] : [x + 34, y - 28, 95]); }
+  return L; }
+// troca de fase devagar, começando junto com o aviso: anoitece em ~5 s; no inverno começa a nevar na hora e o chão embranquece em ~12 s
+const T_NOITE = 5, T_NEVE = 12, suave = k => k*k*(3 - 2*k);
+function ceuUpdate(dt) { const f = FASE(), inv = f.est === 'inverno', anda = (v, alvo, T) => v + Math.max(-dt/T, Math.min(dt/T, alvo - v));
+  CEU.rn = anda(CEU.rn, f.noite ? 1 : 0, T_NOITE); CEU.n = suave(CEU.rn);
+  CEU.rneve = anda(CEU.rneve, inv ? 1 : 0, inv ? T_NEVE : T_NEVE*1.2); CEU.neve = inv ? CEU.rneve**1.8 : CEU.rneve*CEU.rneve*(3 - 2*CEU.rneve);   /* derrete em curva simétrica: cada trecho muda parecido, sem pulo no fim */   // chega devagar; derrete quase linear, ~10 s; começa devagar (a neve cai antes) e completa nos 12 s; chão, estrada e geada seguem juntos
+  CEU.queda = anda(CEU.queda, inv ? 1 : 0, inv ? 2.5 : 4);   // a neve começa a cair antes do chão branquear e para antes do chão derreter
+  flocosUpdate(dt);
+  if (S.avisoFase) { S.avisoFase.t += dt; if (S.avisoFase.t > AVISO_FASE_T) S.avisoFase = null; } }
+function escuro() { const L = luzes();   // tela pequena azul-escura com buracos de luz nas tochas e torres
+  EC.globalCompositeOperation = 'source-over'; EC.clearRect(0, 0, ESCURO_N.width, ESCURO_N.height); EC.fillStyle = 'rgb(10,14,44)'; EC.fillRect(0, 0, ESCURO_N.width, ESCURO_N.height);
+  EC.globalCompositeOperation = 'destination-out';
+  for (const [x, y, r] of L) { const g = EC.createRadialGradient(x/4, y/4, 0, x/4, y/4, r/4); g.addColorStop(0, 'rgba(0,0,0,.9)'); g.addColorStop(1, 'rgba(0,0,0,0)'); EC.fillStyle = g; EC.fillRect(x/4 - r/4, y/4 - r/4, r/2, r/2); }
+  return L; }
+// geada (tira a cor e clareia em azul-gelo) e escuro da noite, com a força pedida; serve para o mapa (forte) e para monstros e torres (fraco)
+const CASTELO = [1165, 320, 95, 235];   // centro e raios da área do castelo: a geada clareia menos ali, para ele nunca parecer fantasma
+// geada do mapa: azul-gelo em tudo, menos em volta do castelo e das plataformas (pedra das torres e lugares vazios continuam lendo)
+let GEADA = null;
+// chão nevado: máscara da grama (sem estrada, castelo e plataformas) em 1/2 da resolução. A neve chega por manchas:
+// cada ponto tem um limiar sorteado (ruído suave, menor nas bordas do mapa), e o branco aparece onde a neve já passou dele.
+let CHAO = null, CHAO_B = null, CHAO_N = null, CHAO_V = -1;
+function neveEm(x, y) { if (!CHAO_N) return CEU.neve; const w = W/2 | 0, i = Math.max(0, Math.min(CHAO_N.length - 1, (Math.round(y/2) - 6)*w + Math.round(x/2)));   // neve do chão naquele ponto: a neve de cima do objeto some junto com a mancha da base dele
+  return CEU.neve; }   // neve por igual no mapa todo (manchas cortavam peças e deixavam respingos)
+const COPAS_IM = new Image(); COPAS_IM.src = 'assets/mapa/copas.png?v=3';
+   // as árvores e moitas da borda (as mesmas do Ambiente): ficam fora da neve do chão, com o traço inteiro
+let CHAO_F = null, CHAO_E = null;
+// retângulo do mapa com a borda num pixel inteiro da tela: as camadas de dentro e de fora se encontram sem risco nem sobra
+function rPx(x0, y0, x1, y1) { const px = v => (Math.round(v*WT.a + WT.e) - WT.e)/WT.a, py = v => (Math.round(v*WT.d + WT.f) - WT.f)/WT.d; const a = px(x0), b = py(y0); return [a, b, px(x1) - a, py(y1) - b]; }
+function chMapa(CH) { const q = rPx(0, 0, W, H); ctx.save(); ctx.beginPath(); ctx.rect(...q); ctx.clip(); ctx.drawImage(CH, -1, -1, W + 2, H + 2); ctx.restore(); }   // 1 px a mais por baixo do corte: a borda fica cheia
+function neveFora(a) { if (VR[1] > -2 && VR[3] < H + 2 && VR[0] > -2 && VR[2] < W + 2) return;   // faixa de floresta fora do mapa (tela alta): neva junto, pela mesma máscara de luz
+  if (!CHAO_E) { if (!IM.mapa_ext || !IM.mapa_ext.complete) return; const w = IM.mapa_ext.width/2 | 0, h = IM.mapa_ext.height/2 | 0, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(IM.mapa_ext, 0, 0, w, h); const d = g.getImageData(0, 0, w, h), q = d.data;
+    for (let i = 0; i < q.length; i += 4) { const L = .3*q[i] + .59*q[i + 1] + .11*q[i + 2], t = Math.max(0, Math.min(1, (L - 55)/60)); q[i] = 236; q[i + 1] = 243; q[i + 2] = 252; q[i + 3] = 255*t*t*(3 - 2*t); } g.putImageData(d, 0, 0); CHAO_E = c; }   /* a arte de fora é mais escura e borrada que a do mapa: limiar mais baixo para nevar igual */
+  ctx.save(); ctx.beginPath(); ctx.rect(VR[0], VR[1], VR[2] - VR[0], VR[3] - VR[1]); ctx.rect(...rPx(0, 0, W, H)); ctx.clip('evenodd'); ctx.globalAlpha = a; ctx.drawImage(CHAO_E, MAPX.x, MAPX.y, MAPX.w, MAPX.h); ctx.restore(); }
+function chaoNeve() { if (CHAO_F) return CHAO_F; if (!IM.mapa || !IM.mapa.complete) return null;   // neve por igual, em resolução cheia (a de meia resolução borrava o traço à noite): branco só no que é claro na arte
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(IM.mapa, 0, 0, W, H); const d = g.getImageData(0, 0, W, H), a = d.data;
+  for (let i = 0; i < a.length; i += 4) { const L = .3*a[i] + .59*a[i + 1] + .11*a[i + 2], t = Math.max(0, Math.min(1, (L - 85)/60)); a[i] = 236; a[i + 1] = 243; a[i + 2] = 252; a[i + 3] = 255*t*t*(3 - 2*t); }
+  g.putImageData(d, 0, 0); return CHAO_F = c; }
+function chaoNeveManchas() { const w = W/2 | 0, h = H/2 | 0; if (!CHAO && !COPAS_IM.complete) return null;
+  if (!CHAO) { CHAO = document.createElement('canvas'); CHAO.width = w; CHAO.height = h; const g = CHAO.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'destination-out';
+    for (const [cx, cy, r0, r1] of []) {   /* plataformas também nevam (pela máscara de luz): sem furo, sem poço escuro */ const gr = g.createRadialGradient(cx/2, cy/2, r0/2, cx/2, cy/2, r1/2); gr.addColorStop(0, '#000'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect((cx - r1)/2, (cy - r1)/2, r1, r1); }   // só a pedra da plataforma e o castelo ficam sem neve; a grama da ilha neva
+    g.save(); g.scale(.5, .5); g.lineWidth = 64; g.lineJoin = g.lineCap = 'round'; g.strokeStyle = '#000'; g.stroke(estrada());
+    g.restore();
+    CHAO_B = g.getImageData(0, 0, w, h); CHAO_N = new Float32Array(w*h);
+    { const c = document.createElement('canvas'); c.width = w; c.height = h; const m = c.getContext('2d'); m.drawImage(IM.mapa, 0, 0, w, h); const M = m.getImageData(0, 0, w, h).data, B = CHAO_B.data;   // neve só no que é claro na arte: o traço e as sombras continuam (árvore, pedra e flor não viram fantasma)
+      for (let i = 0; i < w*h; i++) { const L = .3*M[i*4] + .59*M[i*4 + 1] + .11*M[i*4 + 2], t = Math.max(0, Math.min(1, (L - 85)/60)); B[i*4 + 3] *= t*t*(3 - 2*t); } }
+    const R = Array.from({ length: 5 }, () => Array.from({ length: 997 }, () => Math.random()));
+    const vn = (x, y, o) => { const s = 3*2**o, gx = x/s, gy = y/s, ix = gx | 0, iy = gy | 0, fx = gx - ix, fy = gy - iy, q = (a, b) => R[o][(a*31 + b*57) % 997], u = fx*fx*(3 - 2*fx), v = fy*fy*(3 - 2*fy);
+      return (q(ix, iy)*(1 - u) + q(ix + 1, iy)*u)*(1 - v) + (q(ix, iy + 1)*(1 - u) + q(ix + 1, iy + 1)*u)*v; };
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const borda = Math.min(x, y, w - x, h - y)/(h*.5);   /* 0 na beira, 1 no meio: o meio derrete primeiro */
+      const wx = x + 40*(vn(x, y, 2) - .5), wy = y + 40*(vn(x + 97, y + 31, 2) - .5), xr = wx*.8 + wy*.6 + 400, yr = -wx*.6 + wy*.8 + 600;   /* coordenadas giradas e torcidas: a grade do ruído não vira linha reta */
+      CHAO_N[y*w + x] = vn(xr, yr, 4)*.3 + .7*Math.min(1, borda); }
+    { const T = new Float32Array(CHAO_N.length), R = 7;   /* desfoque em caixa (2 passadas): some ponta fina, furo e respingo; sobram manchas redondas */
+      for (let it = 0; it < 2; it++) { for (let y = 0; y < h; y++) { let s = 0; for (let x = -R; x <= R; x++) s += CHAO_N[y*w + Math.max(0, Math.min(w - 1, x))]; for (let x = 0; x < w; x++) { T[y*w + x] = s/(2*R + 1); s += CHAO_N[y*w + Math.min(w - 1, x + R + 1)] - CHAO_N[y*w + Math.max(0, x - R)]; } }
+        for (let x = 0; x < w; x++) { let s = 0; for (let y = -R; y <= R; y++) s += T[Math.max(0, Math.min(h - 1, y))*w + x]; for (let y = 0; y < h; y++) { CHAO_N[y*w + x] = s/(2*R + 1); s += T[Math.min(h - 1, y + R + 1)*w + x] - T[Math.max(0, y - R)*w + x]; } } } }   // bordas e manchas primeiro
+    const ord = Float32Array.from(CHAO_N).sort(), n = ord.length; for (let i = 0; i < n; i++) { let lo = 0, hi = n - 1; const v = CHAO_N[i]; while (lo < hi) { const m = (lo + hi) >> 1; if (ord[m] < v) lo = m + 1; else hi = m; } CHAO_N[i] = lo/n; }   // vira percentil: com a neve em k, a fração k do chão está branca
+    { const um = (x0, y0, x1, y1, dentro) => { const v = CHAO_N[Math.min(h - 1, y1 | 0)*w + (((x0 + x1)/2) | 0)];   // cada peça (castelo, árvore da borda) neva e derrete inteira, com o valor do pé dela: a mancha nunca corta o desenho
+        for (let y = Math.max(0, y0 | 0); y < Math.min(h, y1); y++) for (let x = Math.max(0, x0 | 0); x < Math.min(w, x1); x++) if (!dentro || dentro(x, y)) CHAO_N[y*w + x] = v; };
+      { const v = CHAO_N[(470/2 | 0)*w + (1170/2 | 0)];   // castelo: valor único no miolo, misturando suave para fora (sem linha reta)
+        for (let y = 0; y < h; y++) for (let x = 480; x < w; x++) { const d = Math.hypot((x*2 - 1175)/115, (y*2 - 330)/165), a = Math.max(0, Math.min(1, (1.15 - d)/.12)); if (a > 0) CHAO_N[y*w + x] += (v - CHAO_N[y*w + x])*a; } }
+        for (const [sx, sy] of SPOTS) { const v2 = CHAO_N[(Math.min(H - 2, sy + 40)/2 | 0)*w + (sx/2 | 0)];   // plataforma + morro/penhasco embaixo: um valor só, misturado suave na beira
+          for (let y = Math.max(0, (sy - 100)/2 | 0); y < Math.min(h, (sy + 190)/2); y++) for (let x = Math.max(0, (sx - 175)/2 | 0); x < Math.min(w, (sx + 175)/2); x++) { const d = Math.hypot((x*2 - sx)/135, (y*2 - sy - 45)/105), a = Math.max(0, Math.min(1, (1.2 - d)/.12));   /* o retângulo do laço cobre a elipse inteira (cortado, fazia borda reta) */ if (a > 0) CHAO_N[y*w + x] += (v2 - CHAO_N[y*w + x])*a; } }
+      for (const p of Ambiente._.PECAS) { const x0 = Math.floor(p.x/2), y0 = Math.floor(p.y/2), pw = Math.ceil(p.w/2) + 1, ph = Math.ceil(p.h/2) + 1, c = document.createElement('canvas'); c.width = pw; c.height = ph;   // a forma de CADA peça (não a soma: árvores sobrepostas faziam um retângulo)
+        const m = c.getContext('2d'); m.drawImage(COPAS_IM, p.ax, p.ay, p.w, p.h, p.x/2 - x0, p.y/2 - y0, p.w/2, p.h/2); const A = m.getImageData(0, 0, pw, ph).data;
+        um(x0, y0, x0 + pw, y0 + ph, (x, y) => A[((y - y0)*pw + (x - x0))*4 + 3] > 200); } }
+    g.globalCompositeOperation = 'source-over'; CHAO.g = g; CHAO.img = g.createImageData(w, h); }
+  const k = CEU.neve; if (Math.abs(k - CHAO_V) > .004) { CHAO_V = k; const B = CHAO_B.data, O = CHAO.img.data;
+    for (let i = 0, n = CHAO_N.length; i < n; i++) { const a = k;   /* por igual: o mapa inteiro embranquece junto, devagar */ O[i*4] = 236; O[i*4 + 1] = 243; O[i*4 + 2] = 252; O[i*4 + 3] = B[i*4 + 3]*a; }   // borda da mancha curta: neve com contorno, sem borrão
+    CHAO.g.putImageData(CHAO.img, 0, 0); }
+  return CHAO; }
+const furos = (g, k, a) => { const L = [CASTELO, ...SPOTS.map(([x, y]) => [x, y + 14, 50, 104])];
+  for (const [cx, cy, r0, r1] of L) { const gr = g.createRadialGradient(cx*k, cy*k, r0*k, cx*k, cy*k, r1*k); gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect((cx - r1)*k, (cy - r1)*k, 2*r1*k, 2*r1*k); } };
+function geadaMapa() { if (GEADA) return GEADA; GEADA = document.createElement('canvas'); GEADA.width = W/4; GEADA.height = H/4; const g = GEADA.getContext('2d');
+  g.fillStyle = 'rgb(175,205,245)'; g.fillRect(0, 0, W/4, H/4); g.globalCompositeOperation = 'destination-out'; furos(g, .25, .85); return GEADA; }
+function tempoVeu(geada, frio, noite, mapa) { const vr = [VR[0], VR[1], VR[2] - VR[0], VR[3] - VR[1]];
+  if (CEU.neve > .01) { ctx.globalCompositeOperation = 'saturation'; ctx.globalAlpha = geada*CEU.neve; ctx.fillStyle = 'rgb(128,128,128)'; ctx.fillRect(...vr);
+    ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = frio*CEU.neve; let f = 'rgb(175,205,245)';
+    if (mapa) { const q = rPx(0, 0, W, H); ctx.save(); ctx.beginPath(); ctx.rect(...q); ctx.clip(); ctx.drawImage(geadaMapa(), -1, -1, W + 2, H + 2); ctx.restore(); ctx.fillStyle = f; ctx.beginPath(); ctx.rect(...vr); ctx.rect(...q); ctx.fill('evenodd'); } else { ctx.fillStyle = f; ctx.fillRect(...vr); }   /* a faixa de floresta fora do mapa (tela alta) também gela */ ctx.globalCompositeOperation = 'source-over'; }
+  if (CEU.n > .01) { ctx.globalAlpha = noite*CEU.n; const [ex0, ey0, ew, eh] = rPx(-40, -40, W + 40, H + 40); ctx.drawImage(ESCURO_N, ex0, ey0, ew, eh);   // um pouco além do mapa, para a borda não aparecer
+    if (VR[1] < -40 || VR[3] > H + 40 || VR[0] < -40 || VR[2] > W + 40) { ctx.fillStyle = 'rgb(10,14,44)'; ctx.beginPath(); ctx.rect(...vr); ctx.rect(ex0, ey0, ew, eh); ctx.fill('evenodd'); } }
+  ctx.globalAlpha = 1; }
+// mapa: logo depois do desenho do mapa, embaixo de monstros e torres (o cenário nunca esconde monstro)
+function drawCeu() { if (!TEMPO_ON || CEU.n + CEU.neve < .01) return; ctx.save(); ctx.setTransform(WT); const L = CEU.n > .01 ? escuro() : [];
+  if (CEU.neve > .01) { tempoVeu(.35, .12, 0, true); const CH = chaoNeve(); neveFora(.86*CEU.neve); if (CH) { ctx.globalAlpha = .86*CEU.neve; chMapa(CH); } ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = CEU.neve; ctx.strokeStyle = 'rgb(228,220,255)'; ctx.lineWidth = 56; ctx.lineJoin = ctx.lineCap = 'round'; ctx.stroke(estrada()); ctx.restore();   /* estrada de inverno lavanda clara, par da noite */ const R = estrada(); ctx.globalAlpha = CEU.neve; ctx.drawImage(NEVE, 0, 0, W, H);   // chão branco-azulado chegando por manchas (as copas da borda nevam pela máscara: calota por peça fazia faixas sobre as árvores pintadas no mapa)
+    ctx.globalAlpha = .46*CEU.neve; ctx.strokeStyle = 'rgb(120,104,88)'; ctx.lineWidth = 58; ctx.lineJoin = ctx.lineCap = 'round'; ctx.stroke(R); ctx.globalAlpha = 1; }   // geada, montes de neve e a estrada de neve pisada (continua legível)
+  if (CEU.n > .01) { ctx.globalCompositeOperation = 'saturation'; ctx.globalAlpha = .5*CEU.n; ctx.fillStyle = 'rgb(128,128,128)'; ctx.fillRect(VR[0] - 2, VR[1] - 2, VR[2] - VR[0] + 4, VR[3] - VR[1] + 4); ctx.globalCompositeOperation = 'source-over';   // à noite as cores apagam (flores não acendem)
+    tempoVeu(0, 0, .74 + .06*CEU.neve);   // a neve clareia: no inverno o escuro é mais forte
+    if (CEU.neve > .01) { ctx.globalCompositeOperation = 'screen'; const CH = chaoNeve(); neveFora(.95*CEU.n*CEU.neve); if (CH) { ctx.globalAlpha = .95*CEU.n*CEU.neve; chMapa(CH); } ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = .85*CEU.n*CEU.neve; ctx.strokeStyle = 'rgb(150,140,178)'; ctx.lineWidth = 56;   /* estrada lavanda, mais escura que a neve: o caminho dos monstros continua lendo */ ctx.lineJoin = ctx.lineCap = 'round'; ctx.stroke(estrada());    /* a pedra das plataformas fica no tom da noite de verão, sem virar poço */ ctx.globalCompositeOperation = 'source-over'; }   // à noite a neve do chão continua clara; a estrada pisada clareia um pouco (terra, não asfalto) e segue mais escura que a neve
+    ctx.globalAlpha = CEU.n; ctx.globalCompositeOperation = 'lighter';   // brilho quente das chamas no chão
+    for (const [x, y, r] of L) { const p = 1 + .06*Math.sin(S.time*9 + x), rr = r*.6*p, g = ctx.createRadialGradient(x, y, 0, x, y, rr); g.addColorStop(0, 'rgba(255,170,70,.3)'); g.addColorStop(1, 'rgba(255,120,30,0)'); ctx.fillStyle = g; ctx.fillRect(x - rr, y - rr, 2*rr, 2*rr); }
+    ctx.globalCompositeOperation = 'source-over'; if (CEU.neve > .01) { ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .3*CEU.n*CEU.neve; ctx.drawImage(NEVE, 0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; }   // a neve continua lendo no escuro
+    ctx.globalAlpha = 1; for (const [x, y] of TOCHAS) tocha(x, y, CEU.n); }
+  ctx.restore(); }
+// monstros e torres também mudam: geada leve e um pouco de escuro (continuam bem visíveis), depois olhos acesos e luar
+// a mesma regra do vulto do mvp (caixa da torre ou do obstáculo na frente, cobrindo mais de 12% do monstro)
+function atrasTorre(tr) { if (tr.state === 'die' || KIND[tr.kind].voa) return false; const [x, y] = at(tr.d), h = hgt(tr), w = tr.kind === 'aranha' || tr.kind === 'filhote' ? h*1.6 : h*.6;
+  const caixas = [...S.towers.filter(t => t && !TT[t.type].arma).map(t => { const [tx, ty] = SPOTS[t.spot]; return [tx - 42, ty - 150, tx + 42, ty + 8, ty]; }),
+                  ...[...S.fechada].map(i => { const [tx, ty] = SPOTS[i]; return [tx - 52, ty - 62, tx + 52, ty + 12, ty]; })];
+  return caixas.some(([x0, y0, x1, y1, cy]) => cy + 10 > y && Math.max(0, Math.min(x1, x + w/2) - Math.max(x0, x - w/2))*Math.max(0, Math.min(y1, y) - Math.max(y0, y - h)) > .12*w*h); }
+function drawCeuSeres() { if (!TEMPO_ON || CEU.n + CEU.neve < .01) return; ctx.save(); ctx.setTransform(WT); tempoVeu(.3, .16, .2);
+  for (const t of S.towers) if (t && !t.ruina && !TT[t.type].arma) { const [x, y] = SPOTS[t.spot]; if (CEU.n > .01) tocha(x + 34, y + 2, CEU.n); }
+  for (const tr of S.trolls) if (alive(tr) && S.mode !== 'lost' && !KIND[tr.kind].voa) { const atras = atrasTorre(tr);   // o véu não pode apagar o clarão do golpe: quem pisca é desenhado de novo por cima
+    if (tr.flash > 0) { inimigoNeve(tr); continue; }   // o clarão é curto: sempre inteiro e opaco
+    if (atras) drawEnemy(tr, .85);   // vulto da regra do mvp: depois do véu, para não ficar lavado
+    if (CEU.n > .05 && !(tr.gelo > 0)) { olhos(tr, CEU.n); if ((tr.kind === 'aranha' || tr.kind === 'filhote') && !atras) drawEnemy(tr); } }   // aranha preta: luar no chão e o corpo de novo, sem véu (não quando passa atrás de torre)   // olhos depois do véu: acesos de verdade
+  ctx.restore(); }
+// olhos de cada vista, medidos no desenho (unidades do mundo para o tamanho base: troll 75, gnomo 48, aranha 30); sem rosto de costas
+const OLHOS = {
+  troll: { h:75, y:-43, boca:14, o:1.1, cor:'255,170,30', miolo:'#ffd040', v:{ right:[9, 0, 1], qfront_r:[2.6, 10, .5], front:[-2.6, 11, 0], qfront_l:[-3, 10, -.5], left:[-16, 0, -1] } },
+  gnomo: { h:48, y:-32, boca:10, o:.8, cor:'60,255,60', miolo:'#9cff6a', v:{ right:[5, 0, 1], qfront_r:[2, 7, .5], front:[-2, 8, 0], qfront_l:[-.6, 7, -.5], left:[-8, 0, -1] } } };
+OLHOS.cura = OLHOS.gnomo;
+function cabeca(tr) { const [x, y] = at(tr.d), h = hgt(tr);
+  const K = OLHOS[tr.kind], v = K && K.v[tr.view || 'right']; if (!v) return null; const k = h/K.h;
+  return { x: x + v[0]*k, y: y + K.y*k - festa(tr), dx: v[2], olho: K.o*k, sep: v[1]*k, cor: K.cor, miolo: K.miolo, boca: K.boca*k }; }
+// olhos acesos: um brilho pequeno em cada olho, piscando de vez em quando
+function olhos(tr, a) { const c = cabeca(tr); if (!c) return; const pisca = (S.time + tr.d*.07) % 4 < .12 ? .15 : 1;
+  ctx.save(); ctx.setTransform(WT); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a*pisca*sumir(tr);
+  for (const s of c.sep ? [-1, 1] : [0]) { const ex = c.x + s*c.sep/2, R = c.olho*2.4, g = ctx.createRadialGradient(ex, c.y, 0, ex, c.y, R); g.addColorStop(0, `rgba(${c.cor},.95)`); g.addColorStop(1, `rgba(${c.cor},0)`);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ex, c.y, R, 0, 7); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = c.miolo; ctx.beginPath(); ctx.arc(ex, c.y, c.olho*.6, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'lighter'; }   // miolo sem somar com a pele verde (não vira verde-limão)
+  ctx.restore(); }
+// branco na neve (clarão do golpe e espírito de quem morre pelo mago): contorno azul-escuro rente à silhueta, para não sumir no chão branco.
+// O monstro é desenhado numa tela à parte, pintado de azul-escuro e carimbado em volta (2 px para cada lado). Só nesses instantes curtos.
+const SIL_N = document.createElement('canvas');
+function inimigoNeve(tr, ghost) { if (!(TEMPO_ON && CEU.neve > .05 && tr.flash > 0 && alive(tr))) return drawEnemy(tr, ghost);   // só o clarão do golpe (quem morre some sem contorno)
+  const c = ctx.canvas; if (SIL_N.width !== c.width || SIL_N.height !== c.height) { SIL_N.width = c.width; SIL_N.height = c.height; }
+  const g = SIL_N.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, SIL_N.width, SIL_N.height);
+  const keep = ctx; ctx = g; drawEnemy(tr, ghost); ctx = keep;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgb(28,44,88)'; g.fillRect(0, 0, SIL_N.width, SIL_N.height); g.globalCompositeOperation = 'source-over';
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; const d = Math.max(1.5, 1.6*WT.a), e = d*.7;
+  for (const [dx, dy] of [[-d, 0], [d, 0], [0, -d], [0, d], [-e, -e], [e, -e], [-e, e], [e, e]]) ctx.drawImage(SIL_N, Math.round(dx), Math.round(dy));
+  ctx.restore(); drawEnemy(tr, ghost); }
+// calota de neve de um desenho: a borda de cima da silhueta (a silhueta menos ela mesma descida alguns pixels). Feita uma vez por imagem.
+// sombra da noite de um desenho (a silhueta pintada de azul-escuro), para o que é desenhado depois do escuro do mapa
+const NOITE_IM = new Map();
+function noiteDe(im) { let c = NOITE_IM.get(im); if (c) return c; c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d');
+  g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgb(10,14,44)'; g.fillRect(0, 0, c.width, c.height); NOITE_IM.set(im, c); return c; }
+const CALOTA = new Map();
+function calota(im) { let c = CALOTA.get(im); if (c) return c; c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'), k = Math.round(im.height*.07);
+  g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#f4f9ff'; g.fillRect(0, 0, c.width, c.height);
+  g.globalCompositeOperation = 'destination-out'; g.drawImage(im, 0, k); g.drawImage(im, -k*.4, k*1.2); g.drawImage(im, k*.4, k*1.2);
+  { const t = document.createElement('canvas'); t.width = c.width; t.height = c.height; const q = t.getContext('2d'); q.drawImage(im, 0, 0); const D = q.getImageData(0, 0, t.width, t.height), P = D.data;   // + neve nas faces claras (a mesma regra do chão): pedra clara fica branca, traço e sombra continuam
+    for (let i = 0; i < P.length; i += 4) { const L = .3*P[i] + .59*P[i + 1] + .11*P[i + 2], a = Math.max(0, Math.min(1, (L - 72)/55)); P[i] = 240; P[i + 1] = 246; P[i + 2] = 255; P[i + 3] *= .85*a*a*(3 - 2*a); }
+    q.putImageData(D, 0, 0); g.globalCompositeOperation = 'source-over'; g.drawImage(t, 0, 0); }
+  CALOTA.set(im, c); return c; }
+// luar: um clarão frio no chão embaixo dos monstros escuros (aranha), para não sumirem na estrada à noite
+function luar(tr) { if (!TEMPO_ON || CEU.n < .05 || !alive(tr) || !(tr.kind === 'aranha' || tr.kind === 'filhote')) return; const [x, y] = at(tr.d), h = hgt(tr), R = h*1.6;
+  ctx.save(); ctx.setTransform(WT); ctx.translate(x, y - h*.15); ctx.scale(1, .62); const g = ctx.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, 'rgba(215,225,255,.5)'); g.addColorStop(.5, 'rgba(200,215,255,.25)'); g.addColorStop(1, 'rgba(200,215,255,0)');
+  ctx.globalAlpha = CEU.n*sumir(tr); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fill(); ctx.restore(); }
+// tocha: cabo de madeira e chama que tremula (acesa só à noite)
+function tocha(x, y, a) { ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = '#4a2c14'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 26); ctx.stroke();
+  ctx.fillStyle = '#6b4422'; ctx.fillRect(x - 4, y - 30, 8, 6);
+  const f = Math.sin(S.time*13 + x)*.5 + Math.sin(S.time*21 + y)*.3, h = 14 + 3*f;
+  ctx.fillStyle = '#ff7a1a'; ctx.beginPath(); ctx.ellipse(x + f, y - 30 - h*.45, 6, h*.6, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#ffd860'; ctx.beginPath(); ctx.ellipse(x + f*.6, y - 31 - h*.3, 3.2, h*.35, 0, 0, 7); ctx.fill(); ctx.restore(); }
+// neve caindo (visão 3/4): cada floco nasce acima de um ponto do chão, desce balançando com o vento e derrete ao pousar.
+// Três camadas: longe (pequeno, lento, fraco), meio e perto (grande e rápido). Sorteio contínuo: a neve começa e para aos poucos.
+const NEVE_MAX = 520, CAMADA = [{ r: 2.4, v: [20, 26], a: .75 }, { r: 4.6, v: [42, 54], a: .88 }, { r: 5.6, v: [85, 110], a: .9 }];
+const VENTO = { v: 30, alvo: 30, prox: 0 };
+const FLOCO_LONGE = (() => { const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'), gr = g.createRadialGradient(8, 8, 0, 8, 8, 8);   // floco de longe: branco cheio, sem borda (não vira pontinho cinza nem argola)
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.45, 'rgba(255,255,255,.95)'); gr.addColorStop(.7, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 16, 16); return c; })();
+const FLOCO_IM = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.44, 'rgba(255,255,255,.97)'); gr.addColorStop(.58, 'rgba(240,246,255,.97)'); gr.addColorStop(.66, 'rgba(110,130,170,.9)'); gr.addColorStop(.74, 'rgba(110,130,170,.35)'); gr.addColorStop(.8, 'rgba(105,125,165,0)'); gr.addColorStop(1, 'rgba(105,125,165,0)');   // miolo branco e borda azulada fina e definida, sem halo   // miolo branco e borda azulada: lê também sobre o chão branco
+  g.fillStyle = gr; g.fillRect(0, 0, 32, 32); return c; })();
+function flocosUpdate(dt) { const r = (a, b) => a + Math.random()*(b - a);
+  VENTO.prox -= dt; if (VENTO.prox <= 0) { VENTO.alvo = r(22, 50); VENTO.prox = r(3, 7); } VENTO.v += (VENTO.alvo - VENTO.v)*Math.min(1, dt*.6);   // rajadas suaves de vento
+  const alvo = NEVE_MAX*CEU.queda, vr = VR || [0, 0, W, H];
+  for (let k = 0; k < 6 && FLOCOS.length < alvo && Math.random() < dt*alvo/2; k++) {   // nascem aos poucos, na proporção da queda
+    const c = Math.random() < .35 ? 0 : Math.random() < .7 ? 1 : 2, C = CAMADA[c], cai = r(150, 260)*(.6 + .4*c/2);
+    FLOCOS.push({ c, gx: r(vr[0] - 40, vr[2] + 20), gy: r(vr[1] + 20, vr[3] + cai*.5), cai, p: 0, v: r(...C.v), f: r(0, 7), fr: r(4, 6.5), amp: r(16, 28)*(1 + c*.3), ov: r(.78, 1), rot: r(0, 3), dx: 0, mel: 0 }); }
+  for (let i = FLOCOS.length - 1; i >= 0; i--) { const F = FLOCOS[i];
+    if (F.p < 1) { F.p = Math.min(1, F.p + F.v*dt/F.cai); F.dx += VENTO.v*(.5 + F.c*.35)*dt; F.f += F.fr*dt; if (CEU.queda < .5 && (F.mel += dt/1.2) >= 1) FLOCOS.splice(i, 1); }   // fim do inverno: os que estão no ar somem em ~1 s
+    else if ((F.mel += dt/.55) >= 1) FLOCOS.splice(i, 1); } }   // pousou: derrete em ~0,5 s
+function drawClima() { if (!TEMPO_ON || !FLOCOS.length) return; ctx.save(); ctx.setTransform(WT);
+  for (const F of FLOCOS) { const C = CAMADA[F.c], rr = C.r*(F.p < 1 ? Math.min(1, .35 + F.p*5) : 1 - .8*F.mel), x = F.gx + F.dx + Math.sin(F.f)*F.amp*(1 - F.p*.5), y = F.gy - F.cai*(1 - F.p);
+    ctx.globalAlpha = C.a*(1 - F.mel**3);   /* aparece e derrete encolhendo: o miolo fica branco até o fim (desbotado sobre a estrada parecia sujeira) */ const d = rr*3; ctx.setTransform(WT); ctx.translate(x, y); ctx.rotate(F.rot); ctx.scale(1, F.ov); ctx.drawImage(F.c ? FLOCO_IM : FLOCO_LONGE, -d/2, -d/2, d, d); }   // aparece no alto aos poucos, some ao pousar
+  ctx.restore(); }
+// aviso grande no meio da tela quando a fase muda: sol, lua ou floco de neve, o nome e o que muda
+const AVISO_FASE_T = 3.4;
+function icone(tipo, x, y, r) { ctx.save(); ctx.lineCap = 'round';
+  if (tipo === 'sol') { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = r*.16; for (let i = 0; i < 8; i++) { const a = i*Math.PI/4 + S.time*.5; ctx.beginPath(); ctx.moveTo(x + Math.cos(a)*r*.72, y + Math.sin(a)*r*.72); ctx.lineTo(x + Math.cos(a)*r, y + Math.sin(a)*r); ctx.stroke(); }
+    ctx.fillStyle = '#ffd23f'; ctx.strokeStyle = '#2a1a0e'; ctx.lineWidth = r*.08; ctx.beginPath(); ctx.arc(x, y, r*.52, 0, 7); ctx.fill(); ctx.stroke(); }
+  else if (tipo === 'lua') { const R = r*.8, cx = x + r*.4, cy = y - r*.28, Ri = r*.68, d = Math.hypot(cx - x, cy - y), th = Math.atan2(cy - y, cx - x);   // lua crescente: arco de fora e arco de dentro ligados nas pontas
+    const al = Math.acos((R*R + d*d - Ri*Ri)/(2*R*d)), p1 = [x + R*Math.cos(th + al), y + R*Math.sin(th + al)], p2 = [x + R*Math.cos(th - al), y + R*Math.sin(th - al)];
+    ctx.beginPath(); ctx.arc(x, y, R, th + al, th - al + 2*Math.PI); ctx.arc(cx, cy, Ri, Math.atan2(p2[1] - cy, p2[0] - cx), Math.atan2(p1[1] - cy, p1[0] - cx), true); ctx.closePath();
+    ctx.fillStyle = '#f4ecc8'; ctx.fill(); ctx.strokeStyle = '#2a1a0e'; ctx.lineJoin = 'round'; ctx.lineWidth = r*.08; ctx.stroke(); }
+  else { ctx.strokeStyle = '#2a3a5a'; for (const [lw, c] of [[r*.22, '#2a1a0e'], [r*.13, '#e6f6ff']]) { ctx.strokeStyle = c; ctx.lineWidth = lw;   // floco de neve
+      for (let i = 0; i < 6; i++) { const a = i*Math.PI/3 + Math.PI/6, cx = Math.cos(a), sy = Math.sin(a); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + cx*r, y + sy*r);
+        for (const q of [.55]) { const px = x + cx*r*q, py = y + sy*r*q; for (const s of [-1, 1]) { const b = a + s*.7; ctx.moveTo(px, py); ctx.lineTo(px + Math.cos(b)*r*.3, py + Math.sin(b)*r*.3); } } ctx.stroke(); } } }
+  ctx.restore(); }
+// aviso grande no meio da tela: o painel das telas, ícone solto em cima, título amarelo e uma linha branca, tudo centrado
+function drawAviso() { const A = S.avisoFase; if (!A || S.paused || S.end) return; const life = cl(Math.min(A.t/.25, (AVISO_FASE_T - A.t)/.5)); if (life <= 0) return;
+  ctx.save(); ctx.setTransform(UT); ctx.globalAlpha = life; const b = screenBox(), w = 480, pad = SP.lg, ih = 64, th = 56, sh = A.sub ? 34 : 0, gap = SP.sm;
+  const h = pad*2 + ih + gap + th + (sh ? gap + sh : 0), s = .92 + .08*ease(cl(A.t/.25)), cy = b.y + b.h*.45, x = UW/2 - w/2, y = cy - h/2;
+  ctx.translate(UW/2, cy); ctx.scale(s, s); ctx.translate(-UW/2, -cy);
+  painel(R(x, y, w, h));   // o mesmo painel das telas e do aviso de onda (segue o estilo do mvp)
+  let yy = y + pad; icone(A.icone, UW/2, yy + ih/2, 30); yy += ih + gap;
+  dtxt(A.titulo, UW/2, yy + th/2, 48, { align:'center', fill:'#ffd23f' }); yy += th + gap;
+  if (A.sub) { ctx.font = `400 26px ${FD}`; const sz = Math.min(26, 26*(w - 2*pad)/(ctx.measureText(A.sub).width + 26*.24)); dtxt(A.sub, UW/2, yy + sh/2, Math.max(22, sz), { align:'center' }); }
+  ctx.restore(); }
 function drawTroll(tr, ghost) {
   const [x, y0] = at(tr.d), y = y0 - festa(tr); ghost = (ghost ?? 1)*sumir(tr); if (ghost <= 0) return;
   const o = { x, y, k:TROLL_K, view:tr.view, anim:'walk', lt:tr.walk, flash:tr.flash > 0, arm:tr.arm };
@@ -816,6 +1063,8 @@ function drawGate() { const k = S.lives/S.livesMax, st = S.gateFall >= 0 || k <=
     ctx.fillStyle = 'rgba(20,12,8,.8)'; ctx.fillRect(x - 3, y - 3, w + 6, 13); ctx.fillStyle = c; ctx.fillRect(x, y, w*k, 7); } }
 function drawObst(i) { const im = IM['obst' + FECHADA[i]], [x, y] = SPOTS[i], w = 118, h = w*im.height/im.width;
   ctx.drawImage(im, x - w/2, y + 14 - h, w, h);
+  if (TEMPO_ON && CEU.n > .01) { ctx.save(); ctx.globalAlpha = .68*CEU.n*(1 - .5*neveEm(x, y)); ctx.drawImage(noiteDe(im), x - w/2, y + 14 - h, w, h); ctx.restore(); }   // noite: escurece pela silhueta (é desenhado depois do escuro do mapa)
+  if (TEMPO_ON && CEU.neve > .01) { ctx.save(); ctx.globalAlpha = neveEm(x, y); ctx.drawImage(calota(im), x - w/2, y + 14 - h, w, h); ctx.restore(); }   // inverno: neve em cima (depois da sombra da noite: continua branca)
   if (S.sel === i) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .18 + .1*Math.sin(S.time*8); ctx.drawImage(im, x - w/2, y + 14 - h, w, h); ctx.restore(); } }
 function drawStun(t) { const [sx, sy] = SPOTS[t.spot], k = cl(t.stun/(t.stunMax || 1)), p = Math.min(1, (t.stunMax - t.stun)/.25);
   ctx.save(); ctx.setTransform(WT); ctx.translate(sx, sy); ctx.lineCap = 'round';
@@ -1054,7 +1303,7 @@ function drawHUD() {
   imgC('moeda', 114, 26, 34*cb); dtxt(String(S.gold), 134, 25, 28, { fill:'#ffd23f' });
   const sx = BAR.on ? 24 : 114;   /* em pé, a onda fica só embaixo: a pílula mostra só os pontos */
   if (!BAR.on) { iconFit('bandeira', 24, 81, 30); dtxt(String(S.wave + 1), 44, 80, 28); }
-  ctx.save(); ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.lineJoin = 'round'; star(sx, 82, 18); ctx.stroke(); ctx.restore(); star(sx, 82, 18); dtxt(String(scoreNow()), sx + 20, 80, 28); ctx.restore();   /* pontos em branco: sem azul na interface */
+  ctx.save(); ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.lineJoin = 'round'; star(sx, 82, 18); ctx.stroke(); ctx.restore(); star(sx, 82, 18); dtxt(String(scoreNow()), sx + 20, 80, 28); placaFase(0, 112); ctx.restore();   /* pontos em branco: sem azul na interface */
   // pausa, velocidade e som: botões quadrados 3D
   hudBtn(BTN.pause, BT.cinza); pauseIcon(); ctx.restore();
   hudBtn(BTN.sound, BT.cinza);   /* o ícone mostra ligado/desligado */ soundIcon(); ctx.restore();
@@ -1162,6 +1411,17 @@ function drawHabMundo() { ctx.save(); ctx.setTransform(WT);
     ctx.globalAlpha = a; const postos = []; for (const o of S.trolls) if (alive(o)) { let [x, y] = at(o.d), cy = y - hgt(o) - 2; const d = Math.hypot(x - mx, y - my);   // um relógio acima da cabeça de cada monstro; amontoados ficam lado a lado
       if (d > R) continue; const p = Math.min(1, (R - d)/120), sc = p < .5 ? p*2.4 : 1.2 - .2*(p - .5)*2; ctx.save(); ctx.translate(x, cy); ctx.rotate(.14*Math.sin(S.time*3 + x*.05)); ctx.scale(sc, sc); habIcon('tempo', 30); ctx.restore(); } }
   ctx.restore(); }
+// placa da fase ao lado do painel, no mesmo estilo: uma pílula escura só na linha de cima (a de baixo cobriria a estrada), com ícone solto, estação e Dia/Noite.
+// Tocar mostra de novo o aviso grande.
+const PLACA = { w:202, h:50 };   // da largura das pílulas do painel
+function placaFase(px, py) { const f = FASE(); if (!f.est) return; 
+  const t2 = f.noite ? 'Noite' : 'Dia', t1 = `${f.E.nome} · ${t2}`;   // a fase nova já vale desde o aviso (céu e placa mudam juntos)
+  ctx.font = `400 26px ${FD}`; const fs = Math.max(22, Math.min(26, 26*(202 - 44 - 12)/(ctx.measureText(t1).width + 26*.24))); PLACA.w = 202;   // mesma largura das pílulas de cima
+  pilulaD(px, py + 2, PLACA.w, 48, BAR.on); icone(f.noite ? 'lua' : f.est === 'inverno' ? 'neve' : 'sol', px + 24, py + 26, 17);
+  dtxt(t1, px + 44, py + 25, fs);
+  addHit(px + PLACA.w/2, py + PLACA.h/2, PLACA.w, PLACA.h, () => { const a = f.noite ? { icone:'lua', sub:'Trolls mais fortes e mais aranhas' } : { icone: f.est === 'inverno' ? 'neve' : 'sol', sub:'' };
+    if (f.est === 'inverno' && !f.noite) a.sub = 'Fogo mais fraco, gelo mais forte'; S.avisoFase = { ...a, titulo:`${f.E.nome} · ${t2}`, t:0 }; }); }
+
 function soundBtn(b) { button(b, SFX.on); ctx.save(); ctx.translate(b.x, b.y); if (UI.screen === 'game') ctx.scale(HUD.s, HUD.s); soundIcon(); ctx.restore(); }
 
 const pilula = (x, y, w, h = 26) => { ctx.save(); ctx.globalAlpha = .78; ctx.fillStyle = '#20140b'; ctx.beginPath(); ctx.roundRect(x - w/2, y - h/2, w, h, h/2); ctx.fill(); ctx.restore(); };   // fundo de preço e aviso
@@ -1588,14 +1848,14 @@ function draw() { UIB = []; AUD = [];
     ctx.save(); ctx.beginPath(); ctx.rect(36, 36, W - 72, H - 72); ctx.clip(); ctx.drawImage(IM.mapa, 0, 0, W, H); ctx.restore();   // miolo nítido
   } else ctx.drawImage(IM.mapa, 0, 0, W, H);
   Ambiente.draw(ctx, WT, VR);   // vida no mapa: logo depois do mapa, embaixo de portão, torres e monstros (nunca cobre nada)
-  drawPocas(); drawGate(); drawArqueiros(); drawFumaca();   // portão por cima da poça: a barra de vida do portão não some
+  drawCeu(); drawPocas(); drawGate(); drawArqueiros(); drawFumaca();   // portão por cima da poça: a barra de vida do portão não some
   // plataformas vazias: anel suave para mostrar que dá para construir
   for (let i = 0; i < SPOTS.length; i++) if (!S.towers[i] && !S.fechada.has(i) && !(ARMA_SPOT[i] && !armaOk(i)) && S.mode !== 'won' && S.mode !== 'lost') { const [x, y] = SPOTS[i], p = .5 + .5*Math.sin(S.time*3 + i);
     const er = ARMA_SPOT[i] ? [24, 13] : [62, 38], cy = ARMA_SPOT[i] ? y - 8 : y; ctx.beginPath(); ctx.ellipse(x, cy, er[0], er[1], 0, 0, 7); ctx.strokeStyle = `rgba(255,${ARMA_SPOT[i] ? '214,90' : '240,170'},${(S.sel === i ? .95 : (ARMA_SPOT[i] ? .55 : .25) + .35*p)})`; ctx.lineWidth = S.sel === i ? 4 : 3; ctx.stroke();
     if (ARMA_SPOT[i]) { ctx.lineWidth = 4; ctx.strokeStyle = `rgba(255,226,122,${.7 + .3*p})`; ctx.beginPath(); ctx.moveTo(x - 7, cy); ctx.lineTo(x + 7, cy); ctx.moveTo(x, cy - 6); ctx.lineTo(x, cy + 6); ctx.stroke(); } }   // castelo: anel dourado e um + no lugar vazio
   drawCupulaPortao(); drawChaoHab();
   // trolls e torres por profundidade (y)
-  const list = [...[...S.fechada].map(i => ({ y: SPOTS[i][1] + 10, f: () => drawObst(i) })), ...S.trolls.filter(t => !KIND[t.kind].voa).map(t => ({ y: at(t.d)[1], f: () => { drawEscudo(t); drawEnemy(t); drawFrio(t); } })), ...S.towers.filter(Boolean).map(t => ({ y: SPOTS[t.spot][1] + 10, f: () => { drawTower(t); if (t.stun > 0) drawStun(t); } }))];
+  const list = [...[...S.fechada].map(i => ({ y: SPOTS[i][1] + 10, f: () => drawObst(i) })), ...S.trolls.filter(t => !KIND[t.kind].voa).map(t => ({ y: at(t.d)[1], f: () => { luar(t); drawEscudo(t); inimigoNeve(t); drawFrio(t); } })), ...S.towers.filter(Boolean).map(t => ({ y: SPOTS[t.spot][1] + 10, f: () => { drawTower(t); if (t.stun > 0) drawStun(t); } }))];
   list.sort((a, b) => a.y - b.y).forEach(o => o.f());
   drawBandeiraBranca();   // por cima da balista
   for (const t of S.towers) if (t) drawTorreVida(t);
@@ -1610,12 +1870,15 @@ function draw() { UIB = []; AUD = [];
   for (const t of S.trolls) drawBar(t);
   for (const s of S.shots) drawShot(s);
   drawTrail(); for (const b of S.fire) drawFire(b);
+  drawCeuSeres();
   for (const f of S.fx) drawFx(f);
+  drawClima();
   drawHabMundo();
   WT = base;
   drawMenu();
   if (S.hurt > 0) { ctx.save(); ctx.setTransform(WT); const g = ctx.createRadialGradient(W/2, H/2, H*.35, W/2, H/2, H*.85); g.addColorStop(0, 'rgba(200,0,0,0)'); g.addColorStop(1, `rgba(200,20,20,${.3*S.hurt/.5})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore(); }
   drawHUD();
+  drawAviso();
   drawBanner();
   drawEnd();
   drawPause();
@@ -1694,7 +1957,8 @@ function gameAudit() { const k = SC/DPR, out = [], hs = HUD.s, ins = (x, y, r) =
     if (!BAR.on && Math.abs(b.x - SPOTS[6][0]) < 62 + b.r) out.push('habilidade cobre a plataforma do alto'); }
   font('recarga da habilidade', 20*hs); font('dica da habilidade', 22*hs);
   font('painel', 28*hs); font('rótulo da onda', (BAR.on ? 28 : 24)*hs); font('botão 1x', 28*hs);
-  touch('plataforma', 2*Math.max(42, 26*hs));
+  touch('plataforma', 2*Math.max(42, 26*hs)); if (TEMPO_ON) { touch('placa da fase', PLACA.h*hs); font('placa da fase', 22*hs); const px1 = HUD.x + PLACA.w*hs, py1 = HUD.y + (112 + PLACA.h)*hs;   // placa embaixo do painel: dentro da tela e sem encostar nos botões de cima
+    if (px1 > VR[2] - 8 || py1 > VR[3] - 8) out.push('placa da fase sai da tela'); if (px1 > BTN.sound.x - BTN.sound.r - 8 && py1 > BTN.sound.y - BTN.sound.r) out.push('placa da fase encosta no botão de som'); }
   const sel = S.sel, keep = S.towers.slice();
   for (let i = 0; i < SPOTS.length; i++) for (const tw of [null, { type:'mago', lvl:0 }]) { S.towers[i] = tw; S.sel = i;
     for (const m of menuBtns(i)) { touch('menu da torre', 2*m.r); font(m.sell ? 'valor de venda' : 'nome/custo da torre', 22*hs); if (!ins(m.x, m.y - (m.build ? 50*hs : 0), m.r + (m.sell ? 14*hs : 0))) out.push(`menu da plataforma ${i} sai da tela`);
@@ -1708,7 +1972,7 @@ function gameAudit() { const k = SC/DPR, out = [], hs = HUD.s, ins = (x, y, r) =
   if (!BAR.on) hud.push(['botão da onda', circ(BTN.wave)], ['aviso da onda', [BTN.wave.x - BTN.wave.r - 12*hs - 200*hs, BTN.wave.y - 24*hs, BTN.wave.x - BTN.wave.r - 12*hs, BTN.wave.y + 26*hs]]);
   for (const [n, r] of hud) { plat.forEach((p, i) => { if (cruza(r, p)) out.push(`${n} cobre a plataforma ${i}`); }); if (cruza(r, portao)) out.push(`${n} cobre o portão`); }
   return [...new Set(out)]; }
-window.__T = { ev: src => eval(src),   /* só para testes e simulação */ icone: (c, nome, x, y, r) => { const k = ctx; ctx = c; nome === 'raio' ? raioIcon(x, y, r) : nome === 'desconto' ? descontoIcon(x, y, r) : gem(x, y, r); ctx = k; }, LOJA, HAB_LIBERADAS, lojaLv, comprar, cristais, lojaSync, AJUSTE, Amb: Ambiente, ambiente: dt => ambiente(dt), audit: () => audit(), gameAudit: () => gameAudit(), AUD: () => AUD, SFX, UI, go, newGame, finish, SAVE, UIB: () => UIB, tick: (n, dt = 1/30) => { for (let i = 0; i < n; i++) { UI.t += dt; if (UI.screen === 'game' && !S.paused) { update(dt); ambiente(dt); } } draw(); }, reset: () => reset(), at, WAVE, WV, WAIT, TT, ARMOR, S: () => S, wave: () => startWave(), step: (n, dt = 1/60) => { for (let i = 0; i < n; i++) { update(dt); ambiente(dt); } draw(); },
+window.__T = { fase: i => fase(i), sim: (n, dt = 1/20) => { for (let i = 0; i < n && UI.screen === 'game' && !S.end; i++) update(dt); }, K: { SPOTS, FECHADA, ARMA_SPOT, OBRA, TORRE_HP, PATH, limparCusto, consertoCusto, rangeOf, LVL, TIPOS }, ev: src => eval(src),   /* só para testes e simulação */ icone: (c, nome, x, y, r) => { const k = ctx; ctx = c; nome === 'raio' ? raioIcon(x, y, r) : nome === 'desconto' ? descontoIcon(x, y, r) : gem(x, y, r); ctx = k; }, LOJA, HAB_LIBERADAS, lojaLv, comprar, cristais, lojaSync, AJUSTE, Amb: Ambiente, ambiente: dt => ambiente(dt), audit: () => audit(), gameAudit: () => gameAudit(), AUD: () => AUD, SFX, UI, go, newGame, finish, SAVE, UIB: () => UIB, tick: (n, dt = 1/30) => { for (let i = 0; i < n; i++) { UI.t += dt; if (UI.screen === 'game' && !S.paused) { update(dt); ambiente(dt); } } draw(); }, reset: () => reset(), at, WAVE, WV, WAIT, TT, ARMOR, S: () => S, wave: () => startWave(), step: (n, dt = 1/60) => { for (let i = 0; i < n; i++) { update(dt); ambiente(dt); } draw(); },
   hab: { usar: (k, x, y) => lancar(k, x, y), pronta: k => habPronta(k), tocar: k => tocarHab(k), btns: () => habBtns(), HAB,
     liberar: v => { HAB_LIBERADAS.length = 0; HAB_LIBERADAS.push(...(v === 'todas' ? HAB_ORDEM : v === 'nenhuma' ? [] : [].concat(v))); } },
   res: s => { cv.width = W*s; cv.height = H*s; SC = s; WT = new DOMMatrix([s, 0, 0, s, 0, 0]); VR = [0, 0, W, H]; } };   // para inspeção
