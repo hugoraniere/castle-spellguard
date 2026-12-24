@@ -2164,7 +2164,7 @@ function drawSaguao(b) { const t = UI.t, zoom = 1.03 + .02*Math.sin(t*.35), Q = 
     if (h >= 34) { const lx = (l0 + l1)/2, ly = b.y + TB/2, lw = h*IM.logo.width/IM.logo.height; ctx.save(); ctx.translate(lx, ly); ctx.scale(lw*.62, h*.62); const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, 'rgba(14,10,20,.62)'); g.addColorStop(.6, 'rgba(14,10,20,.42)'); g.addColorStop(1, 'rgba(14,10,20,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.fill(); ctx.restore();   /* sombra macia atrás do logo, para ler sobre a torre clara */
       menuLogo(b, lx, b.y + (TB - h)/2, h); } }   /* fundo novo: o mago fica no centro, então o logo sobe para a faixa de cima */
   else menuLogo(b, b.x + b.w/2 + 40, b.y + TB + SP.sm, Math.min(118, b.h*.22));
-  const col = [[icLoja, 'Loja', () => { UI.aba = 'ofertas'; UI.modal = null; go('loja'); }, temAfford()], [icMissoes, 'Missões', () => go('missoes'), PROG.missProntas()], [icPlacar, 'Placar', () => go('scores')], BS ? [icAjuda, 'Bestiário', () => typeof abrirBestiario === 'function' ? abrirBestiario('menu') : go('howto')] : [icAjuda, 'Ajuda', () => go('howto')]]   /* brawl: o grimório vira o Bestiário, e o Como jogar passa a ser uma aba dentro dele (ao juntar com o mvp) */;
+  const col = [[icLoja, 'Loja', () => { UI.aba = 'ofertas'; UI.modal = null; go('loja'); }, temAfford()], [icMissoes, 'Missões', () => go('missoes'), PROG.missProntas()], [icPlacar, 'Placar', () => go('scores')], BS ? [icAjuda, 'Catálogo', () => typeof abrirBestiario === 'function' ? abrirBestiario('menu') : go('howto')] : [icAjuda, 'Ajuda', () => go('howto')]]   /* brawl: o grimório vira o Bestiário, e o Como jogar passa a ser uma aba dentro dele (ao juntar com o mvp) */;
   col.forEach(([ic, n, fn, av], i) => quadBtn(R(b.x + (i % 2)*(Q + gap), b.y + b.h - (2 - Math.floor(i/2))*Q - (1 - Math.floor(i/2))*gap, Q, Q), ic, n, fn, b, av, 'atalho' + Math.floor(i/2)));   /* grade 2×2 embaixo à esquerda (um grupo por linha) */
   const jw = BS ? 300 : 330, jr = R(b.x + b.w - jw, b.y + b.h - AH, jw, AH), est = proxEstrela(), dr = R(jr.x, jr.y - SP.md - AH, jw, AH);   /* mesma altura dos atalhos: topos das duas colunas alinhados */
   desafioCard(dr, b); jogarBtn(jr, b, est && `Meta: ${est.ondas} ondas`);
@@ -2351,7 +2351,7 @@ function dlabel(s, r, size, o = {}) { if (C) return dlabelC(s, r, size, o); ctx.
     ctx.strokeText(s, x, y + size*.1); ctx.fillText(s, x, y + size*.1); ctx.strokeText(s, x, y); ctx.fillStyle = fill; ctx.fillText(s, x, y); }
   const su = supEm(x, y), claroS = su && su.claro, tintaS = su ? su.ink : BASE_INK;
   if (!NOVO) {} else if (SUTIL && claroS && o.fill && o.fill !== '#ffffff') {   /* sutil: número colorido em superfície clara vira a versão escura da própria cor */
-    ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillText(s, x, y + Math.max(1.5, size*.05)); ctx.fillStyle = sombraDe(o.fill, .36, 0); ctx.fillText(s, x, y); }
+    ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillText(s, x, y + Math.max(1.5, size*.05)); ctx.fillStyle = sombraDe(o.fill, .27, 0); ctx.fillText(s, x, y); }   /* .27: com .36 o azul e o dourado ficavam fracos no creme */
   else if (EST.escuroNoClaro && claroS && !o.fill) {   /* texto sobre superfície clara: escuro, sem contorno, com um friso claro embaixo */
     ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillText(s, x, y + Math.max(1.5, size*.05)); ctx.fillStyle = o.ink || tintaS; ctx.fillText(s, x, y); }
   else if (SUTIL) { const ink = o.ink || tintaS;   /* sutil: contorno fino na tinta da superfície e sombra curta meio transparente */
@@ -2517,6 +2517,8 @@ function saldo(b, x, dir, mais) { if (VIBR && !C) return saldoV(b, x, dir, mais)
   if (mais) { const hr = R(px, b.y, pw, TB); reg('btn', hr, { box:b, hit:true, label:'saldo (comprar diamantes)' }); addHit(hr.x + hr.w/2, hr.y + hr.h/2, hr.w, hr.h, () => { UI.aba = 'diamantes'; UI.modal = null; if (UI.screen !== 'loja') go('loja'); }); }
   else reg('img', R(px, py, pw, TB - 16), { box:b, label:'saldo' }); return pw; }
 // fundo de cartão da loja: degradê da categoria, contorno, brilho no alto e sombra
+// botão no rodapé do cartão: largura padrão (a do cartão menos a margem), centrado na inclinação do cartão; nunca passa da borda
+function dentroCartao(r, br) { const s = (C && C.card && C.card.skew) || 0, dx = Math.abs(s)*r.h/2, w = Math.min(br.w, r.w - 2*dx - 2*SP.md), cx = r.x + r.w/2 + s*(br.y + br.h/2 - (r.y + r.h/2)); return R(cx - w/2, br.y, w, br.h); }
 function cartaoLoja(r, c0, c1, flash) { if (C) return cartaoLojaC(r, c0, c1, flash); ctx.save(); ctx.beginPath(); ctx.roundRect(r.x, r.y + 6, r.w, r.h, 18); ctx.fillStyle = 'rgba(10,5,25,.45)'; ctx.fill();
   const g = ctx.createLinearGradient(0, r.y, 0, r.y + r.h); g.addColorStop(0, c0); g.addColorStop(1, c1);
   ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 18); ctx.fillStyle = g; ctx.fill(); ctx.save(); ctx.clip();
@@ -2527,6 +2529,7 @@ function cartaoLoja(r, c0, c1, flash) { if (C) return cartaoLojaC(r, c0, c1, fla
 function fita(s, r, box) { ctx.font = `400 24px ${FD}`; const w = Math.min(r.w - SP.xs, ctx.measureText(s).width + 24*.24 + 2*SP.md), f = R(r.x + (r.w - w)/2, r.y - 15, w, 32);
   if (C) { const ff = btn3d(f, BT.amarelo); dlabel(s, R(ff.x + SP.xs, ff.y, ff.w - 2*SP.xs, ff.h), 24, { box, parent:true }); BTN_TX = false; return; }
   ctx.save(); ctx.beginPath(); ctx.roundRect(f.x, f.y, f.w, f.h, 10); const g = ctx.createLinearGradient(0, f.y, 0, f.y + f.h); g.addColorStop(0, BT.amarelo[0]); g.addColorStop(1, BT.amarelo[1]); ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.stroke(); ctx.restore();
+  sup(f, '#5b3a0c', true);   /* fita amarela: texto no mesmo tom do botão amarelo, não no do cartão de baixo */
   dlabel(s, R(f.x + SP.xs, f.y, f.w - 2*SP.xs, f.h), 24, { box, parent:true }); }
 // etiqueta de bônus inclinada no canto do ícone ("+20%")
 function etiqueta(s, x, y) { ctx.save(); ctx.translate(x, y); ctx.rotate(-.08); ctx.font = `400 26px ${FD}`; const w = ctx.measureText(s).width + 26*.24 + 2*SP.sm, h = 38;
@@ -2653,7 +2656,7 @@ function itensView(area, b, aba) { const its = LOJA.filter(it => it.aba === aba)
       for (let k = 0; k < L; k++) { ctx.beginPath(); ctx.roundRect(sx, ly, sw, LH, 5); ctx.fillStyle = k < lv ? '#fff6c8' : 'rgba(10,5,25,.72)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.stroke(); sx += sw + 6; } }
     const dy = LH ? ly + LH + SP.md : ly, dl = linhas2(it.desc, TIPO.desc.size, ib.w);
     dl.forEach((l, k) => tx(l, R(ib.x, dy + k*DL, ib.w, DL), 'desc', { box:ib, parent:true }));
-    const br = R(ib.x, ib.y + ib.h - BTH, ib.w, BTH);
+    const br = dentroCartao(r, R(ib.x, ib.y + ib.h - BTH, ib.w, BTH));
     if (max) { feito(br, L > 1 ? 'Máximo' : 'Comprado'); return; }
     precoCristal(br, c, pode, () => comprar(it), { box:ib, label:`comprar ${it.nome}`, parent:true }); } }
 // pacotes de diamantes: 6 cartões do pequeno ao baú, preço em reais, bônus e fita nos maiores
@@ -2665,7 +2668,7 @@ function pacotesView(area, b) { const rs = fileira(area, PACOTES.length, 250, 46
     const EH = 52, iy = ib.y + NH + MH + EH, ih = ib.h - NH - MH - EH - BTH - SP.sm, is = Math.min(ih - SP.xs, ib.w);   /* faixa da etiqueta com folga em cima e embaixo */
     pacoteIcon(p.ic, ib.x + ib.w/2, iy + ih/2, is*.96*PAC_ESCALA[p.ic]); reg('img', R(ib.x + (ib.w - is)/2, iy + (ih - is)/2, is, is), { box:ib, label:'ícone', parent:true });
     if (p.bonus) etiqueta(`+${p.bonus}%`, ib.x + ib.w/2, ib.y + NH + MH + EH/2);
-    const f = btn3d(R(ib.x, ib.y + ib.h - BTH, ib.w, BTH), BT.verde, () => pedirPacote(p), { box:ib, label:`comprar ${p.nome}`, parent:true }); precoReais(p.preco, f);
+    const f = btn3d(dentroCartao(r, R(ib.x, ib.y + ib.h - BTH, ib.w, BTH)), BT.verde, () => pedirPacote(p), { box:ib, label:`comprar ${p.nome}`, parent:true }); precoReais(p.preco, f);
     if (p.fita) fita(p.fita, r, b); }); }
 // ofertas do dia: brinde grátis, 2 itens com desconto e um pacote especial; trocam a cada 24 h
 function ofertasView(area, b) { const os = ofertasHoje(), rs = fileira(area, os.length, 360, 460, SP.md);
@@ -2675,7 +2678,7 @@ function ofertasView(area, b) { const os = ofertasHoje(), rs = fileira(area, os.
     tx(nome, R(ib.x, ib.y, ib.w, NH), 'nome', { box:ib, parent:true }); tx(sub, R(ib.x, ib.y + NH, ib.w, MH), 'sub', { box:ib, parent:true });
     if (o.tipo === 'item') iconeItem(o.it, cx, iy + ih/2, is*.9); else pacoteIcon(o.tipo === 'brinde' ? 'presente' : o.p.ic, cx, iy + ih/2, is);
     reg('img', R(cx - is/2, iy + (ih - is)/2, is, is), { box:ib, label:'ícone', parent:true });
-    const dy = iy + ih + SP.sm, br = R(ib.x, ib.y + ib.h - BTH, ib.w, BTH);
+    const dy = iy + ih + SP.sm, br = dentroCartao(r, R(ib.x, ib.y + ib.h - BTH, ib.w, BTH));
     if (o.tipo === 'item') { const c = precoOferta(o), lv = lojaLv(o.it.id), cheio = o.it.preco[lv];
       if (o.pego || c == null) { tx(o.it.preco.length > 1 ? `Nível ${lv}` : 'Já é seu', R(ib.x, dy, ib.w, DL), 'valor', { box:ib, parent:true }); feito(br, 'Comprado'); }
       else { ctx.save(); if (!C) ctx.globalAlpha = .8; const w = dlabel(`${cheio}`, R(ib.x + 24, dy, ib.w - 24, DL), C ? 34 : 30, { box:ib, parent:true, forte:true }), gx = cx + 12 - w/2 - 16; gem(gx, dy + DL/2, 13); ctx.restore();   /* preço cheio, menor e apagado, com risco fino abaixo do meio */
@@ -2744,7 +2747,7 @@ function drawBanner() {
 
 function drawPause() { if (!S.paused) return;
   ctx.save(); dimAll(.62); ctx.setTransform(UT); const b = screenBox();
-  const items = [['Continuar', () => { S.paused = false; }], ['Reiniciar', newGame], ['Configurações', () => ajustes('game')], ['Bestiário', () => abrirBestiario('game')], ['Menu', () => { S.paused = false; go('menu'); }]]
+  const items = [['Continuar', () => { S.paused = false; }], ['Reiniciar', newGame], ['Configurações', () => ajustes('game')], ['Catálogo', () => abrirBestiario('game')], ['Menu', () => { S.paused = false; go('menu'); }]]
       .map(([l, f], i) => ({ h:BH, draw: (r, box) => btn(l, R(r.x + (r.w - 280)/2, r.y, 280, BH), f, { group:'pausa', box, cor: i ? BT.madeira : BT.amarelo }) }));
   vstack(b, [{ h:62, draw: r => dlabel('Pausado', r, 52, { box:b }) }, Scroll(380, items, SP.md)], SP.md);
   ctx.restore(); }
@@ -2780,11 +2783,14 @@ function drawEnd() { const E = S.end; if (E && E.t < 0 && !E.won && S.gateFall >
       if (rec) { const p = 1 + .05*Math.sin(t*5), x = r.x + r.w/2 + tw/2 + SP.lg + 80; ctx.save(); ctx.translate(x, r.y + r.h/2); ctx.rotate(.12); ctx.scale(p, p); txt('Novo recorde!', 0, 0, 24, { align:'center', fill:'#ffe27a', stroke:'#7a2a10' }); ctx.restore();
         reg('text', R(x - 82, r.y + 8, 164, 40), { box:b, label:'selo recorde' }); } } },
     Scroll(780, [pair(0), pair(1), total], SP.xs), { h:48, draw: r => { if (t < Tm.total) return; ctx.save(); ctx.globalAlpha *= cl((t - Tm.total)/.3);   /* cristal = moeda de fora da partida, em destaque */
-      ctx.font = `400 32px ${FD}`; const s1 = 'Cristais ganhos', w1 = ctx.measureText(s1).width + 32*.24, s2 = '+' + E.cristais, w2 = 40 + SP.xs + ctx.measureText(s2).width + 32*.24, s3 = `· saldo ${cristais()}`, w3 = ctx.measureText(s3).width + 32*.24, x = r.x + (r.w - w1 - SP.md - w2 - SP.md - w3)/2;   /* o saldo diz o que dá para comprar logo abaixo */
-      ctx.save(); ctx.beginPath(); ctx.roundRect(x - SP.lg, r.y - 2, w1 + SP.md + w2 + SP.md + w3 + 2*SP.lg, r.h + 4, (r.h + 4)/2); ctx.fillStyle = TEMA.pil; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.stroke(); ctx.restore();
+      ctx.font = `400 32px ${FD}`; const s1 = 'Cristais ganhos', w1 = ctx.measureText(s1).width + 32*.24, s2 = '+' + E.cristais, w2 = 40 + SP.xs + ctx.measureText(s2).width + 32*.24, s4 = E.prog ? `+${E.prog.xp} XP` : '', w4 = s4 ? 34 + SP.xs + ctx.measureText(s4).width + 32*.24 + SP.md : 0, s3 = `· saldo ${cristais()}`, w3 = ctx.measureText(s3).width + 32*.24, x = r.x + (r.w - w1 - SP.md - w2 - SP.md - w4 - w3)/2;   /* XP da trilha do mago ao lado dos diamantes */   /* o saldo diz o que dá para comprar logo abaixo */
+      sup(R(x - SP.lg, r.y - 2, w1 + SP.md + w2 + SP.md + w4 + w3 + 2*SP.lg, r.h + 4), '#4a4136', true);   /* faixa clara: o texto fica escuro e legível */
+      ctx.save(); ctx.beginPath(); ctx.roundRect(x - SP.lg, r.y - 2, w1 + SP.md + w2 + SP.md + w4 + w3 + 2*SP.lg, r.h + 4, (r.h + 4)/2); ctx.fillStyle = TEMA.pil; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.stroke(); ctx.restore();
       dlabel(s1, R(x, r.y, w1, r.h), 32, { align:'left', box:b }); gem(x + w1 + SP.md + 18, r.y + r.h/2, 20); reg('img', R(x + w1 + SP.md, r.y + 2, 40, 40), { box:b, label:'cristal' });
       dlabel(s2, R(x + w1 + SP.md + 40 + SP.xs, r.y, w2 - 40 - SP.xs, r.h), 32, { align:'left', fill:'#8fe0ff', box:b });
-      dlabel(s3, R(x + w1 + SP.md + w2 + SP.md, r.y, w3, r.h), 32, { align:'left', box:b }); ctx.restore(); } }, melhorias, rowItem], SP.sm);
+      if (s4) { const x4 = x + w1 + SP.md + w2 + SP.md; starC(x4 + 17, r.y + r.h/2, 17); reg('img', R(x4, r.y + 7, 34, 34), { box:b, label:'estrela da trilha' });
+        dlabel(s4, R(x4 + 34 + SP.xs, r.y, w4 - 34 - SP.xs - SP.md, r.h), 32, { align:'left', fill:'#ffd23f', box:b }); }
+      dlabel(s3, R(x + w1 + SP.md + w2 + SP.md + w4, r.y, w3, r.h), 32, { align:'left', box:b }); ctx.restore(); } }, melhorias, rowItem], SP.sm);
   ctx.restore(); }
 
 function draw() { UIB = []; AUD = []; SUPS = []; C = UI.screen === 'loja' ? CLOJA : null;
@@ -3121,17 +3127,18 @@ function livroIcon(x, y, s) { ctx.save(); ctx.translate(x, y); ctx.scale(s/40, s
 function bestSelo(x, y, s, box) { ctx.save(); ctx.font = `400 22px ${FD}`; const w = Math.max(30, ctx.measureText(s).width + 22*.24 + 2*SP.xs), h = 30, r = R(x - w/2, y - h/2, w, h);
   ctx.beginPath(); ctx.roundRect(r.x, r.y, w, h, h/2); const g = ctx.createLinearGradient(0, r.y, 0, r.y + h); g.addColorStop(0, '#ff6a4d'); g.addColorStop(1, '#d42a1e'); ctx.fillStyle = g; ctx.fill();
   ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.stroke(); ctx.restore();
+  sup(r, '#5e120b', false);   /* o selo é a superfície do texto: sem isso o número pegava a tinta da aba de baixo (escuro na aba amarela) */
   dlabel(s, R(r.x + 4, r.y, w - 8, h), 22, { box, parent:true }); reg('img', r, { box, label:'selo de novo', parent:true }); }
 
 // ---- botão do bestiário no menu: madeira, no canto de baixo à direita, com o número de novidades ----
 function bestBotaoMenu(b) { const w = 250, h = BH + 6, r = R(b.x + b.w - w, b.y + b.h - h, w, h);
-  const f = btn3d(r, BT.madeira, () => abrirBestiario('menu'), { box:b, label:'botão Bestiário' });
-  livroIcon(f.x + 34, f.y + f.h/2, 40); dlabel('Bestiário', R(f.x + 62, f.y, f.w - 62 - SP.sm, f.h), 30, { box:f, parent:true });
+  const f = btn3d(r, BT.madeira, () => abrirBestiario('menu'), { box:b, label:'botão Catálogo' });
+  livroIcon(f.x + 34, f.y + f.h/2, 40); dlabel('Catálogo', R(f.x + 62, f.y, f.w - 62 - SP.sm, f.h), 30, { box:f, parent:true });
   const n = bestNovos(); if (n) bestSelo(r.x + r.w - 24, r.y + 17, String(n), b); }
 
 // ---- tela do bestiário ----
 function drawBestiario(b0) { const b = R(UV[0] + UI.inL + SP.md, b0.y, UV[2] - UV[0] - UI.inL - UI.inR - 2*SP.md, b0.h);
-  const tw = topo(b, 'Bestiário', () => go(BEST.volta));
+  const tw = topo(b, 'Catálogo', () => go(BEST.volta));
   // abas na barra do topo, à direita do título: a ativa é amarela, as outras neutras
   const ax0 = b.x + TB + SP.md + tw + SP.lg, NA = BEST_ABAS.length, aw = Math.min(210, (b.x + b.w - ax0 - (NA - 1)*SP.xs)/NA), ax = b.x + b.w - NA*aw - (NA - 1)*SP.xs;
   BEST_ABAS.forEach(([n, k, L], i) => { const r = R(ax + i*(aw + SP.xs), b.y, aw, TB), f = btn3d(r, k === BEST.aba ? BT.amarelo : BT.cinza, () => { BEST.aba = k; }, { box:b, group:'abas', label:`aba ${n}` });
@@ -3160,7 +3167,7 @@ const semViuva = L => { const n = L.length; if (n > 1 && !L[n - 1].includes(' ')
 /* ícone de cada evolução do nível 4: quando o arquivo assets/runas/<torre>_<A|B>.png existir, ponha o nome em RUNA_ICS; até lá a etiqueta fica só com o nome */
 const RUNA_ICS = [], RUNA_IM = {};
 for (const k of RUNA_ICS) { const im = new Image(); im.onload = () => { RUNA_IM[k] = im; }; im.src = `assets/runas/${k}.png?v=1`; }
-const BEST_ROT = INK2, BEST_FIO = 'rgba(74,44,16,.16)', BEST_ETQ = '#e2dacb';
+const BEST_ROT = BS ? '#d9c9a8' : INK2, BEST_FIO = BS ? 'rgba(255,255,255,.16)' : 'rgba(74,44,16,.16)', BEST_ETQ = '#e2dacb', BEST_TX = BS ? '#f4ead2' : INK;   /* painel preto do estilo novo: texto claro; a etiqueta clara continua com texto escuro */
 function bestFicha(a, e, b, medir) { const tem = bestTem(e.id), pad = SP.lg, TX = 24, LH = ENTRE_T(TX), RK = 22, LK = ENTRE(RK), FL = ENTRE_T(22);
   const P = Math.min(150, a.w*.32), iw = a.w - 2*pad - SP.md, nw = iw - P - SP.lg, fam = FF, SG = 32, CH = 48, CI = 32;   // iw: largura útil, já sem a barrinha
   const quebra = (s, size, w, wt = 600) => { ctx.font = `${wt} ${size}px ${fam}`; const out = []; let l = '';
@@ -3202,7 +3209,7 @@ function bestFicha(a, e, b, medir) { const tem = bestTem(e.id), pad = SP.lg, TX 
   let y = hb.y + (topoH - cabH)/2; const x = hb.x + P + SP.lg;   /* 24 entre retrato e texto: retrato largo (jabuti) não encosta */
   dlabel(tem ? bestNome(e) : '???', R(x, y, nw, 44), 36, { align:'left', fill:'#ffd23f', box:hb }); y += 44;
   if (cat) { label(cat, R(x, y, nw, LK), RK, { align:'left', fill:BEST_ROT, weight:700, box:hb }); y += LK; }
-  y += SP.xs; frase.forEach(l => { label(l, R(x, y, nw, FL), 22, { align:'left', fill:INK, box:hb }); y += FL; });   /* texto corrido: tinta escura na pedra, sem contorno */
+  y += SP.xs; frase.forEach(l => { label(l, R(x, y, nw, FL), 22, { align:'left', fill:BEST_TX, box:hb }); y += FL; });   /* texto corrido: tinta escura na pedra, sem contorno */
   ctx.fillStyle = BEST_FIO; ctx.fillRect(vis.x, vis.y + topoH + SP.md, iw, 2);
   // linhas: rolam dentro da janela abaixo do fio
   const cy0 = bt - SP.md, cy1 = vis.y + vis.h + SP.xs;
@@ -3220,7 +3227,7 @@ function bestFicha(a, e, b, medir) { const tem = bestTem(e.id), pad = SP.lg, TX 
     if (l.sg) sinal(l.sg, ib.x + SG/2, y + LH/2);
     l.p.forEach((q, i) => { yy += vao(q, i, l.p);
       if (q.k) label(q.k, R(x0, yy, iw, LK), RK, { align:'left', fill:BEST_ROT, weight:700, box:ib });
-      else if (q.L) q.L.forEach((s, j) => label(s, R(x0, yy + j*LH, l.sg ? tw : iw, LH), TX, { align:'left', fill:INK, box:ib }));
+      else if (q.L) q.L.forEach((s, j) => label(s, R(x0, yy + j*LH, l.sg ? tw : iw, LH), TX, { align:'left', fill:BEST_TX, box:ib }));
       else q.E.pos.forEach(p => etiqueta(p, x0, yy));
       yy += pecaH(q); });
     y += l.h; });
@@ -3237,7 +3244,7 @@ function bestCaminhos(e) { if (!e.tipo || !RUNA[e.tipo]) return []; const R4 = R
 // ---- aviso discreto: pílula clara no alto, abaixo dos poderes, com o livro e o nome ----
 function bestAviso() { const q = BEST.toast[0], bn = S.banner; if (!q || UI.screen !== 'game' || S.paused || S.end || (bn && bn.kind && bn.t < (bn.dur || 0))) return;   /* só na partida, sem cobrir pausa nem fim */ q.t += 1/60; const D = 2.8;
   if (q.t > D) { BEST.toast.shift(); return; }
-  const k = Math.min(1, q.t/.25, (D - q.t)/.3), s = `Bestiário: ${bestNome(q.e)}`; ctx.save(); ctx.setTransform(UT); ctx.globalAlpha = k; const b = screenBox();
+  const k = Math.min(1, q.t/.25, (D - q.t)/.3), s = `Catálogo: ${bestNome(q.e)}`; ctx.save(); ctx.setTransform(UT); ctx.globalAlpha = k; const b = screenBox();
   const yUI = UT.inverse().transformPoint(WT.transformPoint(new DOMPoint(0, BTN.pause.y + 56*HUD.s))).y + SP.sm;   // logo abaixo da fileira de poderes, no meio
   ctx.font = `400 26px ${FD}`; const w = Math.min(b.w, 44 + SP.sm + ctx.measureText(s).width + 26*.24 + 2*SP.md), h = 50, x = UW/2 - w/2, y = (BAR.on ? b.y : yUI) - (1 - k)*16;
   pilulaD(x, y, w, h, true); livroIcon(x + SP.md + 18, y + h/2, 34); dlabel(s, R(x + SP.md + 44 + SP.sm, y, w - 2*SP.md - 44 - SP.sm, h), 26, { align:'left' }); ctx.restore(); }
@@ -3260,9 +3267,10 @@ function bannerMonstro(bn, b) { const toUI = (x, y) => UT.inverse().transformPoi
   ctx.save(); ctx.translate(pr.x + P/2, pr.y + P); ctx.scale(pop, pop); ctx.translate(-pr.x - P/2, -pr.y - P); bestFigura({ id:bn.kind }, pr, false); ctx.restore();
   reg('img', pr, { box:r, label:'retrato do monstro' });
   const tx0 = pr.x + P + SP.md; let ty = r.y + (h - th)/2;
-  if (chefe) { label('Chefão', R(tx0, ty, tw, LK), 22, { align:'left', fill:INK2, weight:700, box:r }); ty += LK; }
+  const tc = BS ? '#f4ead2' : INK, tc2 = BS ? '#d9c9a8' : INK2;   /* painel preto do estilo novo: texto claro (o marrom sumia no fundo escuro) */
+  if (chefe) { label('Chefão', R(tx0, ty, tw, LK), 22, { align:'left', fill:tc2, weight:700, box:r }); ty += LK; }
   dlabel(tit, R(tx0, ty, tw, 44), 38, { align:'left', fill:'#ffd23f', box:r }); ty += 44 + SP.sm;
-  L.forEach(s2 => { label(s2, R(tx0, ty, tw, lh), 22, { align:'left', fill:INK, box:r }); ty += lh; }); }
+  L.forEach(s2 => { label(s2, R(tx0, ty, tw, lh), 22, { align:'left', fill:tc, box:r }); ty += lh; }); }
 
 window.__T = { fase: i => fase(i), sim: (n, dt = 1/20) => { for (let i = 0; i < n && UI.screen === 'game' && !S.end; i++) update(dt); }, K: { SPOTS, FECHADA, ARMA_SPOT, OBRA, TORRE_HP, PATH, limparCusto, consertoCusto, rangeOf, LVL, TIPOS }, ev: src => eval(src),   /* só para testes e simulação */ icone: (c, nome, x, y, r) => { const k = ctx; ctx = c; nome === 'raio' ? raioIcon(x, y, r) : nome === 'desconto' ? descontoIcon(x, y, r) : gem(x, y, r); ctx = k; }, LOJA, HAB_LIBERADAS, lojaLv, comprar, cristais, lojaSync, AJUSTE, Amb: Ambiente, ambiente: dt => ambiente(dt), audit: () => audit(), gameAudit: () => gameAudit(), AUD: () => AUD, SFX, UI, go, newGame, finish, SAVE, UIB: () => UIB, tick: (n, dt = 1/30) => { for (let i = 0; i < n; i++) { UI.t += dt; if (UI.screen === 'game' && !S.paused) { update(dt); ambiente(dt); } } somTela(); draw(); }, reset: () => reset(), at, WAVE, WV, WAIT, TT, ARMOR, GATE, PREMIO, ELEM, RUNA, RUNA_CUSTO, LVL, NIVEL5, ECON, custoTorre, custoSobe, consertoCusto, waveCounts, menuBtns, portaoBtn, S: () => S, wave: () => startWave(), step: (n, dt = 1/60) => { for (let i = 0; i < n; i++) { update(dt); ambiente(dt); } draw(); },
   hab: { usar: (k, x, y) => lancar(k, x, y), pronta: k => habPronta(k), tocar: k => tocarHab(k), btns: () => habBtns(), HAB,
