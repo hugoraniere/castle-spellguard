@@ -13,18 +13,18 @@
 <title>Castle Spellguard</title>
 <meta name="claude:search" content="Castle Spellguard: protótipo jogável de tower defense para celular, com tela de abertura, menu, pontuação, estrelas e placar. Trolls andam por uma estrada sinuosa até o portão de uma escola de magia, e o jogador constrói torres de mago (raio num alvo) e de mago de fogo (bola de fogo com dano em área) nas plataformas de pedra. As torres evoluem de madeira a pedra em três níveis, e os trolls das últimas ondas vêm de capacete e armadura. Ondas sem fim, ouro e HUD. Cristais ganhos em cada partida ficam guardados e compram, numa loja do menu, novas torres, armas do castelo, bônus e uma habilidade. Ondas sem fim com ciclo do tempo: noite escura com tochas e monstros de olhos acesos, e inverno com o mapa coberto de neve.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Fredoka:wght@500;600;700&family=Lilita+One&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@700;800;900&family=Lilita+One&display=swap" rel="stylesheet">
 <style>
 html,body{margin:0;height:100%;background:#1c2418;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 canvas{display:block;width:100vw;height:100vh;height:100dvh}
-#nome{position:fixed;inset:0;display:none;place-items:center;background:rgba(12,10,24,.6);font-family:"Baloo 2",system-ui,sans-serif}
+#nome{position:fixed;inset:0;display:none;place-items:center;background:rgba(12,10,24,.6);font-family:"Nunito",system-ui,sans-serif}
 #nome.on{display:grid}
 #nome form{background:#f1deb0;border:5px solid #6b4422;border-radius:18px;padding:14px 18px;display:flex;flex-direction:column;gap:10px;align-items:center;box-shadow:0 8px 0 #3a2410}
 #nome label{font-weight:800;font-size:22px;color:#4a2c10}
-#nome input{font:800 24px "Baloo 2",system-ui,sans-serif;width:240px;padding:4px 10px;border:3px solid #6b4422;border-radius:10px;background:#fff8e6;color:#2a1a0e;text-align:center;-webkit-user-select:text;user-select:text}
-#nome button{font:800 22px "Baloo 2",system-ui,sans-serif;padding:2px 26px;border:0;border-radius:12px;background:#7a4a22;color:#fff8e6;box-shadow:0 4px 0 #3a2410}
+#nome input{font:800 24px "Nunito",system-ui,sans-serif;width:240px;padding:4px 10px;border:3px solid #6b4422;border-radius:10px;background:#fff8e6;color:#2a1a0e;text-align:center;-webkit-user-select:text;user-select:text}
+#nome button{font:800 22px "Nunito",system-ui,sans-serif;padding:2px 26px;border:0;border-radius:12px;background:#7a4a22;color:#fff8e6;box-shadow:0 4px 0 #3a2410}
 #safe{position:fixed;visibility:hidden;pointer-events:none;top:env(safe-area-inset-top,0px);left:env(safe-area-inset-left,0px);right:env(safe-area-inset-right,0px);bottom:env(safe-area-inset-bottom,0px)}
-#rot{position:fixed;inset:0;display:none;place-items:center;text-align:center;color:#f4ead2;font:800 22px/1.3 "Baloo 2",system-ui,sans-serif;background:rgba(20,26,16,.92);padding:24px}
+#rot{position:fixed;inset:0;display:none;place-items:center;text-align:center;color:#f4ead2;font:800 22px/1.3 "Nunito",system-ui,sans-serif;background:rgba(20,26,16,.92);padding:24px}
 @media (orientation:portrait) and (pointer:coarse){#rot{display:grid}}
 </style>
 </head>
@@ -35,8 +35,9 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <div id="rot"><div>Gire o celular<br>para jogar deitado ↻</div></div>
 <script src="troll.js?v=11"></script>
 <script src="inimigos.js?v=39"></script>
-<script src="chefoes.js?v=16"></script>
+<script src="chefoes.js?v=32"></script>
 <script src="ambiente.js?v=3"></script>
+<script src="som.js?v=5"></script>
 <script>
 (() => {
 const W = 1268, H = 712;                     // mundo = pixels do mapa do Gemini
@@ -354,8 +355,8 @@ const SAVE = { get(k, d) { try { const v = localStorage.getItem('spellguard-' + 
                set(k, v) { try { localStorage.setItem('spellguard-' + k, JSON.stringify(v)); } catch (e) {} } };
 
 // ---- loja: cristais ficam guardados no aparelho entre partidas e compram melhorias para sempre ----
-// ganho por partida: cada onda vencida, cada onda perfeita, cada estrela, a 1ª vez de cada estrela e o recorde de pontos
-const CRISTAL = { onda:2, perfeita:1, estrela:5, estrelaNova:10, recorde:10 };
+// ganho por partida: cada onda vencida, cada onda perfeita e o recorde de pontos (o modo infinito não tem estrelas: elas ficam para o modo de fases)
+const CRISTAL = { onda:3, perfeita:1, recorde:10 };
 // aba 0 torres, 1 bônus, 2 escola. preco = um valor por nível do item
 const LOJA = [
   { id:'gelo',     aba:0, nome:'Torre de gelo',   desc:'Deixa monstros mais lentos',    preco:[30],          ic:'ic_gelo' },
@@ -387,8 +388,8 @@ const DEBUG_DIAMANTES = true;  // botão DEBUG "+50" perto do saldo (menu e loja
 function lojaSync() { HAB_LIBERADAS.length = 0; for (const it of LOJA) if (it.hab && (TESTE_LIBERAR || lojaLv(it.id))) HAB_LIBERADAS.push(it.hab); }
 lojaSync();
 function comprar(it, c = it.preco[lojaLv(it.id)]) { const n = lojaLv(it.id); if (c == null || it.preco[n] == null) return false;   /* c: preço com desconto (ofertas do dia) */
-  if (cristais() < c) { SFX.play('sem_ouro'); return false; }
-  const de = cristais(), L = SAVE.get('loja', {}); L[it.id] = n + 1; SAVE.set('loja', L); SAVE.set('cristais', de - c); lojaSync();
+  if (cristais() < c) { SFX.play('nega'); return false; }
+  const de = cristais(), L = SAVE.get('loja', {}); L[it.id] = n + 1; SAVE.set('loja', L); SAVE.set('cristais', de - c); lojaSync(); bestLoja(it.id);
   ganhou({ it, nivel: n + 1 }, de); UI.lojaFx = { id:it.id, t:0 }; return true; }
 // ---- diamantes à venda (dinheiro de verdade; nesta versão é compra de teste) ----
 // bônus = quanto a mais que o Punhado (50 por R$ 4,90) daria pelo mesmo preço
@@ -424,14 +425,14 @@ function tempoOfertas() { const f = new Date(); f.setHours(24, 0, 0, 0); const s
 function saldoVisto() { const a = UI.saldoAnim, real = cristais(); if (!a) return real; if (a.t < 0) return a.de;
   return Math.round(a.de + (real - a.de)*ease(cl((a.t - a.atraso)/.6))); }
 function ganhou(premio, de) { UI.saldoAnim = { de, t:-1, atraso: premio.qtd ? .5 : 0 }; UI.modal = { tipo:'premio', t:0, ...premio }; UI.lojaFx = null;
-  SFX.play('moedas'); SFX.play('brilho', { delay:.1 }); }
-function pegarBrinde(o) { if (o.pego) return; const de = cristais(); SAVE.set('cristais', de + o.qtd); marcaOferta('brinde'); ganhou({ qtd:o.qtd, k:0 }, de); }
+  SFX.play(premio.brinde ? 'brinde' : premio.qtd ? 'pacote' : 'compra'); }
+function pegarBrinde(o) { if (o.pego) return; const de = cristais(); SAVE.set('cristais', de + o.qtd); marcaOferta('brinde'); ganhou({ qtd:o.qtd, k:0, brinde:true }, de); }
 function comprarOferta(o) { const c = precoOferta(o); if (o.pego || c == null) return false; if (!comprar(o.it, c)) return false; marcaOferta(o.id); return true; }
 // compra com dinheiro: tela de confirmação (compra de teste) e, se der certo, credita
 function pedirPacote(p) { UI.modal = { tipo:'confirma', p, t:0 }; }
 async function confirmarPacote(p) { UI.modal = { tipo:'pagando', p, t:UI.modal ? UI.modal.t : 1 }; let ok = false;
   try { ok = await comprarPacote(p); } catch (e) { ok = false; }
-  if (!ok) { UI.modal = null; SFX.play('sem_ouro'); return false; }
+  if (!ok) { UI.modal = null; SFX.play('nega'); return false; }
   const de = cristais(); SAVE.set('cristais', de + p.qtd); if (p.oferta) marcaOferta(p.oferta);
   ganhou({ qtd:p.qtd, k:p.ic }, de); return true; }
 
@@ -495,33 +496,33 @@ Object.assign(UI, { screen:'title', t:0, played:false });
 let UIB = [];                                   // botões desenhados neste quadro (coordenadas do mundo)
 const PTS = { troll:10, perfeita:100, onda:50, ouro:1 };
 const scoreNow = () => S.kills*PTS.troll + S.perfect*PTS.perfeita + S.wave*PTS.onda;
-function go(s) { UI.screen = s; UI.t = 0; nomeBox(false); }
+function go(s) { UI.screen = s; UI.t = 0; }
 // configurações do jogador (ficam salvas no aparelho): som fica no SFX; o cenário animado pode ser desligado para deixar o jogo mais leve
 const AJUSTE = { cenario: SAVE.get('cenario', true), volta: 'menu' };
 function ajustes(de) { AJUSTE.volta = de; go('ajustes'); }
 function newGame() { reset(); go('game'); if (UI.played) S.banner = { text:'', t:0 }; UI.played = true; }
-// o jogo não tem fim: termina quando o portão cai. Estrelas pelas ondas vencidas: 4 = 1, 8 = 2, 12 = 3
+// o jogo não tem fim: termina quando o portão cai. A partida entra sozinha no placar (as 5 maiores pontuações).
 function finish(won) {
   S.mode = won ? 'won' : 'lost'; S.speed = 1; S.sel = null; SFX.play(won ? 'vitoria' : 'derrota', { vary:0 });
   const parts = [['Trolls derrotados', S.kills, PTS.troll], ['Ondas perfeitas', S.perfect, PTS.perfeita],
                  ['Ondas vencidas', S.wave, PTS.onda], ['Ouro guardado', S.gold, PTS.ouro]];
-  const total = parts.reduce((a, p) => a + p[1]*p[2], 0), stars = S.wave >= 12 ? 3 : S.wave >= 8 ? 2 : S.wave >= 4 ? 1 : 0;
+  const total = parts.reduce((a, p) => a + p[1]*p[2], 0);
   const best = SAVE.get('melhor', { pts:0, est:0 }), recorde = total > best.pts;
   // cristais da partida: guardados no aparelho na hora (não dependem de salvar o nome)
-  const cr = S.wave*CRISTAL.onda + S.perfect*CRISTAL.perfeita + stars*CRISTAL.estrela + Math.max(0, stars - best.est)*CRISTAL.estrelaNova + (recorde && best.pts > 0 ? CRISTAL.recorde : 0);
+  const cr = S.wave*CRISTAL.onda + S.perfect*CRISTAL.perfeita + (recorde && best.pts > 0 ? CRISTAL.recorde : 0);
   SAVE.set('cristais', cristais() + cr);
-  SAVE.set('melhor', { pts: Math.max(total, best.pts), est: Math.max(stars, best.est) });
-  const tab = SAVE.get('placar', []), entra = total > 0 && (tab.length < 5 || total > tab[tab.length - 1].pts);
-  S.mira = null; S.end = { won, parts, total, stars, recorde, entra, cristais:cr, salvo:false, t: won ? -1.2 : CENA.fim - CENA.painel, snd:0, coin:false };
+  SAVE.set('melhor', { pts: Math.max(total, best.pts) });
+  const lugar = salvaPlacar(total, S.wave + (won ? 0 : 1));
+  S.mira = null; S.end = { won, parts, total, recorde, lugar, cristais:cr, sug:sugestoes(), t: won ? -1.2 : CENA.fim - CENA.painel, coin:false, compra:null };
   S.banner = { text:'', t:0 };
 }
-function saveScore(nome) { const E = S.end; if (!E || E.salvo) return; const tab = SAVE.get('placar', []);
-  tab.push({ nome, pts:E.total, est:E.stars, data:Date.now() }); tab.sort((a, b) => b.pts - a.pts); SAVE.set('placar', tab.slice(0, 5)); SAVE.set('nome', nome); E.salvo = true; }
-const NOME = document.getElementById('nome'), NOMEIN = document.getElementById('nomeIn');
-function nomeBox(on) { NOME.classList.toggle('on', on); if (on) { NOMEIN.value = SAVE.get('nome', ''); setTimeout(() => NOMEIN.focus(), 50); } else NOMEIN.blur(); }
-NOME.querySelector('form').addEventListener('submit', e => { e.preventDefault(); const n = NOMEIN.value.trim().slice(0, 12) || 'Mago';
-  saveScore(n); SFX.play('confirma'); SFX.play('brilho', { delay:.08 }); nomeBox(false); });
-NOME.addEventListener('pointerdown', e => { if (e.target === NOME) nomeBox(false); });
+// melhorias sugeridas no fim da partida: até 3 itens da loja ainda não no máximo; primeiro os que o saldo já paga, depois os mais baratos
+function sugestoes() { const preco = it => it.preco[lojaLv(it.id)], d = cristais();
+  return LOJA.filter(it => preco(it) != null).sort((a, b) => ((preco(b) <= d) - (preco(a) <= d)) || preco(a) - preco(b)).slice(0, 3).map(it => it.id); }
+// placar automático: cada jogador tem uma linha só, com a maior pontuação dele; ficam os 5 melhores. Devolve o lugar (1 a 5) ou 0 se não entrou
+function salvaPlacar(pts, onda) { if (pts <= 0) return 0; const nome = SAVE.get('nome', 'Você'), tab = SAVE.get('placar', []);
+  let e = tab.find(x => x.nome === nome); if (!e) tab.push(e = { nome, pts:0 }); if (pts > e.pts) Object.assign(e, { pts, onda, data:Date.now() }), delete e.est;
+  tab.sort((a, b) => b.pts - a.pts); const top = tab.slice(0, 5); SAVE.set('placar', top); return top.indexOf(e) + 1; }
 
 // ---- torre: posição do cristal (mesma cadeia de transformações do desenho) ----
 const TS = .24, TA = [195,572];                 // escala da torre e ponto da base que senta na plataforma
@@ -547,17 +548,13 @@ function wizardArm(t) { if (!t.atk) return { arm: 3*Math.sin(S.time*2 + t.spot),
 // ---- ondas ----
 function startWave() { if (S.mode !== 'build') return; if (Math.random() < .7) Ambiente.revoada();   // por sorteio: pássaros fogem da mata de onde vêm os monstros
   S.list = waveList(S.wave); S.queue = S.list.length; S.spawnT = 0; S.mode = 'wave'; S.waveHurt = false;
-  SFX.play('onda', { vary:0 });
-  const ch = chefeDe(S.wave);
-  S.banner = ch ? { text:'Chefão: ' + NOMES[ch] + '!', sub: CHEFE_DICA[ch], t:0, dur:4.2 } : S.wave === 2 ? { text:'Aranhas!', sub:'Rápidas e frágeis; às vezes soltam filhotes. O fogo queima as teias!', t:0, dur:3.6 }
-    : S.wave === 4 ? { text:'Gnomos!', sub:'Vêm em bando e às vezes travam uma torre. Resistem ao mago; a mira acerta em cheio.', t:0, dur:3.6 }
-    : S.wave === 5 ? { text:'Curandeiro!', sub:'Cura os monstros em volta dele. Derrube-o primeiro: a mira é a melhor arma.', t:0, dur:3.6 }
-    : S.wave === 7 ? { text:'Dragão!', sub:'Voa e queima as torres. O fogo quase não o machuca; gelo e mago, sim.', t:0, dur:4.2 }
-    : S.wave === ESTREIA.saci ? { text:'Sacis!', sub:'Pulam rápido e às vezes somem num redemoinho. Fogo e óleo ainda acertam.', t:0, dur:4.2 }
-    : S.wave === ESTREIA.jabuti ? { text:'Jabuti!', sub:'Lento e duro. Às vezes protege os vizinhos com um escudo. Derrube-o primeiro.', t:0, dur:4.2 }
+  const ch = chefeDe(S.wave); SFX.play(ch ? 'chefe_onda' : 'onda');
+  const nv = ch ? null : bestIntro(S.list), fixo = { 2:'aranha', 4:'gnomo', 5:'cura', 7:'dragao', [ESTREIA.saci]:'saci', [ESTREIA.jabuti]:'jabuti' }[S.wave] || nv;   // monstro novo: apresentação com o retrato
+  S.banner = ch ? { text:'Chefão: ' + NOMES[ch] + '!', sub: CHEFE_DICA[ch], kind:ch, t:0, dur:4.6 }
+    : fixo ? { text: BEST_INTRO[fixo][0], sub: BEST_INTRO[fixo][1], kind:fixo, t:0, dur:4.6 }
     : { text:`Onda ${S.wave + 1}${FASE().noite ? ' · Noite' : ''}`, sub: waveDesc(S.wave), t:0 }; }
 const armNote = w => w.arm[2] > 0 ? ', alguns de armadura' : w.arm[1] > 0 ? ', alguns de capacete' : '';
-function makeEnemy(kind, d = 0, tier) { const K = KIND[kind], w = WAVE(S.wave); let arm = 0;
+function makeEnemy(kind, d = 0, tier) { const K = KIND[kind], w = WAVE(S.wave); let arm = 0; bestMonstro(kind);   // bestiário: conheceu o monstro
   if (kind === 'troll') { const u = Math.random(); arm = u < w.arm[2] ? 2 : u < w.arm[2] + w.arm[1] ? 1 : 0; }
   tier = tier || (kind === 'aranha' || kind === 'gnomo' ? tierFor(S.wave) : kind === 'jabuti' ? tierFor(S.wave - 4) : 1); const T = TIER[kind];
   const noiteT = FASE().noite && kind === 'troll', hp = Math.max(8, Math.round(w.hp*K.hp*ARMOR[arm].hp*T.hp[tier - 1]*(noiteT ? NOITE.trollHp : 1)*(K.chefe ? chefeK(S.wave) : 1)));
@@ -572,15 +569,15 @@ function chefePoder(tr, a, dt) { tr.corre = Math.max(0, (tr.corre || 0) - dt);
   if (tr.olharT > 0) { tr.olharT -= dt; if (tr.olharT <= 0 && tr.alvo && S.towers[tr.alvo.spot] === tr.alvo && !tr.alvo.ruina) queimaTorre(tr.alvo, OLHAR.dano*chefeK(S.wave)); }
   if ((tr.castCd -= dt) > 0) return; tr.castCd = 1;
   { const [hx, hy] = Chefoes.cabeca({ kind:tr.kind, x:a[0], y:a[1], view:tr.view }); if (hy < BTN.pause.y + 46*HUD.s || (hx < HUD.x + 214*HUD.s && hy < HUD.y + 122*HUD.s)) return; }   /* poder só com a cabeça à vista (fora do painel e da fileira de botões) */
-  if (tr.kind === 'mula' && Math.random() < PODER.corre()) { tr.corre = DISPARADA.dura; tr.castCd = DISPARADA.espera; SFX.play('pancada', { gap:.2 }); SFX.play('fogo', { gap:.2, vol:.6 }); S.fx.push({ kind:'poeira', x:a[0], y:a[1], t:0 }); }
+  if (tr.kind === 'mula' && Math.random() < PODER.corre()) { tr.corre = DISPARADA.dura; tr.castCd = DISPARADA.espera; SFX.play('mula_disparada'); SFX.play('mula_voz', { delay:.15, gap:0 }); S.fx.push({ kind:'poeira', x:a[0], y:a[1], t:0 }); }
   if (tr.kind === 'boitata') { let best = null, bd = OLHAR.raio;
     for (const t of S.towers) if (t && !TT[t.type].arma && !t.ruina && !(t.obra > 0 && !t.sobe)) { const [sx, sy] = SPOTS[t.spot], dd = Math.hypot(a[0] - sx, (a[1] - sy)*1.15); if (dd < bd) { bd = dd; best = t; } }
     if (best && Math.random() < PODER.olhar()) { const [hx, hy] = Chefoes.cabeca({ kind:'boitata', x:a[0], y:a[1], view:tr.view }), [sx, sy] = SPOTS[best.spot]; tr.alvo = best; tr.olharT = .45; tr.castCd = OLHAR.espera;
-      S.fx.push({ kind:'sopro', olhar:true, x0:hx, y0:hy, x1:sx, y1:sy - 95, t:0 }); SFX.play('fogo', { gap:.1 }); } }
-  if (tr.kind === 'curupira' && Math.random() < PODER.assovio()) { tr.castCd = ASSOVIO.espera; SFX.play('sumico', { gap:.2 }); const [hx, hy] = Chefoes.cabeca({ kind:'curupira', x:a[0], y:a[1], view:tr.view });
+      S.fx.push({ kind:'sopro', olhar:true, x0:hx, y0:hy, x1:sx, y1:sy - 95, t:0 }); SFX.play('boitata_olhar'); } }
+  if (tr.kind === 'curupira' && Math.random() < PODER.assovio()) { tr.castCd = ASSOVIO.espera; SFX.play('assovio'); const [hx, hy] = Chefoes.cabeca({ kind:'curupira', x:a[0], y:a[1], view:tr.view });
     S.fx.push({ kind:'crit', x:hx, y:hy - 10, t:0, txt:'Fiiiu!' });
     for (let j = 0; j < ASSOVIO.n; j++) { const e = makeEnemy(j % 2 ? 'saci' : 'gnomo', Math.max(0, tr.d + [70, 115, 160][j % 3]));   /* surgem em volta dele, na frente e atrás */ S.trolls.push(e); S.fx.push({ kind:'surge', x:at(e.d)[0], y:at(e.d)[1], t:0 }); } } }
-function spawn() { const e = S.list.shift() || { kind:'troll', gap:1 }; S.trolls.push(makeEnemy(e.kind)); return e.gap; }
+function spawn() { const e = S.list.shift() || { kind:'troll', gap:1 }; S.trolls.push(makeEnemy(e.kind)); somMonstro(e.kind, 'voz'); return e.gap; }
 
 // 8 vistas, uma a cada 45 graus da direção na tela; a vista atual vale até 8 graus além do seu setor,
 // para não ficar trocando quando a estrada está bem na divisa
@@ -600,7 +597,7 @@ function hurt(tr, dmg, x, y, src) { const k = efeito(tr.kind, src)*(tr.corroi > 
     // por sorteio, a aranha solta outras menores: a comum solta filhotes, a caçadora solta 2 comuns, a rainha solta 2 caçadoras
     if (tr.kind === 'aranha' && !tr.cria && Math.random() < CHANCE.filhote(tr.lvl)) { const n = tr.tier > 1 ? 2 : 2 + (Math.random() < .4 ? 1 : 0);
       for (let j = 0; j < n; j++) { const b = tr.tier > 1 ? makeEnemy('aranha', Math.max(0, tr.d - 6 - 14*j), tr.tier - 1) : makeEnemy('filhote', Math.max(0, tr.d - 4 - 9*j));
-        if (tr.tier === 1) b.lvl = tr.lvl; else b.cria = true; b.ang = tr.ang; S.extra.push(b); } } SFX.play('golpe_morte', { gap:.06 }); SFX.play('moedas', { gap:.1, delay:.15 }); S.gold += tr.gold; S.coinBump = .35; S.fx.push({ kind:'gold', x:x + 38, y:y - 30, t:0, v:tr.gold }); } }
+        if (tr.tier === 1) b.lvl = tr.lvl; else b.cria = true; b.ang = tr.ang; S.extra.push(b); } } somMonstro(tr.kind, 'morte'); S.gold += tr.gold; S.coinBump = .35; S.fx.push({ kind:'gold', x:x + 38, y:y - 30, t:0, v:tr.gold }); } }
 // dano que já está a caminho de um troll (raios voando e magos no meio do feitiço): o mago não gasta raio em quem já vai cair
 function incoming(tr) { let d = 0; for (const sh of S.shots) if (sh.target === tr) d += sh.dmg*ARMOR[tr.arm].mul*efeito(tr.kind, sh.kind || 'mago');
   for (const t of S.towers) if (t && (t.type === 'mago' || t.type === 'mira') && t.atk && !t.atk.fired && t.atk.target === tr) d += LVL(t).dmg*ARMOR[tr.arm].mul*efeito(tr.kind, t.type); return d; }
@@ -614,7 +611,7 @@ function numero(tr, v, k) { const [x, y] = at(tr.d); let ny = Math.max(VR[1] + 5
   S.fx.push({ kind:'dano', tr, x, y: ny, v, k, t:0 }); }
 function update(dt) {
   S.time += dt; ceuUpdate(dt); S.banner.t += dt; S.shake = Math.max(0, S.shake - dt); S.hurt = Math.max(0, S.hurt - dt); S.heartBump = Math.max(0, S.heartBump - dt); S.coinBump = Math.max(0, S.coinBump - dt);
-  if (!S.end && S.mode !== 'lost') for (const k of HAB_ORDEM) { const h = S.hab[k]; h.pronta = Math.max(0, h.pronta - dt); h.aperto = Math.max(0, (h.aperto || 0) - dt); if (h.cd > 0 && (h.cd -= dt) <= 0) { h.cd = 0; h.pronta = PRONTA_T; } }   // recarga
+  if (!S.end && S.mode !== 'lost') for (const k of HAB_ORDEM) { const h = S.hab[k]; h.pronta = Math.max(0, h.pronta - dt); h.aperto = Math.max(0, (h.aperto || 0) - dt); if (h.cd > 0 && (h.cd -= dt) <= 0) { h.cd = 0; h.pronta = PRONTA_T; } }   /* sem som ao recarregar: o brilho do botão basta */   // recarga
   if (S.aviso) S.aviso.t += dt; S.parado = Math.max(0, S.parado - dt); if (S.escPortao > 0 && (S.escPortao -= dt) <= 0) { S.escPortao = 0; quebraEscudo(...CUP_PORTAO, 'portao'); }
   if (S.mode === 'wave' && S.queue > 0) { S.spawnT -= dt; if (S.spawnT <= 0) { S.spawnT = spawn(); S.queue--; } }
   if (S.mode === 'build' && !S.end) { S.next -= dt; if (S.next <= 0) startWave(); }   // a próxima onda vem sozinha
@@ -629,7 +626,7 @@ function update(dt) {
     if (tr.state === 'walk') {
       if (S.mode === 'lost' && S.gateFall < CENA.entra) continue;
       if (S.mode === 'lost' && tr.d >= TOTAL) { tr.dentro = true; continue; }
-      const vel = tr.speed*velK(tr)*(S.mode === 'lost' ? 1.6 : 1)*(tr.invis > 0 ? SUMICO.vel : 1)*(tr.corre > 0 ? DISPARADA.vel : 1); tr.d += vel*dt; tr.walk += vel*dt/(202*TROLL_K);
+      const vel = tr.speed*velK(tr)*(S.mode === 'lost' ? 1.6 : 1)*(tr.invis > 0 ? SUMICO.vel : 1)*(tr.corre > 0 ? DISPARADA.vel : 1); tr.d += vel*dt; tr.walk += vel*dt/(202*TROLL_K); if (SOM_M[tr.kind] && SOM_M[tr.kind].passo && (tr.passoT = (tr.passoT ?? .4) - dt*(tr.corre > 0 ? DISPARADA.vel : 1)) <= 0) { tr.passoT = SOM_M[tr.kind].passo[1]; SFX.play(SOM_M[tr.kind].passo[0]); }
       const a = at(tr.d), b = at(tr.d + 14), c = viewFor(b[0] - a[0], b[1] - a[1], tr.view);
       if (c !== tr.view) { tr.hold += dt; if (tr.hold > (tr.kind === 'saci' || tr.kind === 'jabuti' ? .4 : .14)) { tr.pv = tr.view; tr.vf = .2; tr.view = c; tr.hold = 0; } } else tr.hold = 0;
       const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), da = Math.atan2(Math.sin(ang - tr.ang), Math.cos(ang - tr.ang)); tr.ang += Math.sign(da)*Math.min(Math.abs(da)*Math.min(1, dt*9), tr.kind === 'jabuti' ? dt*1.6 : 99);   // aranha vira aos poucos; jabuti mais devagar
@@ -644,19 +641,19 @@ function update(dt) {
       if (tr.kind === 'dragao' && S.mode !== 'lost' && (tr.castCd -= dt) <= 0) { tr.castCd = 1;   // a cada segundo, um sorteio, se tiver torre por perto
         let best = null, bd = SOPRO.raio;
         for (const t of S.towers) if (t && !TT[t.type].arma && !t.ruina && !(t.obra > 0 && !t.sobe)) { const [sx, sy] = SPOTS[t.spot], dd = Math.hypot(a[0] - sx, (a[1] - sy)*1.15); if (dd < bd) { bd = dd; best = t; } }
-        if (best && Math.random() < CHANCE.sopro(tr.lvl)) { tr.state = 'sopro'; tr.t = 0; tr.target = best; tr.zapped = false; tr.castCd = SOPRO.espera; SFX.play('fogo', { gap:.1 }); } }
+        if (best && Math.random() < CHANCE.sopro(tr.lvl)) { tr.state = 'sopro'; tr.t = 0; tr.target = best; tr.zapped = false; tr.castCd = SOPRO.espera; SFX.play('dragao_voz', { vol:.55, gap:.6 }); } }
       if (KIND[tr.kind].chefe && S.mode !== 'lost') chefePoder(tr, a, dt);
       if (tr.kind === 'saci' && S.mode !== 'lost') {   // a cada segundo, um sorteio: some num redemoinho
         if (tr.invis > 0) { tr.invisT -= dt; tr.invis = tr.invisT > .25 ? Math.min(1, tr.invis + dt*2) : Math.max(.01, tr.invisT/.25); if (tr.invisT <= 0) { tr.invis = 0; tr.castCd = SUMICO.espera; } }
-        else if ((tr.castCd -= dt) <= 0) { tr.castCd = 1; if (Math.random() < CHANCE.some(tr.lvl)) { tr.invis = .01; tr.invisT = SUMICO.dura(tr.lvl); SFX.play('sumico', { gap:.15 }); } } }
+        else if ((tr.castCd -= dt) <= 0) { tr.castCd = 1; if (Math.random() < CHANCE.some(tr.lvl)) { tr.invis = .01; tr.invisT = SUMICO.dura(tr.lvl); SFX.play('sumico'); } } }
       if (tr.kind === 'jabuti' && S.mode !== 'lost' && (tr.castCd -= dt) <= 0) { tr.castCd = 1;   // a cada segundo, um sorteio, se tiver vizinho sem escudo
         const viz = S.trolls.filter(o => o !== tr && alive(o) && !(o.escudo > 0) && !KIND[o.kind].voa && Math.hypot(at(o.d)[0] - a[0], (at(o.d)[1] - a[1])*1.15) < ESCUDO.raio);
-        if (viz.length && Math.random() < CHANCE.escudo(tr.lvl)) { tr.castCd = ESCUDO.espera; tr.brilho = 1; SFX.play('escudo', { gap:.15 }); S.fx.push({ kind:'escudo', x:a[0], y:a[1], t:0, r:ESCUDO.raio, tier:tr.tier });
+        if (viz.length && Math.random() < CHANCE.escudo(tr.lvl)) { tr.castCd = ESCUDO.espera; tr.brilho = 1; SFX.play('escudo'); S.fx.push({ kind:'escudo', x:a[0], y:a[1], t:0, r:ESCUDO.raio, tier:tr.tier });
           for (const o of viz) { const [ox, oy] = at(o.d); S.fx.push({ kind:'elo', x0:Inimigos.jabutiRuna({ x:a[0], y:a[1], view:tr.view, tier:tr.tier })[0], y0:Inimigos.jabutiRuna({ x:a[0], y:a[1], view:tr.view, tier:tr.tier })[1], x1:ox, y1:oy - hgt(o)*.4, t:0, tier:tr.tier }); o.escudo = Math.round(o.max*ESCUDO.parte(tr.lvl)); o.escudoT = ESCUDO.dura; o.escudoTier = tr.tier; } } }
       const fim = tr.stop - (S.escPortao > 0 ? ESC_RECUO : 0);   // com escudo no portão, o monstro para do lado de fora da cúpula
       if (tr.d >= fim && S.mode !== 'lost') { tr.d = fim; tr.state = 'atk'; tr.t = 0; tr.hits = 0; tr.invis = 0; if (tr.kind === 'troll' || tr.kind === 'gnomo') tr.view = 'right'; else if ((tr.kind === 'saci' || tr.kind === 'jabuti') && !/^(right|qfront_r|qback_r)$/.test(tr.view)) tr.view = 'qfront_r';   /* saci e jabuti: sem virar de repente na porta */ }
     } else if (tr.state === 'cast' && tr.kind === 'cura') {   // ergue o cajado: um anel dourado cura quem está em volta (ele também)
-      if (!tr.zapped && tr.t >= .45) { tr.zapped = true; const [x, y] = at(tr.d), [gx, gy] = Inimigos.gnomoGem({ x, y, view:tr.view, tier:1, pref:'cura' }); S.fx.push({ kind:'cura', x, y, t:0, r:CURA.raio }); SFX.play('brilho', { gap:.15 });
+      if (!tr.zapped && tr.t >= .45) { tr.zapped = true; const [x, y] = at(tr.d), [gx, gy] = Inimigos.gnomoGem({ x, y, view:tr.view, tier:1, pref:'cura' }); S.fx.push({ kind:'cura', x, y, t:0, r:CURA.raio }); SFX.play('cura');
         for (const o of S.trolls) { if (!alive(o) || o.hp >= o.max) continue; const [ox, oy] = at(o.d); if (Math.hypot(ox - x, (oy - y)*1.15) > CURA.raio) continue;
           const v = Math.round(o.max*CURA.parte(tr.lvl)); o.hp = Math.min(o.max, o.hp + v); S.fx.push({ kind:'mais', x:ox + 22, y:oy - hgt(o) - 30, t:0, v }); if (o !== tr) S.fx.push({ kind:'fio', x0:gx, y0:gy, x1:ox, y1:oy - hgt(o)*.62, t:0 }); } }
       if (tr.t >= .9) { tr.state = 'walk'; tr.t = 0; }
@@ -664,17 +661,17 @@ function update(dt) {
       const t = tr.target, [x, y] = at(tr.d), [sx, sy] = SPOTS[t.spot];
       const ang = Math.atan2(sy - 60 - (y - Inimigos.DR_ALT), sx - x), da = Math.atan2(Math.sin(ang - tr.ang), Math.cos(ang - tr.ang)); tr.ang += da*Math.min(1, dt*7);
       if (tr.t >= .3 && !tr.zapped) { tr.zapped = true; const [bx, by] = Inimigos.dragaoBoca({ x, y, ang:tr.ang, lt:tr.walk }); let [ex, ey] = [sx, sy - 55]; if (t.escudo > 0) [ex, ey] = naCupula(bx, by, ex, ey, ...cupulaDe(t)); tr.bate = [ex, ey];   // com escudo o jato para na cúpula
-        S.fx.push({ kind:'sopro', x0:bx, y0:by, x1:ex, y1:ey, t:0, barra:t.escudo > 0 }); SFX.play('explosao', { gap:.1, vol:.6 }); }
+        S.fx.push({ kind:'sopro', x0:bx, y0:by, x1:ex, y1:ey, t:0, barra:t.escudo > 0 }); SFX.play('sopro'); }
       if (tr.t >= .75 && !tr.queimou) { tr.queimou = true;
-        if (S.towers[t.spot] === t && t.escudo > 0) { const [qx, qy] = t.escudo > 0 && tr.bate ? tr.bate : [sx, sy - 70]; S.fx.push({ kind:'bloqueio', x:qx, y:qy, t:0 }); SFX.play('metal', { gap:.1 }); }   // o escudo segura o fogo
+        if (S.towers[t.spot] === t && t.escudo > 0) { const [qx, qy] = t.escudo > 0 && tr.bate ? tr.bate : [sx, sy - 70]; S.fx.push({ kind:'bloqueio', x:qx, y:qy, t:0 }); SFX.play('bloqueio'); }   // o escudo segura o fogo
         else if (S.towers[t.spot] === t && !t.ruina) { t.hp = (t.hp ?? TORRE_HP) - SOPRO.dano(tr.lvl); t.dano = .5; S.shake = Math.max(S.shake, .15);
           if (t.hp <= 0) { t.hp = 0; t.ruina = true; t.atk = null; t.stun = 0; SFX.play('explosao'); SFX.play('portao', { delay:.1 }); S.shake = .4;
             S.fx.push({ kind:'boom', x:sx, y:sy - 40, t:0 }, { kind:'poeira', x:sx, y:sy, t:0 }, { kind:'lasca', x:sx, y:sy - 50, t:0, n:8 }); } } }
       if (tr.t >= 1.3) { tr.state = 'walk'; tr.t = 0; tr.queimou = false; }
     } else if (tr.state === 'cast') {
       if (!tr.zapped && tr.t >= .45) { tr.zapped = true; const t = tr.target, [gx, gy] = at(tr.d), [x0, y0] = Inimigos.gnomoGem({ x:gx, y:gy, view:tr.view, tier:tr.tier }), [sx, sy] = SPOTS[t.spot];
-        if (S.towers[t.spot] === t && t.escudo > 0) { const [qx, qy] = naCupula(x0, y0, sx, sy - 60, ...cupulaDe(t)); S.fx.push({ kind:'zap', x0, y0, x1:qx, y1:qy, t:0, tier:tr.tier }, { kind:'bloqueio', x:qx, y:qy, t:0 }); SFX.play('metal', { gap:.1 }); }   // o escudo segura o feitiço
-        else if (S.towers[t.spot] === t) { t.stun = Math.max(t.stun || 0, TRAVA(tr.lvl)); t.stunMax = t.stun; t.atk = null; S.fx.push({ kind:'zap', x0, y0, x1:sx, y1:sy - 60, t:0, tier:tr.tier }); SFX.play('feitico', { gap:.1 }); } }
+        if (S.towers[t.spot] === t && t.escudo > 0) { const [qx, qy] = naCupula(x0, y0, sx, sy - 60, ...cupulaDe(t)); S.fx.push({ kind:'zap', x0, y0, x1:qx, y1:qy, t:0, tier:tr.tier }, { kind:'bloqueio', x:qx, y:qy, t:0 }); SFX.play('bloqueio'); }   // o escudo segura o feitiço
+        else if (S.towers[t.spot] === t) { t.stun = Math.max(t.stun || 0, TRAVA(tr.lvl)); t.stunMax = t.stun; t.atk = null; S.fx.push({ kind:'zap', x0, y0, x1:sx, y1:sy - 60, t:0, tier:tr.tier }); SFX.play('gnomo_zap'); } }
       if (tr.t >= .9) { tr.state = 'walk'; tr.t = 0; }
     } else if (tr.state === 'atk') {   // bate no portão sem parar, até morrer ou o portão cair
       if (S.mode === 'lost') { if (S.gateFall >= CENA.entra) { tr.state = 'walk'; tr.t = 0; } continue; }
@@ -682,39 +679,39 @@ function update(dt) {
       else if (S.escPortao <= 0 && tr.d < tr.stop - 1) { tr.state = 'walk'; tr.t = 0; continue; }   // acabou o escudo: volta a andar até o portão
       const [dmg, per] = GATE.golpe[tr.kind], hitAt = tr.kind === 'troll' ? .68 : tr.kind === 'gnomo' ? .5 : tr.kind === 'saci' ? per*.44 : tr.kind === 'jabuti' ? per*.25 : per/2;
       if (tr.t >= hitAt + tr.hits*per) { tr.hits++; const v = dmg*GATE.nivel[(tr.tier || 1) - 1];
-        if (S.escPortao > 0) { const [gx, gy] = GATE_AT; const g = domoGeo(...CUP_PORTAO, 'portao'); S.fx.push({ kind:'bloqueio', x:g.sx - g.srx + 10, y:g.b - g.H*.18 + (Math.random() - .5)*10, t:0 });   /* faísca onde o porrete bate no vidro */ SFX.play('metal', { gap:.15, vol:.6 }); continue; }   // escudo no portão: o golpe não passa
+        if (S.escPortao > 0) { const [gx, gy] = GATE_AT; const g = domoGeo(...CUP_PORTAO, 'portao'); S.fx.push({ kind:'bloqueio', x:g.sx - g.srx + 10, y:g.b - g.H*.18 + (Math.random() - .5)*10, t:0 });   /* faísca onde o porrete bate no vidro */ SFX.play('bloqueio'); continue; }   // escudo no portão: o golpe não passa
         S.lives = Math.max(0, S.lives - v); S.waveHurt = true; S.gateHit = .35; S.heartBump = .4;
         S.shake = Math.max(S.shake, tr.kind === 'troll' ? .25 : tr.kind === 'jabuti' ? .2 : .1); S.hurt = Math.max(S.hurt, tr.kind === 'troll' ? .4 : .2);
-        SFX.play(tr.kind === 'troll' ? 'portao' : 'pancada', { gap:.12 });
+        somMonstro(tr.kind, 'golpe');
         const [gx, gy] = GATE_AT; S.fx.push({ kind:'lasca', x:gx + (Math.random() - .5)*30, y:gy - 20 - Math.random()*40, t:0, n:tr.kind === 'troll' ? 6 : 3 });
         if (tr.kind === 'saci' || tr.kind === 'jabuti') { const [x, y] = at(tr.d); S.fx.push({ kind:'lasca', x:(x + gx)/2, y:y - hgt(tr)*.4, t:0, n:5 }, { kind:'pow', x:tr.kind === 'jabuti' ? x + Math.cos(tr.ang)*34 : x + Math.sign(gx - x)*13, y:tr.kind === 'jabuti' ? y - 14 + Math.sin(tr.ang)*20 : y - 9, t:0 }); }   // impacto no portão: lascas e estrela
         if (tr.kind === 'gnomo') { const [x, y] = at(tr.d), [x0, y0] = Inimigos.gnomoGem({ x, y, view:tr.view, tier:tr.tier }); S.fx.push({ kind:'zap', x0, y0, x1:gx, y1:gy - 30, t:0, tier:tr.tier }); }
         if (tr.kind === 'dragao') { const [x, y] = at(tr.d); tr.ang = Math.atan2(gy - 30 - (y - Inimigos.DR_ALT), gx - x); const [bx, by] = Inimigos.dragaoBoca({ x, y, ang:tr.ang, lt:tr.walk }); S.fx.push({ kind:'sopro', x0:bx, y0:by, x1:gx, y1:gy - 30, t:0 }); } }
-    } else if (tr.state === 'die') { if (tr.kind === 'troll' && !tr.fell && tr.t >= .42) { tr.fell = true; SFX.play('queda', { gap:.08 }); } if (tr.t >= (tr.kind === 'troll' ? 2.3 : tr.kind === 'saci' ? .95 : KIND[tr.kind].chefe ? 1.9 : 1.3)) tr.gone = true; }
+    } else if (tr.state === 'die') { if (tr.kind === 'troll' && !tr.fell && tr.t >= .42) { tr.fell = true; } if (tr.t >= (tr.kind === 'troll' ? 2.3 : tr.kind === 'saci' ? .95 : KIND[tr.kind].chefe ? 1.9 : 1.3)) tr.gone = true; }
   }
   S.trolls = S.trolls.filter(t => !t.gone);
   // torres
   for (const t of S.towers) { if (!t) continue; const L = LVL(t); if (t.escudo > 0 && (t.escudo -= dt) <= 0) { t.escudo = 0; quebraEscudo(...cupulaDe(t)); }
     if (t.obra > 0) { t.obra -= dt; t.atk = null; t.lvlT = 0; t.arm = 3*Math.sin(S.time*2 + t.spot); t.glow = 0; t.lift = 0; t.bob = 0;
-      if ((t.bate = (t.bate || 0) - dt) <= 0) { t.bate = .55 + Math.random()*.3; SFX.play('construir', { gap:.25, vol:.35 });   // martelada: lasca de madeira no andaime
+      if ((t.bate = (t.bate || 0) - dt) <= 0) { t.bate = .55 + Math.random()*.3; SFX.play('martelo');   // martelada: lasca de madeira no andaime
         const [sx, sy] = SPOTS[t.spot]; S.fx.push({ kind:'lasca', x:sx + (Math.random() < .5 ? -44 : 44), y:sy - 20 - Math.random()*80*obraK(t), t:0, n:2 }); }
       if (t.obra > 0) continue;
-      t.obra = 0; if (t.sobe) { if (t.tipoNovo) { t.type = t.tipoNovo; t.tipoNovo = null; t._L = null; } if (t.n5Nova) { t.n5 = true; t.n5Nova = false; t._L = null; } else if (t.runaNova) { t.runa = t.runaNova; t.runaNova = null; t._L = null; } else t.lvl++; t.sobe = false; } if (t.conserto) { t.conserto = false; t.ruina = false; } t.hp = TORRE_HP; t.lvlT = .9; t.cd = .3; t.gasto = 0;
-      SFX.play('confirma'); SFX.play('brilho', { delay:.08 }); const [sx, sy] = SPOTS[t.spot]; S.fx.push({ kind:'poeira', x:sx, y:sy, t:0 }); continue; }
+      t.obra = 0; if (t.sobe) { if (t.tipoNovo) { t.type = t.tipoNovo; t.tipoNovo = null; t._L = null; bestTorre(t.type); } if (t.n5Nova) { t.n5 = true; t.n5Nova = false; t._L = null; } else if (t.runaNova) { t.runa = t.runaNova; t.runaNova = null; t._L = null; } else t.lvl++; t.sobe = false; } if (t.conserto) { t.conserto = false; t.ruina = false; } t.hp = TORRE_HP; t.lvlT = .9; t.cd = .3; t.gasto = 0;
+      SFX.play('obra_pronta'); const [sx, sy] = SPOTS[t.spot]; S.fx.push({ kind:'poeira', x:sx, y:sy, t:0 }); continue; }
     t.dano = Math.max(0, (t.dano || 0) - dt); if (t.ruina) { t.atk = null; continue; }   // ruína não atira até ser consertada
     t.cd -= dt; t.recuo = Math.max(0, (t.recuo || 0) - dt); t.lvlT = Math.max(0, (t.lvlT || 0) - dt); t.stun = Math.max(0, (t.stun || 0) - dt); if (t.stun > 0) t.atk = null;   // travada pelo gnomo
     if (TT[t.type].arma) { armaUpdate(t, L, dt); continue; }
     if (t.atk) { t.atk.t += dt;
       if (!t.atk.fired && t.atk.t >= .32) { t.atk.fired = true; const [x,y] = tipOf(t), tr = t.atk.target;
-        if (t.type === 'fogo') { const dur = .75, [tx, ty] = at(tr.d + (tr.state === 'walk' ? tr.speed*dur : 0)); const fk = fogoK(); S.fire.push({ x0:x, y0:y, tx, ty, t:0, dur, dmg:L.dmg*fk.dano, area:L.area*fk.area, lvl:t.lvl }); SFX.play('fogo', { gap:.08 }); }
-        else if (t.type === 'mira') { SFX.play('besta', { gap:.07 }); const crit = Math.random() < L.crit; S.shots.push({ kind:'mira', x, y, target:tr, dmg:L.dmg*(crit ? 2 : 1), crit, lvl:t.lvl, tx:0, ty:0, vx:0, vy:0, life:0, v:1300 }); }
-        else if (t.type === 'alqui') { const dur = .7, [tx, ty] = at(tr.d + (tr.state === 'walk' ? tr.speed*velK(tr)*dur : 0)); S.fire.push({ alqui:L, x0:x, y0:y, tx, ty, t:0, dur, dmg:L.dmg, area:L.area, lvl:t.lvl }); SFX.play('feitico', { gap:.08, vol:.6 }); }
-        else if (t.type === 'druida') { SFX.play('feitico', { gap:.07, vol:.7 }); for (const o of t.atk.alvos || [tr]) S.shots.push({ kind:'druida', x, y, target:o, dmg:L.dmg, L, lvl:t.lvl, tx:0, ty:0, vx:0, vy:0, life:0, v:620 }); }
-        else if (t.type === 'bando') { SFX.play('besta', { gap:.07 }); (t.atk.alvos || [tr]).forEach((o, j) => { const [ax, ay] = arqueiro(t, j); S.shots.push({ kind:'mira', x:ax, y:ay, target:o, dmg:L.dmg, lvl:t.lvl, tx:0, ty:0, vx:0, vy:0, life:0, v:1200 }); }); }
+        if (t.type === 'fogo') { const dur = .75, [tx, ty] = at(tr.d + (tr.state === 'walk' ? tr.speed*dur : 0)); const fk = fogoK(); S.fire.push({ x0:x, y0:y, tx, ty, t:0, dur, dmg:L.dmg*fk.dano, area:L.area*fk.area, lvl:t.lvl }); }
+        else if (t.type === 'mira') { SFX.play('besta'); const crit = Math.random() < L.crit; S.shots.push({ kind:'mira', x, y, target:tr, dmg:L.dmg*(crit ? 2 : 1), crit, lvl:t.lvl, tx:0, ty:0, vx:0, vy:0, life:0, v:1300 }); }
+        else if (t.type === 'alqui') { const dur = .7, [tx, ty] = at(tr.d + (tr.state === 'walk' ? tr.speed*velK(tr)*dur : 0)); S.fire.push({ alqui:L, x0:x, y0:y, tx, ty, t:0, dur, dmg:L.dmg, area:L.area, lvl:t.lvl }); }
+        else if (t.type === 'druida') { SFX.play('druida'); for (const o of t.atk.alvos || [tr]) S.shots.push({ kind:'druida', x, y, target:o, dmg:L.dmg, L, lvl:t.lvl, tx:0, ty:0, vx:0, vy:0, life:0, v:620 }); }
+        else if (t.type === 'bando') { SFX.play('arco'); (t.atk.alvos || [tr]).forEach((o, j) => { const [ax, ay] = arqueiro(t, j); S.shots.push({ kind:'mira', x:ax, y:ay, target:o, dmg:L.dmg, lvl:t.lvl, tx:0, ty:0, vx:0, vy:0, life:0, v:1200 }); }); }
         else if (t.type === 'lanca') { const [ox, oy] = at(tr.d), a = Math.atan2(oy - hgt(tr)*.45 - y, ox - x); t.ang = a; t.recuo = .3;
-          S.shots.push({ reto:true, x, y, vx:Math.cos(a), vy:Math.sin(a), v:950, dist:0, max:rangeOf(t)*1.25, hit:new Set(), fura:Math.round(L.fura), dmg:L.dmg, life:0 }); SFX.play('besta', { gap:.1 }); SFX.play('pancada', { delay:.02, vol:.4 }); }
-        else if (t.type === 'gelo') { SFX.play('gelo', { gap:.07 }); S.shots.push({ kind:'gelo', x, y, target:tr, dmg:L.dmg, L:geloL(L), lvl:t.lvl, tx:0, ty:0, vx:0, vy:0, life:0 }); }
-        else { SFX.play('feitico', { gap:.07 }); S.shots.push({ x, y, target:tr, dmg:L.dmg, lvl:t.lvl, tx:0, ty:0, vx:0, vy:0, life:0 }); } }
+          S.shots.push({ reto:true, x, y, vx:Math.cos(a), vy:Math.sin(a), v:950, dist:0, max:rangeOf(t)*1.25, hit:new Set(), fura:Math.round(L.fura), dmg:L.dmg, life:0 }); SFX.play('balista'); }
+        else if (t.type === 'gelo') { SFX.play('gelo'); S.shots.push({ kind:'gelo', x, y, target:tr, dmg:L.dmg, L:geloL(L), lvl:t.lvl, tx:0, ty:0, vx:0, vy:0, life:0 }); }
+        else { SFX.play('zap'); S.shots.push({ x, y, target:tr, dmg:L.dmg, lvl:t.lvl, tx:0, ty:0, vx:0, vy:0, life:0 }); } }
       if (t.atk.t >= .66) t.atk = null; }
     if (!t.atk && t.cd <= 0 && !(t.stun > 0) && S.mode !== 'lost') {
       const [sx, sy] = SPOTS[t.spot]; let best = null;
@@ -734,23 +731,23 @@ function update(dt) {
   for (const s of S.shots) { s.life += dt;
     if (s.reto) { const v = s.v*dt; s.x += s.vx*v; s.y += s.vy*v; s.dist += v;   // lança da balista: segue reto e fura quem estiver na linha
       for (const o of S.trolls) { if (!alive(o) || s.hit.has(o) || s.hit.size >= s.fura) continue; const [x, y] = at(o.d), cy = y - hgt(o)*.45;
-        if (Math.hypot(x - s.x, cy - s.y) < 22 + hgt(o)*.25) { s.hit.add(o); hurt(o, s.dmg*(o.arm ? .9 : 1), x, cy, 'balista'); SFX.play(o.arm ? 'metal' : 'acerto', { gap:.05 }); S.fx.push({ kind:'lasca', x, y:cy, t:0, n:3 }); } }
+        if (Math.hypot(x - s.x, cy - s.y) < 22 + hgt(o)*.25) { s.hit.add(o); hurt(o, s.dmg*(o.arm ? .9 : 1), x, cy, 'balista'); if (o.arm) SFX.play('armadura'); S.fx.push({ kind:'lasca', x, y:cy, t:0, n:3 }); } }
       if (s.dist > s.max || s.hit.size >= s.fura) s.done = true; continue; }
     if (s.target && alive(s.target) && !(s.target.invis > 0)) { const [x,y] = at(s.target.d); s.tx = x; s.ty = y - hgt(s.target)*.45; }   // saci sumido: o tiro cai onde ele estava
     else if (s.life < .02) { s.tx = s.x; s.ty = s.y; }
     const dx = s.tx - s.x, dy = s.ty - s.y, L = Math.hypot(dx, dy), v = (s.v || 560)*dt;
     s.vx = dx/(L || 1); s.vy = dy/(L || 1);
     if (L <= v || s.life > 2) { s.done = true; const tr = s.target;
-      if (s.kind === 'gelo') { S.fx.push({ kind:'neve', x:s.tx, y:s.ty, t:0, r:s.L.area || 26 }); SFX.play('gelo_acerto', { gap:.05 });
+      if (s.kind === 'gelo') { S.fx.push({ kind:'neve', x:s.tx, y:s.ty, t:0, r:s.L.area || 26 }); 
         const alvos = s.L.area ? S.trolls.filter(o => alive(o) && Math.hypot(at(o.d)[0] - s.tx, (at(o.d)[1] - s.ty)*1.3) <= s.L.area + 20) : tr && alive(tr) ? [tr] : [];
         for (const o of alvos) { o.lento = Math.max(o.lentoT > 0 ? o.lento : 0, s.L.lento); o.lentoT = Math.max(o.lentoT, s.L.lentoT);
           if (s.L.congela && !(o.gelo > 0) && Math.random() < s.L.congela*(o.kind === 'troll' ? .6 : 1)) { o.gelo = 1.2; o.geloMax = 1.2; }
           const [ox, oy] = at(o.d); hurt(o, (o === tr ? s.dmg : s.dmg*.5)*ARMOR[o.arm].mul, ox, oy - hgt(o)*.45, 'gelo'); } }
-      else if (s.kind === 'druida') { SFX.play('pancada', { gap:.06, vol:.45 }); if (tr && alive(tr) && !(tr.invis > 0)) { const [ox, oy] = at(tr.d); hurt(tr, s.dmg*ARMOR[tr.arm].mul, s.tx, s.ty, 'druida');
+      else if (s.kind === 'druida') { if (tr && alive(tr) && !(tr.invis > 0)) { const [ox, oy] = at(tr.d); hurt(tr, s.dmg*ARMOR[tr.arm].mul, s.tx, s.ty, 'druida');
           if (alive(tr) && !KIND[tr.kind].voa && tr.kind !== 'curupira' && Math.random() < s.L.prende*(KIND[tr.kind].chefe ? .35 : 1)) { tr.preso = s.L.prendeT*(KIND[tr.kind].chefe ? .5 : 1); S.fx.push({ kind:'raizes', tr, x:ox, y:oy, t:0, dur:tr.preso + .35 }); } else S.fx.push({ kind:'lasca', x:s.tx, y:s.ty, t:0, n:2 }); } }
       else { S.fx.push({ kind: s.kind === 'mira' ? 'lasca' : 'boom', x:s.tx, y:s.ty, t:0, n:3 });
         if (s.crit) S.fx.push({ kind:'crit', x:s.tx, y:s.ty - 20, t:0 });
-        SFX.play(tr && tr.arm ? 'metal' : 'acerto', { gap:.05 }); if (tr && alive(tr) && !(tr.invis > 0)) hurt(tr, s.dmg*ARMOR[tr.arm].mul*(s.kind === 'mira' && tr.arm ? 1.15 : 1), s.tx, s.ty, s.kind || 'mago'); } }
+        if (tr && tr.arm) SFX.play('armadura');   /* acerto só soa em armadura: um tlim baixo */ if (tr && alive(tr) && !(tr.invis > 0)) hurt(tr, s.dmg*ARMOR[tr.arm].mul*(s.kind === 'mira' && tr.arm ? 1.15 : 1), s.tx, s.ty, s.kind || 'mago'); } }
     else { s.x += s.vx*v; s.y += s.vy*v; } }
   S.shots = S.shots.filter(s => !s.done);
   // bolas de fogo: arco até onde o troll vai estar; explodem e queimam todos em volta
@@ -758,15 +755,15 @@ function update(dt) {
     if (k < 1 && !b.alqui) { const [x, y] = fireAt(b);   // rastro: brasas que caem e fumaça que sobe
       S.trail.push({ x: x + (Math.random() - .5)*6, y: y + (Math.random() - .5)*6, t:0, vx:(Math.random() - .5)*20, vy: 15 + Math.random()*20, ember:true });
       if (Math.random() < .5) S.trail.push({ x, y, t:0, vx:(Math.random() - .5)*10, vy: -18, ember:false }); }
-    if (k >= 1 && b.alqui) { b.done = true; SFX.play('gelo_acerto', { gap:.06 }); S.fx.push({ kind:'veneno', x:b.tx, y:b.ty, t:0, r:b.area });
+    if (k >= 1 && b.alqui) { b.done = true; SFX.play('veneno'); S.fx.push({ kind:'veneno', x:b.tx, y:b.ty, t:0, r:b.area });
       for (const tr of S.trolls) { if (!alive(tr) || KIND[tr.kind].voa) continue; const [x, y] = at(tr.d); if (Math.hypot(x - b.tx, (y - b.ty)*1.3) <= b.area) { hurt(tr, b.dmg, x, y - hgt(tr)*.45, 'alqui');
         tr.ven = Math.max(tr.venT > 0 ? tr.ven : 0, b.alqui.veneno); tr.venT = Math.max(tr.venT || 0, b.alqui.venT); if (Math.random() < b.alqui.corroi) tr.corroi = 3; } } continue; }
     if (k < 1 && b.alqui) continue;
-    if (k >= 1) { b.done = true; SFX.play('explosao', { gap:.06 }); S.shake = Math.max(S.shake, .05); S.fx.push({ kind:'fogo', x:b.tx, y:b.ty, t:0, r:b.area });
+    if (k >= 1) { b.done = true; SFX.play('fogo_acerto'); S.shake = Math.max(S.shake, .05); S.fx.push({ kind:'fogo', x:b.tx, y:b.ty, t:0, r:b.area });
       for (const tr of S.trolls) { if (!alive(tr)) continue; const [x, y] = at(tr.d); if (Math.hypot(x - b.tx, (y - b.ty)*1.3) <= b.area) { tr.burn = .6; hurt(tr, b.dmg, x, y - hgt(tr)*.45, 'fogo'); } } } }
   S.fire = S.fire.filter(b => !b.done);
   // chuva de fogo: cada meteoro desce do céu e explode no chão (pega também quem voa)
-  for (const m of S.met) { m.t += dt; if (m.t < m.dur) continue; m.done = true; SFX.play('explosao', { gap:.05, rate:.75 }); S.shake = Math.max(S.shake, .22); S.fx.push({ kind:'fogo', x:m.x, y:m.y, t:FOGO_T*.1, r:m.r }, { kind:'cratera', x:m.x, y:m.y, r:m.r, t:0, seed:Math.random()*9 }, { kind:'pedras', x:m.x, y:m.y, r:m.r, t:0, seed:Math.random()*9 });   // começa já no quadro grande da explosão: o fogo aparece no mesmo quadro do dano
+  for (const m of S.met) { m.t += dt; if (m.t < m.dur) continue; m.done = true; SFX.play('meteoro_cai'); S.shake = Math.max(S.shake, .22); S.fx.push({ kind:'fogo', x:m.x, y:m.y, t:FOGO_T*.1, r:m.r }, { kind:'cratera', x:m.x, y:m.y, r:m.r, t:0, seed:Math.random()*9 }, { kind:'pedras', x:m.x, y:m.y, r:m.r, t:0, seed:Math.random()*9 });   // começa já no quadro grande da explosão: o fogo aparece no mesmo quadro do dano
     for (const o of S.trolls) { if (!alive(o)) continue; const [x, y] = at(o.d); if (Math.hypot(x - m.x, (y - m.y)*1.3) <= m.r + 10) { o.burn = .6; hurt(o, m.dmg, x, y - hgt(o)*.45); } } }
   S.met = S.met.filter(m => !m.done);
   for (const p of S.trail) { p.t += dt; p.x += p.vx*dt; p.y += p.vy*dt; } S.trail = S.trail.filter(p => p.t < (p.big ? .6 : p.ember ? .35 : .55));
@@ -774,7 +771,7 @@ function update(dt) {
   S.fx = S.fx.filter(f => f.t < (FXT[f.kind] ?? (f.kind === 'gold' ? 1 : f.kind === 'fogo' ? FOGO_T : f.kind === 'zap' ? .4 : f.kind === 'lasca' ? .6 : f.kind === 'poeira' ? .7 : f.kind === 'flecha' ? .2 : f.kind === 'neve' ? .5 : f.kind === 'veneno' ? .7 : f.kind === 'raizes' ? f.dur : f.kind === 'crit' ? (f.txt ? 1.2 : .7) : f.kind === 'cura' ? .8 : f.kind === 'fio' ? .5 : f.kind === 'escudo' ? .7 : f.kind === 'elo' ? .45 : f.kind === 'pow' ? .3 : f.kind === 'mais' ? .9 : f.kind === 'sopro' ? .9 : f.kind === 'dano' ? .8 : .32)));
   if (S.extra.length) { S.trolls.push(...S.extra); S.extra = []; }
   // fim de onda / de jogo
-  if (S.mode === 'wave' && S.lives <= 0) { if (S.gateFall < 0) { S.gateFall = 0; S.shake = .6; SFX.play('explosao'); SFX.play('portao'); } }   // o portão cai, e só depois vem a derrota
+  if (S.mode === 'wave' && S.lives <= 0) { if (S.gateFall < 0) { S.gateFall = 0; S.shake = .6; SFX.play('portao_cai'); SFX.play('portao'); } }   // o portão cai, e só depois vem a derrota
   if (S.gateFall >= 0) { const g0 = S.gateFall; S.gateFall += dt;
     if (g0 < CENA.tomba && S.gateFall >= CENA.tomba) { S.shake = .5; SFX.play('pancada', { vary:0 }); const [gx, gy] = GATE_AT;   // a porta bate no chão
       for (let i = 0; i < 4; i++) S.fx.push({ kind:'poeira', x:gx - 26 + i*16, y:gy + 14 + (i % 2)*8, t:-i*.06 }); }
@@ -792,27 +789,26 @@ function update(dt) {
     S.wave++; S.mode = 'build'; S.next = WAIT.between; SFX.play('onda_vencida', { vary:0 }); const premio = (perf ? PREMIO.perfeita : PREMIO.vencida) + PREMIO.porOnda*S.wave + 10*lojaLv('premio'); S.gold += premio;
     S.banner = { text: perf ? 'Onda perfeita!' : 'Onda vencida!', sub: perf ? `+${PTS.perfeita} pontos · +${premio} de ouro` : `+${premio} de ouro`, t:0 };
     const av = avisoFase(FASE(), fase(S.wave - 1)); if (av) S.avisoFase = { ...av, t:0 }; }   // a troca de fase aparece grande no meio da tela
-  // placar do fim: estrelas e moedas soam quando aparecem
-  if (S.end) { const E = S.end; E.t += dt;
-    for (let i = E.snd; i < E.stars; i++) if (E.t >= END_T.star + i*END_T.starGap) { E.snd = i + 1; SFX.play('brilho', { vary:0, gap:0 }); }
+  // placar do fim: as moedas soam quando o total aparece
+  if (S.end) { const E = S.end; E.t += dt; if (E.compra) E.compra.t += dt;
     if (!E.coin && E.t >= END_T.total) { E.coin = true; SFX.play('moedas', { vary:0 }); } }
 }
 const FXT = { surge:.5, golpe:.05, raio:.45, bloqueio:.6, tempo:1.4, faisca:.25, queimado:1.6, cratera:2.2, pedras:.7, quebra:.55 };
 const PRONTA_T = .8;
 const easeBack = x => { x = cl(x) - 1; return 1 + 2.7*x*x*x + 1.7*x*x; };
-function quebraEscudo(x, y, rx, ry, tipo = 'torre') { const g = domoGeo(x, y, rx, ry, tipo); S.fx.push({ kind:'quebra', x:g.sx, y:g.sy, rx:g.srx, ry:g.sry, g, t:0, seed:Math.random()*9 }); SFX.play('metal', { vol:.45, gap:.1, rate:1.4 }); }   // duração dos efeitos das habilidades
+function quebraEscudo(x, y, rx, ry, tipo = 'torre') { const g = domoGeo(x, y, rx, ry, tipo); S.fx.push({ kind:'quebra', x:g.sx, y:g.sy, rx:g.srx, ry:g.sry, g, t:0, seed:Math.random()*9 }); SFX.play('vidro_quebra'); }   // duração dos efeitos das habilidades
 // ---- habilidades: usar ----
 const habPronta = k => HAB_LIBERADAS.includes(k) && S.hab[k].cd <= 0 && !S.end && S.mode !== 'lost' && UI.screen === 'game';
 function raioEm(o, dmg, de, t0 = 0) { const [x, y] = at(o.d), yy = y - hgt(o)*.45, [fx, fy] = de ? at(de.d) : [x + 24, Math.min(y - hgt(o)*.45 - 50, Math.max(VR[1] + 150, y - hgt(o)*.45 - 200, Math.min(y - hgt(o)*.45 - 120, VR[1] + 165)))];   // do céu: nasce numa nuvem logo acima do alvo, nunca do alto da tela (onde ficam os botões)
   S.fx.push({ kind:'raio', x0:fx, y0: de ? fy - hgt(de)*.45 : fy, x1:x, y1:yy, t:t0, seed:Math.random()*99, ceu:!de }); S.fx.push({ kind:'faisca', x, y: de ? y - 6 : yy, t:t0, seed:Math.random()*9, pulo:!!de }, { kind:'queimado', x, y, t:t0 }); if (de) S.fx.push({ kind:'faisca', x:fx, y:fy - hgt(de)*.45, t:t0, seed:Math.random()*9, pulo:true }); if (t0 < 0) S.fx.push({ kind:'golpe', o, dmg, x, y:yy, t:t0 }); else hurt(o, dmg, x, yy); }   // cada pulo sai um pouco depois do anterior   // o raio não liga para armadura
-function lancar(k, x, y) { if (!habPronta(k)) return false; const H = HAB[k];
+function lancar(k, x, y) { if (!habPronta(k)) return false; const H = HAB[k]; bestVer('h_' + k);
   if (k === 'raio') { let alvo = null, bd = Math.max(H.mira, 40*HUD.s);
     for (const o of S.trolls) { if (!alive(o)) continue; const [ox, oy] = at(o.d), dd = Math.hypot(ox - x, oy - hgt(o)*.45 - y); if (dd < bd) { bd = dd; alvo = o; } }
     if (!alvo) return false; const feitos = new Set([alvo]), dano = habDano(H.dano); let de = alvo; raioEm(alvo, dano, null);
     for (let j = 0; j < H.pulos && Math.random() < H.pulo; j++) {   // por sorteio, o raio pula para outro monstro perto
       const [dx, dy] = at(de.d); let prox = null, pd = H.puloR; for (const o of S.trolls) { if (!alive(o) || feitos.has(o)) continue; const [ox, oy] = at(o.d), dd = Math.hypot(ox - dx, oy - dy); if (dd < pd) { pd = dd; prox = o; } }
       if (!prox) break; feitos.add(prox); raioEm(prox, dano*H.puloDano, de, -.16*(j + 1)); de = prox; }
-    S.shake = Math.max(S.shake, .2); SFX.play('trovao'); SFX.play('feitico', { delay:.04 }); }
+    S.shake = Math.max(S.shake, .2); SFX.play('trovao'); SFX.play('zap', { delay:.02, rate:.7, gap:0 }); }
   else if (k === 'meteoro') { const perto = S.trolls.filter(o => { if (!alive(o)) return false; const [ox, oy] = at(o.d); return Math.hypot(ox - x, (oy - y)*1.15) <= H.area; });
     const pts = [], longe = (px, py) => pts.every(([qx, qy]) => Math.hypot(px - qx, (py - qy)*1.3) >= H.area*.5), a0 = Math.random()*7;
     for (let i = 0; i < H.n; i++) { let mx, my;
@@ -823,19 +819,19 @@ function lancar(k, x, y) { if (!habPronta(k)) return false; const H = HAB[k];
       pts.push([mx, my]);
       S.met.push({ x:mx, y:my, t: -i*.28, dur:H.espera, r:H.r, dmg:habDano(H.dano), giro:(Math.random() - .5)*9, esc:.85 + Math.random()*.3 }); }
     S.zonaMet = { x, y, r:H.area };
-    SFX.play('fogo', { rate:.7 }); SFX.play('fogo', { rate:.6, delay:.3, gap:0 }); }
+    SFX.play('meteoro'); }
   else if (k === 'tempo') { if (!S.trolls.some(alive)) return false; S.parado = S.paradoMax = H.dur + (Math.random() < H.extra ? H.extraT : 0);
-    S.fx.push({ kind:'tempo', x:(VR[0] + VR[2])/2, y:(VR[1] + VR[3])/2, t:0 }); SFX.play('ampulheta'); SFX.play('brilho', { delay:.15, rate:.8 }); }
+    S.fx.push({ kind:'tempo', x:(VR[0] + VR[2])/2, y:(VR[1] + VR[3])/2, t:0 }); SFX.play('ampulheta'); }
   else if (k === 'escudo') { let n = 0;
     for (const t of S.towers) { if (!t) continue; const [sx, sy] = SPOTS[t.spot]; if (Math.hypot(sx - x, (sy - 40 - y)*1.15) > H.area) continue;
       n++; t.escudo = H.dur; t.stun = 0; if (!t.ruina && !(t.obra > 0)) t.hp = Math.min(TORRE_HP, (t.hp ?? TORRE_HP) + TORRE_HP*H.cura); }
     if (Math.hypot(GATE_AT[0] - x, (GATE_AT[1] - 30 - y)*1.15) <= H.area) { S.escPortao = H.portao; n++; }
-    if (!n) return false; SFX.play('escudo_hab'); SFX.play('brilho', { delay:.1 }); }
+    if (!n) return false; SFX.play('escudo_hab'); }
   S.hab[k].cd = H.cd; S.mira = null; S.miraPos = null; return true; }
 function avisoHab(k, s) { S.aviso = { k, s, t:0 }; }   // um aviso por vez: o novo substitui o anterior e esconde a dica de mira enquanto aparece
 function tocarHab(k) { if (S.end || S.mode === 'lost' || S.mode === 'won') return; S.hab[k].aperto = .18;
-  if (!HAB_LIBERADAS.includes(k)) { S.mira = null; S.miraPos = null; SFX.play('sem_ouro'); avisoHab(k, 'Compre na loja'); return; }
-  if (S.hab[k].cd > 0) { SFX.play('sem_ouro'); return; }
+  if (!HAB_LIBERADAS.includes(k)) { S.mira = null; S.miraPos = null; SFX.play('nega'); avisoHab(k, 'Compre na loja'); return; }
+  if (S.hab[k].cd > 0) { SFX.play('nega'); return; }
   if (S.mira === k) { S.mira = null; S.miraPos = null; SFX.play('toque'); return; }   // tocar de novo cancela
   S.sel = null; SFX.play('toque');
   if (k === 'tempo') { if (!lancar(k)) avisoHab(k, 'Nenhum monstro'); return; }   // a ampulheta vale para o mapa todo: não precisa mirar
@@ -845,7 +841,8 @@ const CENA = { tomba:.55, fim:1, festa:1, entra:2.2, fumaca:2.4, bandeira:3.2, p
 const END_T = { star:.5, starGap:.35, line:1.5, lineGap:.3, total:2.8, count:.8, done:3.8 };
 
 // ---- desenho ----
-function txt(s, x, y, size, opt = {}) { ctx.font = `800 ${size}px "Baloo 2", system-ui, sans-serif`; ctx.textAlign = opt.align || 'left'; ctx.textBaseline = 'middle';
+const FT = '"Nunito", system-ui, sans-serif';   // fonte do texto corrido e das descrições: aberta e fácil de ler (o Hugo pediu, 24/12)
+function txt(s, x, y, size, opt = {}) { ctx.font = `800 ${size}px ${FT}`; ctx.textAlign = opt.align || 'left'; ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round'; ctx.lineWidth = size*.22; ctx.strokeStyle = opt.stroke || '#2a1a0e'; ctx.strokeText(s, x, y); ctx.fillStyle = opt.fill || '#fff8e6'; ctx.fillText(s, x, y); }
 const img = (k, x, y, w, h) => ctx.drawImage(IM[k], x, y, w, h ?? w*IM[k].height/IM[k].width);
 // peça pintada (assets/fx/hab): largura w, âncora (ax, ay) na fração da imagem
@@ -868,7 +865,7 @@ function armaUpdate(t, L, dt) { const [sx, sy] = SPOTS[t.spot]; t.cd -= dt; t.re
     if (best) { const [x, y] = at(best.d), alvo = Math.atan2(y - hgt(best)*.45 - (sy - 18), x - sx); t.ang = t.ang == null ? alvo : t.ang + Math.atan2(Math.sin(alvo - t.ang), Math.cos(alvo - t.ang))*Math.min(1, dt*6);
       if (t.cd <= 0 && !(t.stun > 0) && S.mode !== 'lost' && Math.abs(Math.atan2(Math.sin(alvo - t.ang), Math.cos(alvo - t.ang))) < .15) { t.cd = L.cd; t.recuo = .3;
         S.shots.push({ reto:true, x:sx + Math.cos(t.ang)*30, y:sy - 18 + Math.sin(t.ang)*30, vx:Math.cos(t.ang), vy:Math.sin(t.ang), v:900, dist:0, max:rangeOf(t)*1.25, hit:new Set(), fura:L.fura, dmg:L.dmg, life:0 });
-        SFX.play('besta', { gap:.1 }); SFX.play('pancada', { delay:.02, vol:.5 }); S.shake = Math.max(S.shake, .06); } } }
+        SFX.play('balista'); S.shake = Math.max(S.shake, .06); } } }
   else { t.virar = t.virar >= 0 ? t.virar + dt : -1;
     if (t.virar > 1.1) t.virar = -1;
     if (t.virar >= .45 && !t.derramou) { t.derramou = true; const fogo = L.fogo && Math.random() < L.fogo;
@@ -935,7 +932,7 @@ function obraImg(name, x, y) { const im = IM[name], w = im.width*OBRA_S, h = im.
 function drawObra(t) { const [x, y] = SPOTS[t.spot], k = obraK(t), nova = !t.sobe && !t.conserto;
   ctx.save(); ctx.setTransform(WT);
   let top = nova ? obraImg('obra' + (obraEtapa(t) + 1), x, y) : obraImg('andaime', x, y + 2);
-  if (nova && t.etapa !== obraEtapa(t)) { if (t.etapa != null) { S.fx.push({ kind:'poeira', x, y, t:0 }); SFX.play('pancada', { vary:.3 }); } t.etapa = obraEtapa(t); }   // poeira a cada etapa
+  if (nova && t.etapa !== obraEtapa(t)) { if (t.etapa != null) { S.fx.push({ kind:'poeira', x, y, t:0 }); SFX.play('madeira_pesada', { vol:.5 }); } t.etapa = obraEtapa(t); }   // poeira a cada etapa
   if (!nova) top = Math.max(top, 136);
   const w = 70, bx = x - w/2, by = y - top - 14;
   ctx.fillStyle = 'rgba(20,12,8,.85)'; ctx.fillRect(bx - 3, by - 3, w + 6, 13); ctx.fillStyle = '#f3c84a'; ctx.fillRect(bx, by, w*k, 7);
@@ -1436,43 +1433,10 @@ function drawFx(f) { ctx.save(); ctx.setTransform(WT);
 
 // ---- botões (coordenadas do mundo) ----
 
-// ---------- som (efeitos CC0 da Kenney, em assets/sons) ----------
-const SFX = (() => {
-  const VOL = { toque:.55, sem_ouro:.6, confirma:.55, feitico:.3, brilho:.35, acerto:.45, construir:.8, golpe_morte:.5,
-    queda:.6, metal:.35, fogo:.5, explosao:.55, portao:.8, pancada:.55, moedas:.45, onda:.7, onda_vencida:.7, vitoria:.8, derrota:.8 };
-  const RATE = { feitico:1.5 };
-  // sons novos feitos de sons que já existem, em outro tom: [som, tom, volume]
-  const ALIAS = { besta:['pancada', 1.9, .4], gelo:['brilho', 1.5, .3], gelo_acerto:['acerto', 1.7, .4], sumico:['feitico', .6, .3], escudo:['brilho', .75, .35], escudo_quebra:['metal', 1.4, .3],
-    trovao:['explosao', 1.55, .6], ampulheta:['brilho', .55, .6], escudo_hab:['metal', .7, .45] };
-  let ac = null, master = null, on = true; const buf = {}, last = {};
-  try { on = localStorage.getItem('torre-som') !== '0'; } catch (e) {}
-  // iPhone: o som só é liberado quando o dedo SOLTA (touchend/pointerup/click), não no pointerdown; por isso unlock roda nesses eventos também,
-  // toca um silêncio curtinho para destravar, volta depois de trocar de app ('interrupted') e pede para tocar mesmo com a chave do silencioso
-  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
-  function unlock() {
-    if (ac) { if (ac.state !== 'running') ac.resume().catch(() => {}); return; }
-    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    ac = new AC(); master = ac.createGain(); master.connect(ac.destination);
-    try { const s = ac.createBufferSource(); s.buffer = ac.createBuffer(1, 1, 22050); s.connect(ac.destination); s.start(0); } catch (e) {}
-    if (ac.state !== 'running') ac.resume().catch(() => {});
-    for (const n of Object.keys(VOL)) fetch('assets/sons/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(d => { buf[n] = d; }).catch(() => {});
-  }
-  for (const ev of ['touchend', 'pointerup', 'click', 'keydown']) addEventListener(ev, unlock, true);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && ac && ac.state !== 'running') ac.resume().catch(() => {}); });
-  // gap: intervalo mínimo entre repetições do mesmo som (evita metralhadora com 6 torres); vary: variação de tom
-  function play(n, o = {}) {
-    if (ALIAS[n]) { const [m, r, v] = ALIAS[n]; o = { ...o, rate:r, vol:(o.vol ?? 1)*v/(VOL[m] ?? .7), key:n }; n = m; }
-    if (!on || !ac || !buf[n]) return; const now = ac.currentTime, gap = o.gap ?? .05;
-    if (last[n] != null && now - last[n] < gap) return; last[n] = now;
-    const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = buf[n];
-    src.playbackRate.value = (o.rate || RATE[n] || 1)*(1 + (Math.random() - .5)*(o.vary ?? .12));
-    g.gain.value = (VOL[n] ?? .7)*(o.vol ?? 1); src.connect(g); g.connect(master); src.start(now + (o.delay || 0));
-  }
-  function toggle() { on = !on; try { localStorage.setItem('torre-som', on ? '1' : '0'); } catch (e) {} }
-  return { unlock, play, toggle, get on() { return on; } };
-})();
+// som: efeitos, música e os ajustes de Música e Efeitos ficam em som.js (SFX)
 const BTN = { pause:{x:1218, y:46, r:32}, speed:{x:1146, y:46, r:32}, sound:{x:1074, y:46, r:32}, wave:{x:1192, y:646, r:50} };
 addEventListener('resize', resize); resize();
+if (window.ResizeObserver) new ResizeObserver(() => resize()).observe(SAFEBOX);   // o iPhone (app e tela inicial) só informa o entalhe depois que a página abre: mede de novo quando a área segura muda
 function button(b, active = true) { ctx.save(); if (!active) ctx.globalAlpha = .55; imgC('botao', b.x, b.y, b.r*2.2); ctx.restore(); }
 
 // faixa neutra da tela alta: mesmo cinza dos painéis (o mapa é que tem cor), friso claro virado para o mapa
@@ -1753,6 +1717,8 @@ function torreBtns(t, x, uy, n, ty) { const hs = HUD.s, cx = v => Math.max(VR[0]
 // As regras de QUALIDADE.md são seguidas por construção (pilhas centralizadas, vãos iguais, texto que
 // encolhe até caber) e conferidas por audit(), que mede o que foi desenhado em pixels reais da tela.
 const SP = { xs:8, sm:12, md:16, lg:24 };                     // espaçamentos permitidos
+// tipografia: linhas do mesmo parágrafo ficam coladas (entrelinha 1,15× a letra); entre título e texto, e entre blocos, o espaço é sempre maior (SP.sm ou mais)
+const ENTRE = size => Math.round(size*1.15);
 const MIN = { font:12, touch:40, edge:8 };                    // mínimos em px CSS na tela real
 const PAPER = { x0:.18, x1:.825, y0:.22, y1:.82 };            // papel liso do pergaminho (medido na imagem)
 const SIGN = { x0:.12, x1:.88, y0:.2, y1:.8 };                // face de madeira da placa
@@ -1790,23 +1756,24 @@ function vstack(box, items, gap) { items = items.filter(Boolean); const sum = ()
   let y = box.y + (box.h - sum())/2; for (const it of items) { it.draw(R(box.x, y, box.w, it.h)); y += it.h + gap; } }
 const stackH = (items, gap) => items.filter(Boolean).reduce((a, it) => a + it.h, 0) + gap*(items.filter(Boolean).length - 1);
 
-function fitSize(s, max, w, weight = 800) { ctx.font = `${weight} ${max}px "Baloo 2", system-ui, sans-serif`; const m = ctx.measureText(s).width; return m <= w ? max : Math.floor(max*w/m*10)/10; }
-function ptxt(s, x, y, size, align = 'left', fill = INK, weight = 800) { ctx.font = `${weight} ${size}px "Baloo 2", system-ui, sans-serif`; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillStyle = fill; ctx.fillText(s, x, y); }
+function fitSize(s, max, w, weight = 800) { ctx.font = `${weight} ${max}px ${FT}`; const m = ctx.measureText(s).width; return m <= w ? max : Math.floor(max*w/m*10)/10; }
+function ptxt(s, x, y, size, align = 'left', fill = INK, weight = 800) { ctx.font = `${weight} ${size}px ${FT}`; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillStyle = fill; ctx.fillText(s, x, y); }
 // texto numa linha: encolhe até caber na largura do retângulo
 function label(s, r, size, o = {}) { if (ESCURO && !o.stroke) o = { ...o, stroke:'#1b1030', fill: ESCURO_COR[o.fill] || '#ffffff' }; const wt = o.weight || 800, sz = fitSize(s, size, r.w - (o.stroke ? size*.22 : 0), wt), align = o.align || 'center';
   const x = align === 'left' ? r.x + (o.stroke ? sz*.11 : 0) : align === 'right' ? r.x + r.w - (o.stroke ? sz*.11 : 0) : r.x + r.w/2, y = r.y + r.h/2;
   if (o.stroke) txt(s, x, y, sz, { align, fill:o.fill, stroke:o.stroke }); else ptxt(s, x, y, sz, align, o.fill || INK, wt);
-  ctx.font = `${wt} ${sz}px "Baloo 2", system-ui, sans-serif`; const tw = ctx.measureText(s).width + (o.stroke ? sz*.22 : 0);
+  ctx.font = `${wt} ${sz}px ${FT}`; const tw = ctx.measureText(s).width + (o.stroke ? sz*.22 : 0);
   const tx = align === 'left' ? r.x : align === 'right' ? r.x + r.w - tw : r.x + (r.w - tw)/2;
-  reg('text', R(tx, y - sz*.62, tw, sz*1.24), { box:o.box, font:sz, label:`texto "${s}"`, parent:o.parent }); return tw; }
+  ctx.textBaseline = 'middle'; const mi = ctx.measureText(s), pd = o.stroke ? sz*.11 : 0, asc = Math.max(sz*.3, mi.actualBoundingBoxAscent) + pd, dsc = Math.max(sz*.2, mi.actualBoundingBoxDescent) + pd;   // a caixa é a tinta de verdade (com o contorno): duas linhas só se sobrepõem se as letras se tocarem
+  reg('text', R(tx, y - asc, tw, asc + dsc), { box:o.box, font:sz, label:`texto "${s}"`, parent:o.parent }); return tw; }
 // parágrafo: quebra em linhas que cabem; devolve as linhas para saber a altura antes de desenhar
-function lines(s, size, w, weight = 700) { ctx.font = `${weight} ${size}px "Baloo 2", system-ui, sans-serif`; const out = []; let line = '';
+function lines(s, size, w, weight = 700) { ctx.font = `${weight} ${size}px ${FT}`; const out = []; let line = '';
   for (const wd of s.split(' ')) { const t = line ? line + ' ' + wd : wd; if (ctx.measureText(t).width > w && line) { out.push(line); line = wd; } else line = t; } out.push(line); return out; }
 function wrap(s, x, y, maxW, lh) { const L = lines(s, parseFloat(ctx.font.split(' ')[1]) || 22, maxW, ctx.font.split(' ')[0]); L.forEach((l, i) => ctx.fillText(l, x, y + (i - (L.length - 1)/2)*lh)); }
 // itens prontos para as pilhas
 const T = (s, size, o = {}) => ({ h: Math.round(size*1.3), draw: (r, box) => label(s, r, size, { box, ...o }) });
-const Para = (s, size, w, o = {}) => { const L = lines(s, size, w), lh = Math.round(size*1.3);
-  return { h: lh*L.length, draw: (r, box) => L.forEach((l, i) => label(l, R(r.x, r.y + i*lh, r.w, lh), size, { weight:700, box, ...o })) }; };
+const Para = (s, size, w, o = {}) => { const L = lines(s, size, w), lh = ENTRE(size), lb = Math.round(size*1.3), d = (lb - lh)/2;   // linhas a 1,15×; a primeira e a última ganham a folga da letra
+  return { h: lh*(L.length - 1) + lb, draw: (r, box) => L.forEach((l, i) => label(l, R(r.x, r.y + d + i*lh, r.w, lh), size, { weight:700, box, ...o })) }; };
 const B = (s, w, fn, group, box, cor) => ({ h: BH, draw: r => btn(s, R(r.x + (r.w - w)/2, r.y, w, BH), fn, { group, box, cor }) });
 // botão 3D (regras visuais): azul por padrão, amarelo para a ação principal da tela
 function btn(s, r, fn, o = {}) { const f = btn3d(r, o.cor || BT.madeira, fn, { box:o.box, group:o.group, label:`botão ${s}` });
@@ -1846,7 +1813,7 @@ function descontoIcon(x, y, r) { ctx.save(); ctx.translate(x, y); ctx.lineJoin =
   const path = () => { ctx.beginPath(); ctx.moveTo(-r*.95, -r*.85); ctx.lineTo(r*.4, -r*.85); ctx.lineTo(r, 0); ctx.lineTo(r*.4, r*.85); ctx.lineTo(-r*.95, r*.85); ctx.closePath(); };
   path(); ctx.strokeStyle = '#2a1a0e'; ctx.lineWidth = Math.max(2.5, r*.15); ctx.stroke();
   const g = ctx.createLinearGradient(0, -r*.85, 0, r*.85); g.addColorStop(0, '#ff8a66'); g.addColorStop(1, '#de3a24'); path(); ctx.fillStyle = g; ctx.fill();
-  ctx.font = `900 ${r*1.75}px "Baloo 2", system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = Math.max(2, r*.16); ctx.strokeStyle = '#2a1a0e'; ctx.strokeText('%', -r*.15, r*.08); ctx.fillStyle = '#fff8e6'; ctx.fillText('%', -r*.15, r*.08);
+  ctx.font = `900 ${r*1.75}px ${FT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = Math.max(2, r*.16); ctx.strokeStyle = '#2a1a0e'; ctx.strokeText('%', -r*.15, r*.08); ctx.fillStyle = '#fff8e6'; ctx.fillText('%', -r*.15, r*.08);
   ctx.save(); path(); ctx.clip(); ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(-r, -r*.85, r*2, r*.38); ctx.fillStyle = 'rgba(90,10,0,.22)'; ctx.fillRect(-r, r*.5, r*2, r*.4); ctx.restore(); ctx.restore(); }   /* brilho em cima e sombra embaixo: volume como os ícones pintados */
 // nuvem de tempestade com volume (atrás do raio no cartão)
 function nuvem(x, y, r) { const C = [[-r*.5, r*.12, r*.48], [r*.1, -r*.15, r*.62], [r*.62, r*.15, r*.42]];
@@ -1867,9 +1834,9 @@ function iconFit(k, x, y, size, borda = 2.2) { const im = IM[k], [bx, by, bw, bh
   ctx.drawImage(im, dx, dy, w, h); }
 // selo redondo dourado com um número (ex.: "3" no Nível 3)
 function selo(s, x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = '#ffd23f'; ctx.fill(); ctx.lineWidth = Math.max(2, r*.22); ctx.strokeStyle = '#2a1a0e'; ctx.stroke();
-  ctx.font = `800 ${r*1.5}px "Baloo 2", system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#2a1a0e'; ctx.fillText(s, x, y + r*.08); }
+  ctx.font = `800 ${r*1.5}px ${FT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#2a1a0e'; ctx.fillText(s, x, y + r*.08); }
 // número com o cristal na frente, centralizado no retângulo; devolve a largura
-function gemNum(s, r, size, o = {}) { ctx.font = `800 ${size}px "Baloo 2", system-ui, sans-serif`; const gw = size*.95, tw = ctx.measureText(s).width + size*.22, w = gw + SP.xs + tw;
+function gemNum(s, r, size, o = {}) { ctx.font = `800 ${size}px ${FT}`; const gw = size*.95, tw = ctx.measureText(s).width + size*.22, w = gw + SP.xs + tw;
   const x = o.align === 'left' ? r.x : r.x + (r.w - w)/2, cy = r.y + r.h/2; gem(x + gw/2, cy, gw/2);
   label(s, R(x + gw + SP.xs, r.y, tw, r.h), size, { align:'left', stroke:o.stroke || '#123a5c', fill:o.fill || '#bff0ff', box:o.box, parent:o.parent });
   if (!o.parent) reg('img', R(x, cy - gw/2, gw, gw), { box:o.box, label:'cristal' }); return w; }
@@ -1919,18 +1886,20 @@ function drawScreen() {
     const going = UI.played && !S.end && S.mode !== 'won' && S.mode !== 'lost';
     const items = going ? [['Continuar', () => go('game')], ['Novo jogo', newGame]] : [['Jogar', newGame]];
     items.push(['Loja', () => { UI.aba = 'ofertas'; UI.modal = null; go('loja'); }], ['Placar', () => go('scores')], ['Como jogar', () => go('howto')]);
-    const best = SAVE.get('melhor', { pts:0, est:0 });
+    const best = SAVE.get('melhor', { pts:0 });
     const logoItem = { h:190, flex:true, min:110, draw: r => { const w = r.h*IM.logo.width/IM.logo.height; ctx.drawImage(IM.logo, r.x + (r.w - w)/2, r.y, w, r.h); reg('img', R(r.x + (r.w - w)/2, r.y, w, r.h), { box:b, label:'logo' }); } };
     const rec = best.pts > 0 && { h:44, draw: r => { const s = `Recorde ${best.pts}`; ctx.font = `400 28px ${FD}`;   /* pílula escura como a do saldo */
-      const tw = ctx.measureText(s).width + 28*.24, sw = 3*34, tot = tw + SP.md + sw, x = r.x + SP.md;   /* no canto de baixo, à esquerda */
+      const tw = ctx.measureText(s).width + 28*.24, tot = tw, x = r.x + SP.md;   /* no canto de baixo, à esquerda */
       ctx.save(); ctx.beginPath(); ctx.roundRect(x - SP.md, r.y, tot + 2*SP.md, r.h, r.h/2); ctx.fillStyle = TEMA.pil; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.stroke(); ctx.restore();
-      dlabel(s, R(x, r.y, tw, r.h), 28, { align:'left', fill:'#ffd23f', box:b, parent:true }); stars3(x + tw + SP.md + sw/2, r.y + r.h/2, best.est, 15, 34);
+      dlabel(s, R(x, r.y, tw, r.h), 28, { align:'left', fill:'#ffd23f', box:b, parent:true });
       reg('img', R(x - SP.md, r.y, tot + 2*SP.md, r.h), { box:b, label:'recorde' }); } };
     debugDiam(b, b.x, saldo(b, b.x, false, true), false);   /* cristal = moeda de fora da partida, mostrada no menu */
     vstack(b, [logoItem, ...items.map(([l, f], i) => B(l, 300, f, 'menu', b, i ? BT.madeira : BT.amarelo))], SP.md);
     if (rec) rec.draw(R(b.x, b.y + b.h - rec.h, b.w, rec.h));
+    bestBotaoMenu(b);   /* bestiário: canto de baixo à direita */
     return; }
   if (UI.screen === 'loja') { drawLoja(b); return; }
+  if (UI.screen === 'bestiario') { drawBestiario(b); return; }
   let panel;
   if (UI.screen === 'howto') {
     const tips = [['ic_fogo', 'Mago acerta forte. Fogo queima vários.'],
@@ -1948,16 +1917,18 @@ function drawScreen() {
     const opcao = (nome, on, fn) => ({ h:BH, draw: (r, box) => { const bw = 220;
       label(nome, R(r.x, r.y, r.w - bw - SP.md, BH), 32, { align:'left', box });
       btn(on ? 'Ligado' : 'Desligado', R(r.x + r.w - bw, r.y, bw, BH), fn, { group:'ajustes', box, cor: on ? BT.verde : BT.cinza }); } });
-    panel = Scroll(820, [opcao('Som', SFX.on, () => SFX.toggle()),
-      opcao('Cenário animado', AJUSTE.cenario, () => { AJUSTE.cenario = Ambiente.on = !AJUSTE.cenario; SAVE.set('cenario', AJUSTE.cenario); }),
+    const chave = v => { UI.semToque = true; SFX.play(v ? 'liga' : 'desliga'); };   // som de chave no lugar do toque
+    panel = Scroll(820, [opcao('Música', SFX.musicaOn, () => { SFX.setMusica(!SFX.musicaOn); chave(SFX.musicaOn); }),
+      opcao('Efeitos', SFX.efeitosOn, () => { SFX.setEfeitos(!SFX.efeitosOn); chave(SFX.efeitosOn); }),
+      opcao('Cenário animado', AJUSTE.cenario, () => { AJUSTE.cenario = Ambiente.on = !AJUSTE.cenario; SAVE.set('cenario', AJUSTE.cenario); chave(AJUSTE.cenario); }),
       T('Desligue o cenário para o jogo ficar mais leve.', 24, { fill:'#7a4a22' })], SP.md);
   } else {
     const tab = SAVE.get('placar', []);
     const row = (e, i) => ({ h:42, draw: (r, box) => { label(`${i + 1}.`, R(r.x, r.y, 44, r.h), i < 3 ? 32 : 28, i < 3 ? { align:'left', stroke:'#1b1030', fill:['#ffd23f', '#ffffff', '#f0a060'][i], box } : { align:'left', fill:'#7a4a22', box });
-      label(e.nome, R(r.x + 52, r.y, r.w - 52 - 120 - 108 - 2*SP.md, r.h), 28, { align:'left', box });
-      label(String(e.pts), R(r.x + r.w - 108 - SP.md - 120, r.y, 120, r.h), 30, { align:'right', fill:INK2, box });
-      stars3(r.x + r.w - 54, r.y + r.h/2, e.est, 15, 34); reg('img', R(r.x + r.w - 108, r.y + 2, 108, 34), { box, label:'estrelas' }); } });
-    const body = tab.length ? tab.map(row) : [Para('Ninguém no placar ainda. Vença a partida e salve seu nome!', 26, 560)];
+      label(e.nome, R(r.x + 52, r.y, r.w - 52 - 120 - 130 - 2*SP.md, r.h), 28, { align:'left', box });
+      label(String(e.pts), R(r.x + r.w - 130 - SP.md - 120, r.y, 120, r.h), 30, { align:'right', fill:INK2, box });
+      if (e.onda) label(`Onda ${e.onda}`, R(r.x + r.w - 130, r.y, 130, r.h), 26, { align:'right', fill:'#7a4a22', box }); } });   /* modo infinito: até onde chegou, sem estrelas */
+    const body = tab.length ? tab.map(row) : [Para('Ninguém no placar ainda. Jogue uma partida: ela entra aqui sozinha!', 26, 560)];
     panel = Scroll(820, body, SP.sm);
   }
   topo(b, { howto:'Como jogar', ajustes:'Configurações' }[UI.screen] || 'Placar', () => go(UI.screen === 'ajustes' ? AJUSTE.volta : 'menu'));
@@ -2061,9 +2032,9 @@ function pacoteIcon(k, x, y, s) { const nm = typeof k === 'number' ? 'pac' + k :
   if (nm === 'pac1') { const g = s*.4; for (const [dx, dy, k] of [[-.12, -.1, .95], [.15, -.12, .9], [-.27, .14, 1], [.27, .14, 1], [0, .2, 1.1]]) iconFit('diamante', x + dx*s, y + dy*s, g*k, Math.max(1.5, s*.012)); }   /* punhado: diamantes soltos do mesmo corte */
   else iconFit(nm, x, y, s, Math.max(2, s*.018)); ctx.restore(); }
 
-// ---- tipografia da loja (o Hugo escolheu a Fredoka entre 3 opções): nomes e textos em Fredoka, números e preços em Lilita ----
-const FF = '"Fredoka", "Baloo 2", system-ui, sans-serif';
-const TIPO = { nome:{ size:32, font:FF, weight:700 }, num:{ size:52 }, sub:{ size:24, font:FF, weight:700, fino:true }, desc:{ size:24, font:FF, weight:600, fino:true }, valor:{ size:40 } };
+// ---- tipografia da loja: nomes e textos em Nunito (trocou a Fredoka por legibilidade, 24/12), números e preços em Lilita ----
+const FF = FT;   /* descrições da loja e do bestiário na mesma fonte do texto corrido */
+const TIPO = { nome:{ size:32, font:FF, weight:900 }, num:{ size:52 }, sub:{ size:24, font:FF, weight:800, fino:true }, desc:{ size:24, font:FF, weight:800, fino:true }, valor:{ size:40 } };
 const tx = (s, r, k, o = {}) => dlabel(s, r, TIPO[k].size, { ...TIPO[k], ...o });
 const tH = k => Math.round(TIPO[k].size*1.28);
 
@@ -2116,7 +2087,7 @@ function itensView(area, b, aba) { const its = LOJA.filter(it => it.aba === aba)
     reg('card', r, { box:b, group:'cartao', label:`cartão ${it.nome}` });
     const ib = R(r.x + P, r.y + P, r.w - 2*P, r.h - 2*P);
     // de cima para baixo: nome, ícone (o que sobra), barra de nível, descrição (2 linhas), botão
-    const NH = tH('nome'), LH = its.some(o => o.preco.length > 1) ? 22 : 0, DL = tH('desc'), BTH = 64, ih = ib.h - NH - LH - 2*DL - BTH - (LH ? 4 : 3)*SP.sm - SP.md - (LH ? SP.xs : 0);
+    const NH = tH('nome'), LH = its.some(o => o.preco.length > 1) ? 22 : 0, DL = ENTRE(TIPO.desc.size), BTH = 64, ih = ib.h - NH - LH - 2*DL - BTH - (LH ? 4 : 3)*SP.sm - SP.md - (LH ? SP.xs : 0);
     tx(it.nome, R(ib.x, ib.y, ib.w, NH), 'nome', { box:ib, parent:true });
     const iy = ib.y + NH + SP.sm, is = Math.min(ih, ib.w*.8);
     iconeItem(it, ib.x + ib.w/2, iy + ih/2, is); reg('img', R(ib.x + (ib.w - is)/2, iy + (ih - is)/2, is, is), { box:ib, label:'ícone', parent:true });
@@ -2164,7 +2135,7 @@ function ofertasView(area, b) { const os = ofertasHoje(), rs = fileira(area, os.
 function vooDiamantes(b) { const v = UI.voo; v.t += 1/60; if (v.t > 1.3) { UI.voo = null; return; } const [tx2, ty2] = UI.saldoPos || [b.x + b.w - 100, b.y + 32], x0 = UW/2, y0 = b.y + b.h*.45;
   for (let i = 0; i < v.n; i++) { const k = cl((v.t - i*.05)/.55); if (k <= 0 || k >= 1) continue; const e = ease(k), a = i*2.4, sx = x0 + Math.cos(a)*40, sy = y0 + Math.sin(a)*30;
     const mx = (sx + tx2)/2 + Math.cos(a)*120, my = Math.min(sy, ty2) - 60, x = (1 - e)**2*sx + 2*(1 - e)*e*mx + e*e*tx2, y = (1 - e)**2*sy + 2*(1 - e)*e*my + e*e*ty2; gem(x, y, 18 - 6*e); }
-  if (!v.som && v.t > .55) { v.som = true; SFX.play('moedas'); } }
+  if (!v.som && v.t > .55) { v.som = true; SFX.play('saldo'); } }
 // janelas por cima da loja: confirmação da compra de teste e a recompensa
 function modalLoja(b) { const m = UI.modal; m.t += 1/60; UIB.length = 0; AUD.length = 0;   /* só a janela recebe toque */
   dimAll((m.tipo === 'premio' ? .86 : .72)*cl(m.t/.18)); ctx.setTransform(UT);
@@ -2173,7 +2144,7 @@ function modalLoja(b) { const m = UI.modal; m.t += 1/60; UIB.length = 0; AUD.len
   ctx.save(); ctx.translate(UW/2, b.y + b.h/2); ctx.scale(sc, sc); ctx.translate(-UW/2, -(b.y + b.h/2));
   const badge = { h:40, draw: (r, box) => { const s = 'Compra de teste'; ctx.font = `400 26px ${FD}`; const pw = ctx.measureText(s).width + 26*.24 + 2*SP.md, x = r.x + (r.w - pw)/2;
       pilulaD(x, r.y, pw, r.h); dlabel(s, R(x + SP.md, r.y, pw - 2*SP.md, r.h), 26, { fill:'#ffd23f', box, parent:true }); reg('img', R(x, r.y, pw, r.h), { box, label:'selo teste' }); } };
-  const corpo = { h:170, draw: (r, box) => { const is = 170, nm = p.oferta ? 'Saco da sorte' : p.nome; ctx.font = `700 ${TIPO.sub.size}px ${FF}`; const w1 = ctx.measureText(`diamantes · ${nm}`).width; ctx.font = `400 ${TIPO.num.size}px ${FD}`; const w2 = ctx.measureText(milhar(p.qtd)).width; ctx.font = `400 40px ${FD}`;
+  const corpo = { h:170, draw: (r, box) => { const is = 170, nm = p.oferta ? 'Saco da sorte' : p.nome; ctx.font = `${TIPO.sub.weight} ${TIPO.sub.size}px ${FF}`; const w1 = ctx.measureText(`diamantes · ${nm}`).width; ctx.font = `400 ${TIPO.num.size}px ${FD}`; const w2 = ctx.measureText(milhar(p.qtd)).width; ctx.font = `400 40px ${FD}`;
       const cw = Math.min(300, Math.max(w1, w2, ctx.measureText(`R$ ${reais(p.preco)}`).width) + 16), gx = r.x + (r.w - is - SP.lg - cw)/2; pacoteIcon(p.ic, gx + is/2, r.y + is/2, is*.92); reg('img', R(gx, r.y, is, is), { box, label:'ícone' });
       const x = gx + is + SP.lg; tx(milhar(p.qtd), R(x, r.y + 14, cw, tH('num')), 'num', { align:'left', box });
       tx(`diamantes · ${nm}`, R(x, r.y + 14 + tH('num'), cw, tH('sub')), 'sub', { align:'left', box });
@@ -2196,7 +2167,7 @@ function premioView(b, m) { const t = m.t, cx = UW/2, cy = b.y + b.h*.4, s = 210
     else { dlabel(m.it.nome, R(b.x, ty, b.w, 66), 52, { fill:'#ffd23f', box:b }); dlabel(m.it.preco.length > 1 ? `Nível ${m.nivel}!` : (m.it.hab ? 'Magia liberada!' : m.it.aba === 0 ? 'Torre liberada!' : 'Liberado!'), R(b.x, ty + 66, b.w, 42), 32, { box:b }); }
     ctx.restore(); }
   if (t > .8) { ctx.save(); ctx.globalAlpha = .7 + .3*Math.sin(t*4); dlabel('Toque para continuar', R(b.x, b.y + b.h - 40, b.w, 40), 28, { box:b }); ctx.restore(); }
-  addHit(UW/2, UH/2, UW*4, UH*4, () => { if (m.t < .5) return; UI.modal = null; if (UI.saldoAnim) UI.saldoAnim.t = 0; if (m.qtd) UI.voo = { t:0, n: Math.min(12, 4 + Math.round(Math.log2(m.qtd))) }; }); }
+  addHit(UW/2, UH/2, UW*4, UH*4, () => { if (m.t < .5) return; UI.modal = null; if (UI.saldoAnim) UI.saldoAnim.t = 0; if (m.qtd) { UI.voo = { t:0, n: Math.min(12, 4 + Math.round(Math.log2(m.qtd))) }; SFX.play('voo'); } }); }
 
 
 
@@ -2204,10 +2175,11 @@ function drawBanner() {
   const bn = S.banner; if (!bn || !bn.text || (S.paused && !bn.hold)) return;
   const life = bn.hold ? 1 : cl(Math.min(bn.t/.25, ((bn.dur || 2.4) - bn.t)/.4)); if (life <= 0) return;
   ctx.save(); if (bn.hold) dimAll(.45*life); ctx.setTransform(UT); ctx.globalAlpha = life; const b = screenBox();
+  if (bn.kind && !bn.hold) { bannerMonstro(bn, b); ctx.restore(); return; }   // monstro novo: com o retrato
   const w = bn.hold ? 620 : 400, iw = w - 2*SP.lg;
   const content = [{ h: bn.hold ? 62 : 44, draw: (r, box) => dlabel(bn.text, r, bn.hold ? 48 : 36, { fill:'#ffd23f', box }) },
                    bn.sub && Para(bn.sub, 24, iw)].filter(Boolean);
-  const scroll = Scroll(w, content, 0, 0, bn.hold ? SP.lg : SP.md);
+  const scroll = Scroll(w, content, SP.sm, 0, bn.hold ? SP.lg : SP.md);   // título e texto: separados por SP.sm, mais que a entrelinha
   if (bn.hold) vstack(b, [scroll, { h:36, draw: r => dlabel('Toque para continuar', r, 28, { box:b }) }], SP.sm);
   else { const s = .92 + .08*ease(cl(bn.t/.25)); ctx.translate(UW/2, b.y); ctx.scale(s, s); ctx.translate(-UW/2, -b.y); scroll.draw(R(b.x, b.y, b.w, scroll.h)); }
   ctx.restore();
@@ -2215,7 +2187,7 @@ function drawBanner() {
 
 function drawPause() { if (!S.paused) return;
   ctx.save(); dimAll(.62); ctx.setTransform(UT); const b = screenBox();
-  const items = [['Continuar', () => { S.paused = false; }], ['Reiniciar', newGame], ['Configurações', () => ajustes('game')], ['Menu', () => { S.paused = false; go('menu'); }]]
+  const items = [['Continuar', () => { S.paused = false; }], ['Reiniciar', newGame], ['Configurações', () => ajustes('game')], ['Bestiário', () => abrirBestiario('game')], ['Menu', () => { S.paused = false; go('menu'); }]]
       .map(([l, f], i) => ({ h:BH, draw: (r, box) => btn(l, R(r.x + (r.w - 280)/2, r.y, 280, BH), f, { group:'pausa', box, cor: i ? BT.madeira : BT.amarelo }) }));
   vstack(b, [{ h:62, draw: r => dlabel('Pausado', r, 52, { box:b }) }, Scroll(380, items, SP.md)], SP.md);
   ctx.restore(); }
@@ -2225,32 +2197,42 @@ function drawEnd() { const E = S.end; if (E && E.t < 0 && !E.won && S.gateFall >
   ctx.save(); dimAll(.62*cl(t/.4)); ctx.setTransform(UT); const b = screenBox();
   const s = .8 + .2*backOut(cl(t/.45)); ctx.translate(UW/2, UH/2); ctx.scale(s, s); ctx.translate(-UW/2, -UH/2); ctx.globalAlpha = cl(t/.2);
   const title = `O portão caiu na onda ${S.wave + 1}!`, NAMES = ['Trolls', 'Ondas perfeitas', 'Ondas', 'Ouro'];
-  const starsItem = { h:48, draw: r => { for (let i = 0; i < 3; i++) { const k = cl((t - Tm.star - i*Tm.starGap)/.3), on = i < E.stars, x = r.x + r.w/2 + (i - 1)*64, y = r.y + r.h/2, rr = i === 1 ? 24 : 20;
-      ctx.save(); ctx.translate(x, y); if (!on || k <= 0) { ctx.globalAlpha *= .28; star(0, 0, rr); } else { const p = backOut(k); ctx.scale(p, p); ctx.rotate((1 - k)*.8); star(0, 0, rr); } ctx.restore(); }
-    reg('img', R(r.x + r.w/2 - 64 - 24, r.y, 128 + 48, r.h), { box:b, label:'estrelas' }); } };
   // conta em duas colunas: "Trolls: 53 ... 530"
   const cell = (i, r, box) => { const [, n, v] = E.parts[i], a = cl((t - Tm.line - i*Tm.lineGap)/.25); ctx.save(); ctx.globalAlpha *= a;
     label(`${NAMES[i]}: ${n}`, R(r.x, r.y, r.w*.7, r.h), 24, { align:'left', box }); label(String(n*v), R(r.x + r.w*.72, r.y, r.w*.28, r.h), 26, { align:'right', fill:INK2, box }); ctx.restore(); };
   const pair = j => ({ h:32, draw: (r, box) => { const cw = (r.w - SP.lg)/2; cell(2*j, R(r.x, r.y, cw, r.h), box); cell(2*j + 1, R(r.x + cw + SP.lg, r.y, cw, r.h), box); } });
   const total = { h:44, draw: (r, box) => { ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(r.x, r.y, r.w, 3); if (t < Tm.total) return; const v = Math.round(E.total*ease(cl((t - Tm.total)/Tm.count)));
     label('Total', R(r.x, r.y + 4, r.w*.5, r.h - 4), 28, { align:'left', box }); label(String(v), R(r.x + r.w*.5, r.y + 4, r.w*.5, r.h - 4), 30, { align:'right', fill:INK2, box }); } };
-  const btns = [['Jogar de novo', newGame, BT.amarelo], ['Menu', () => go('menu')]];
-  if (E.entra) btns.push([E.salvo ? 'Salvo ✓' : 'Salvar no placar', () => { if (!E.salvo) nomeBox(true); }]);
-  const rowItem = t >= 1 ? Row(btns, btns.length === 3 ? 230 : 250, SP.md, 'fim', b) : { h:BH, draw: () => {} };
+  const btns = [['Jogar de novo', newGame, BT.amarelo], ['Menu', () => go('menu')]];   /* o placar salva sozinho: sem botão de salvar */
+  const rowItem = t >= 1 ? Row(btns, 250, SP.md, 'fim', b) : { h:BH, draw: () => {} };
+  // melhorias para comprar já aqui: o jogador acabou de perder e vê o que o deixa mais forte na próxima
+  const melhorias = E.sug.length && { h:SP.sm*2 + 28 + SP.xs + 64 + 6, draw: r => { if (t < Tm.total) return; ctx.save(); ctx.globalAlpha *= cl((t - Tm.total - .3)/.3);
+    const its = E.sug.map(id => LOJA.find(it => it.id === id)), rs = fileira(R(r.x + (r.w - 780)/2, r.y, Math.min(r.w, 780), r.h), its.length, 300, r.h, SP.md);   /* mesma largura do painel de pontos */
+    its.forEach((it, i) => { const c = rs[i], lv = lojaLv(it.id), max = lv >= it.preco.length, pr = it.preco[lv], pode = !max && cristais() >= pr, P = SP.sm, [c0, c1] = LCOR[it.aba];
+      const fl = E.compra && E.compra.id === it.id && E.compra.t < .6 ? .6*(1 - E.compra.t/.6) : 0;
+      cartaoLoja(R(c.x, c.y, c.w, c.h - 6), c0, c1, fl); reg('card', R(c.x, c.y, c.w, c.h - 6), { box:b, group:'melhoria', label:`melhoria ${it.nome}` });
+      const ib = R(c.x + P, c.y + P, c.w - 2*P, c.h - 6 - 2*P), is = 62, NH = 28;   /* nome em cima da carta inteira; ícone menor ao lado do preço */
+      label(CURTO[it.id] || it.nome, R(ib.x, ib.y, ib.w, NH), 22, { align:'center', box:ib, parent:true });
+      iconeItem(it, ib.x + is/2, ib.y + NH + SP.xs + 32, is*.92); reg('img', R(ib.x, ib.y + NH + SP.xs + 32 - is/2, is, is), { box:ib, label:'ícone', parent:true });
+      const rx = ib.x + is + SP.sm, rw = ib.w - is - SP.sm;
+      const br = R(rx, ib.y + NH + SP.xs, rw, 64);   /* mesma altura do botão de preço da loja */
+      if (max) feito(br, 'Comprado'); else precoCristal(br, pr, pode, () => { if (comprar(it)) { UI.modal = null; UI.saldoAnim = null; E.compra = { id:it.id, t:0 }; SFX.play('confirma'); } }, { box:ib, label:`comprar ${it.nome}`, parent:true }); });
+    ctx.restore(); } };
   const rec = E.recorde && t >= Tm.done;
   vstack(b, [{ h:60, draw: r => { const tw = dlabel(title, r, 48, { fill:'#ffd23f', box:b });
       if (rec) { const p = 1 + .05*Math.sin(t*5), x = r.x + r.w/2 + tw/2 + SP.lg + 80; ctx.save(); ctx.translate(x, r.y + r.h/2); ctx.rotate(.12); ctx.scale(p, p); txt('Novo recorde!', 0, 0, 24, { align:'center', fill:'#ffe27a', stroke:'#7a2a10' }); ctx.restore();
         reg('text', R(x - 82, r.y + 8, 164, 40), { box:b, label:'selo recorde' }); } } },
-    starsItem, Scroll(780, [pair(0), pair(1), total], SP.xs), { h:48, draw: r => { if (t < Tm.total) return; ctx.save(); ctx.globalAlpha *= cl((t - Tm.total)/.3);   /* cristal = moeda de fora da partida, em destaque */
-      ctx.font = `400 32px ${FD}`; const s1 = 'Cristais ganhos', w1 = ctx.measureText(s1).width + 32*.24, s2 = '+' + E.cristais, w2 = 40 + SP.xs + ctx.measureText(s2).width + 32*.24, x = r.x + (r.w - w1 - SP.md - w2)/2;
-      ctx.save(); ctx.beginPath(); ctx.roundRect(x - SP.lg, r.y - 2, w1 + SP.md + w2 + 2*SP.lg, r.h + 4, (r.h + 4)/2); ctx.fillStyle = TEMA.pil; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.stroke(); ctx.restore();
+    Scroll(780, [pair(0), pair(1), total], SP.xs), { h:48, draw: r => { if (t < Tm.total) return; ctx.save(); ctx.globalAlpha *= cl((t - Tm.total)/.3);   /* cristal = moeda de fora da partida, em destaque */
+      ctx.font = `400 32px ${FD}`; const s1 = 'Cristais ganhos', w1 = ctx.measureText(s1).width + 32*.24, s2 = '+' + E.cristais, w2 = 40 + SP.xs + ctx.measureText(s2).width + 32*.24, s3 = `· saldo ${cristais()}`, w3 = ctx.measureText(s3).width + 32*.24, x = r.x + (r.w - w1 - SP.md - w2 - SP.md - w3)/2;   /* o saldo diz o que dá para comprar logo abaixo */
+      ctx.save(); ctx.beginPath(); ctx.roundRect(x - SP.lg, r.y - 2, w1 + SP.md + w2 + SP.md + w3 + 2*SP.lg, r.h + 4, (r.h + 4)/2); ctx.fillStyle = TEMA.pil; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.stroke(); ctx.restore();
       dlabel(s1, R(x, r.y, w1, r.h), 32, { align:'left', box:b }); gem(x + w1 + SP.md + 18, r.y + r.h/2, 20); reg('img', R(x + w1 + SP.md, r.y + 2, 40, 40), { box:b, label:'cristal' });
-      dlabel(s2, R(x + w1 + SP.md + 40 + SP.xs, r.y, w2 - 40 - SP.xs, r.h), 32, { align:'left', fill:'#8fe0ff', box:b }); ctx.restore(); } }, rowItem], SP.sm);
+      dlabel(s2, R(x + w1 + SP.md + 40 + SP.xs, r.y, w2 - 40 - SP.xs, r.h), 32, { align:'left', fill:'#8fe0ff', box:b });
+      dlabel(s3, R(x + w1 + SP.md + w2 + SP.md, r.y, w3, r.h), 32, { align:'left', box:b }); ctx.restore(); } }, melhorias, rowItem], SP.sm);
   ctx.restore(); }
 
 function draw() { UIB = []; AUD = [];
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#1c2418'; ctx.fillRect(0, 0, cv.width, cv.height);
-  if (UI.screen !== 'game') { drawScreen(); return; }
+  if (UI.screen !== 'game') { drawScreen(); bestAviso(); return; }
   const sh = S.shake > 0 ? (Math.random() - .5)*10*S.shake/.3 : 0;
   const base = WT; WT = WT.translate(sh, sh*.6);
   ctx.setTransform(WT);
@@ -2302,6 +2284,7 @@ function draw() { UIB = []; AUD = [];
   drawBanner();
   drawEnd();
   drawPause();
+  bestAviso();
 }
 
 // ---- toque ----
@@ -2309,8 +2292,8 @@ cv.addEventListener('pointerdown', e => {
   const p = WT.inverse().transformPoint(new DOMPoint(e.clientX*DPR, e.clientY*DPR)), x = p.x, y = p.y;
   const hit = b => Math.hypot(x - b.x, y - b.y) <= b.r + 8; SFX.unlock();
   const px = e.clientX*DPR, py = e.clientY*DPR, ui = UIB.find(b => Math.abs(px - b.x) <= b.w/2 + 4*DPR && Math.abs(py - b.y) <= b.h/2 + 4*DPR);
-  if (ui) { SFX.play('toque'); ui.fn(); return; }
-  if (UI.screen === 'title') { if (UI.t > .4) { SFX.play('confirma'); if (FS.can && !FS.on() && matchMedia('(pointer:coarse)').matches) FS.pedir(); go('menu'); } return; }
+  if (ui) { UI.semToque = false; ui.fn(); if (!UI.semToque) SFX.play('toque'); return; }
+  if (UI.screen === 'title') { if (UI.t > .4) { SFX.play('abertura'); if (FS.can && !FS.on() && matchMedia('(pointer:coarse)').matches) FS.pedir(); go('menu'); } return; }
   if (UI.screen !== 'game') return;
   if (hit(BTN.sound)) { SFX.toggle(); SFX.play('toque'); return; }
   if (S.paused) return;
@@ -2323,17 +2306,17 @@ cv.addEventListener('pointerdown', e => {
     if (b > 0) { S.gold += b; S.coinBump = .35; SFX.play('moedas', { delay:.1 }); S.fx.push({ kind:'gold', x:BTN.wave.x - 20, y:BTN.wave.y - BTN.wave.r - 20, t:0, v:b }); }
     startWave(); return; }
   if (S.portaoSel) { const m = portaoBtn(); if (hit(m)) { if (S.gold < m.cost) { SFX.play('sem_ouro'); return; }
-      S.gold -= m.cost; if (m.reforco) { S.reforcos++; S.livesMax += GATE.reforco.vida; S.lives += GATE.reforco.vida; } else { S.reparos++; S.lives = Math.min(S.livesMax, S.lives + GATE.conserto.vida); } S.heartBump = .4; S.coinBump = .3; SFX.play('construir'); SFX.play('confirma', { delay:.1 });
+      S.gold -= m.cost; if (m.reforco) { S.reforcos++; S.livesMax += GATE.reforco.vida; S.lives += GATE.reforco.vida; } else { S.reparos++; S.lives = Math.min(S.livesMax, S.lives + GATE.conserto.vida); } S.heartBump = .4; S.coinBump = .3; SFX.play(m.reforco ? 'reforco' : 'conserto');
       const [gx, gy] = GATE_AT; S.fx.push({ kind:'poeira', x:gx, y:gy, t:0 }, { kind:'mais', x:gx - 14, y:gy - 50, t:0 }); return; } }
   const hb = habBtns().find(hit); if (hb) { tocarHab(hb.id); return; }
   if (S.mira) { if (!lancar(S.mira, x, y)) { SFX.play('sem_ouro'); if (HAB_ERRO[S.mira]) avisoHab(S.mira, HAB_ERRO[S.mira]); } return; }   // mirando: o toque lança a habilidade
   if (S.sel != null) { const m = menuBtns(S.sel).find(hit); if (m) { const i = S.sel, t = S.towers[i];
-      if (m.cancela && t.conserto) { S.gold += m.value; S.coinBump = .35; t.obra = 0; t.conserto = false; t.gasto = 0; SFX.play('moedas'); return; }   // cancela o conserto: volta a ser ruína
-      if (m.cancela && t.sobe) { S.gold += m.value; S.coinBump = .35; t.obra = 0; t.sobe = false; t.runaNova = null; t.n5Nova = false; t.tipoNovo = null; t.gasto = 0; SFX.play('moedas');   // cancela a melhoria: devolve tudo
+      if (m.cancela && t.conserto) { S.gold += m.value; S.coinBump = .35; t.obra = 0; t.conserto = false; t.gasto = 0; SFX.play('vender'); return; }   // cancela o conserto: volta a ser ruína
+      if (m.cancela && t.sobe) { S.gold += m.value; S.coinBump = .35; t.obra = 0; t.sobe = false; t.runaNova = null; t.n5Nova = false; t.tipoNovo = null; t.gasto = 0; SFX.play('vender');   // cancela a melhoria: devolve tudo
         S.fx.push({ kind:'gold', x:SPOTS[i][0], y:SPOTS[i][1] - 60, t:0, v:m.value }); return; }
-      if (m.cancela) { S.gold += m.value; S.coinBump = .35; S.towers[i] = null; S.sel = null; SFX.play('moedas'); return; }   // cancela a obra da torre nova: devolve tudo
+      if (m.cancela) { S.gold += m.value; S.coinBump = .35; S.towers[i] = null; S.sel = null; SFX.play('vender'); return; }   // cancela a obra da torre nova: devolve tudo
       if (m.destroi) { if (S.pre !== 'destruir') { S.pre = 'destruir'; SFX.play('toque'); return; }   // 1º toque pede confirmação; o 2º derruba sem devolver ouro
-        S.pre = null; S.towers[i] = null; S.sel = null; S.shake = Math.max(S.shake, .15); SFX.play('explosao'); SFX.play('construir', { delay:.05 });
+        S.pre = null; S.towers[i] = null; S.sel = null; S.shake = Math.max(S.shake, .15); SFX.play('portao_cai', { vol:.6, rate:1.3 });
         S.fx.push({ kind:'boom', x:SPOTS[i][0], y:SPOTS[i][1] - 30, t:0 }, { kind:'poeira', x:SPOTS[i][0], y:SPOTS[i][1], t:0 }); return; }
       S.pre = null;
       if (m.cost == null) return;
@@ -2342,8 +2325,8 @@ cv.addEventListener('pointerdown', e => {
       if (m.clear) { S.fechada.delete(i); S.limpos++; SFX.play('construir'); SFX.play('confirma', { delay:.1 });
         S.fx.push({ kind:'boom', x:SPOTS[i][0], y:SPOTS[i][1] - 10, t:0 }, { kind:'poeira', x:SPOTS[i][0], y:SPOTS[i][1], t:0 }); return; }   // continua selecionado: já mostra as torres
       if (m.fix) { t.conserto = true; t.obra = t.obraMax = CONSERTO_T; t.gasto = m.cost; SFX.play('construir'); S.fx.push({ kind:'poeira', x:SPOTS[i][0], y:SPOTS[i][1], t:0 }); return; }
-      if (t) { t.sobe = true; t.obra = t.obraMax = obraT(m.n5 ? NIVEL5.obra : m.runa ? RUNA_OBRA : OBRA[t.lvl + 1]); if (m.runa) t.runaNova = m.runa; if (m.n5) t.n5Nova = true; if (m.vira) t.tipoNovo = m.vira; t.gasto = m.cost; SFX.play('construir'); }
-      else { S.towers[i] = { spot:i, type:m.build, lvl:0, lvlT:0, hp:TORRE_HP, obra:obraT(OBRA[0]), obraMax:obraT(OBRA[0]), gasto:m.cost, cd:.3, atk:null, face:1, arm:0, glow:0, bob:0, lift:0 }; SFX.play('construir'); SFX.play('confirma', { delay:.12 }); S.sel = null; }
+      if (t) { t.sobe = true; t.obra = t.obraMax = obraT(m.n5 ? NIVEL5.obra : m.runa ? RUNA_OBRA : OBRA[t.lvl + 1]); if (m.runa) t.runaNova = m.runa; if (m.n5) t.n5Nova = true; if (m.vira) t.tipoNovo = m.vira; t.gasto = m.cost; SFX.play('construir'); SFX.play('melhorar', { delay:.12 }); }
+      else { bestTorre(m.build); S.towers[i] = { spot:i, type:m.build, lvl:0, lvlT:0, hp:TORRE_HP, obra:obraT(OBRA[0]), obraMax:obraT(OBRA[0]), gasto:m.cost, cd:.3, atk:null, face:1, arm:0, glow:0, bob:0, lift:0 }; SFX.play('construir'); SFX.play('confirma', { delay:.12 }); S.sel = null; }
       S.fx.push({ kind:'boom', x:SPOTS[i][0], y:SPOTS[i][1] - 30, t:0 });
       return; } }
   S.pre = null;
@@ -2359,23 +2342,50 @@ cv.addEventListener('pointerdown', e => {
   Ambiente.toque(x, y);   // árvore sacode, moita farfalha, pássaro voa (só se não tocou em nada do jogo)
   S.sel = null;
 });
+// ficha do bestiário: arrastar com o dedo (ou roda do mouse) rola o conteúdo
+const naFicha = e => { const f = BEST.fr, px = e.clientX*DPR, py = e.clientY*DPR; return UI.screen === 'bestiario' && f && BEST.rolaMax > 0 && px >= f.x && px <= f.x + f.w && py >= f.y && py <= f.y + f.h; };
+cv.addEventListener('pointerdown', e => { if (naFicha(e)) BEST.arr = { y:e.clientY*DPR, r:BEST.rola }; }, true);
+cv.addEventListener('pointermove', e => { if (BEST.arr && BEST.fr) BEST.rola = limBest(BEST.arr.r - (e.clientY*DPR - BEST.arr.y)/BEST.fr.k); });
+addEventListener('pointerup', () => { BEST.arr = null; }); addEventListener('pointercancel', () => { BEST.arr = null; });
+cv.addEventListener('wheel', e => { if (!naFicha(e)) return; e.preventDefault(); BEST.rola = limBest(BEST.rola + e.deltaY/BEST.fr.k); }, { passive:false });
 cv.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || !S || !S.mira) return; const p = WT.inverse().transformPoint(new DOMPoint(e.clientX*DPR, e.clientY*DPR)); S.miraPos = [p.x, p.y]; });   // no computador, mostra a área sob o mouse
 addEventListener('keydown', e => { if (e.key === 'Escape' && S && S.mira) S.mira = null; });
 addEventListener('keydown', e => { if (UI.screen === 'game' && !S.end && !NOME.classList.contains('on') && (e.key === ' ' || e.key === 'p')) S.paused = !S.paused; });
 document.addEventListener('visibilitychange', () => { if (document.hidden && UI.screen === 'game' && !S.end) S.paused = true; });
 
+// ---- som dos monstros e das telas ----
+// cada monstro: voz quando aparece, golpe no portão, morte e, nos grandes, passos (ou asas) enquanto anda: [som, opções]
+const SOM_M = {   // comuns: sem voz ao nascer; golpe e morte com o som comum (menos é mais na onda cheia)
+  gnomo:{ golpe:'gnomo_zap' }, jabuti:{ golpe:'jabuti_casco' },
+  dragao:{ voz:'dragao_voz', golpe:'sopro', morte:'dragao_morte', passo:['dragao_asa', 1.1] },
+  mula:{ voz:'mula_voz', golpe:'mula_coice', morte:'mula_morte', passo:['mula_passo', .62] }, boitata:{ voz:'boitata_voz', golpe:'boitata_bote', morte:'boitata_morte' },
+  curupira:{ voz:'assovio', golpe:'curupira_golpe', morte:'curupira_morte', passo:['chefe_passo', .7] } };
+function somMonstro(kind, ev) { const s = (SOM_M[kind] || {})[ev]; if (!s) { if (ev === 'golpe') SFX.play('pancada'); else if (ev === 'morte') SFX.play('golpe_morte'); return; } const [n, o] = Array.isArray(s) ? s : [s, {}]; SFX.play(n, o); }
+// música da tela e sons de passagem (tela, aba, janela, pausa, saldo contando, troca de estação), vistos uma vez por quadro
+const SOMV = { tela:null, aba:null, modal:null, pausa:false, saldo:null, anim:false, fase:null };
+function somTela() { const g = UI.screen === 'game', V = SOMV;
+  SFX.musica(!g ? 'menu' : S.end || S.gateFall >= 0 ? null : S.mode === 'wave' && chefeDe(S.wave) ? 'chefe' : 'jogo'); SFX.pausa(g && S.paused);
+  if (V.tela !== UI.screen) { const livro = t => t === 'scores' || t === 'howto';   // placar e como jogar abrem como um livro
+    if (V.tela && V.tela !== 'title') SFX.play(livro(UI.screen) ? 'livro_abre' : livro(V.tela) ? 'livro_fecha' : g ? 'abrir' : 'pagina'); V.tela = UI.screen; V.aba = UI.aba; }
+  if (V.aba !== UI.aba) { if (UI.screen === 'loja') SFX.play('aba'); V.aba = UI.aba; }
+  const m = UI.modal ? UI.modal.tipo : null; if (m !== V.modal) { if (!V.modal && m !== 'premio') SFX.play('abrir'); else if (!m) SFX.play('fechar'); V.modal = m; }
+  const p = g && !!S.paused; if (p !== V.pausa) { SFX.play(p ? 'abrir' : 'fechar'); V.pausa = p; }
+  const sv = UI.saldoAnim ? saldoVisto() : null; if (sv != null && V.saldo != null && sv !== V.saldo) SFX.play('tic', { rate:1 + Math.min(.5, (sv - (UI.saldoAnim.de || 0))/2000) }); V.saldo = sv;
+  if (V.anim && !UI.saldoAnim) SFX.play('saldo'); V.anim = !!UI.saldoAnim && UI.saldoAnim.t >= 0;
+  const f = g ? S.avisoFase : null; if (f && f !== V.fase && !/·/.test(f.titulo || '')) SFX.play(f.icone === 'lua' ? 'noite' : f.icone === 'neve' ? 'inverno' : 'verao'); V.fase = f; }
+window.__SOMV = SOMV;
 // ---- laço ----
 let last = 0;
 function frame(ts) { const t = ts/1000, dt = Math.min(.05, last ? t - last : 0); last = t;
   UI.t += dt; if (UI.screen === 'game' && !S.paused) { const n = S.speed; for (let i = 0; i < n; i++) update(dt); ambiente(dt); }
-  draw(); if (FPS) fpsMeter(ts); requestAnimationFrame(frame); }
+  somTela(); draw(); if (FPS) fpsMeter(ts); requestAnimationFrame(frame); }
 const ambiente = dt => Ambiente.on && Ambiente.update(dt, { monstros: S.trolls.filter(t => alive(t) && !KIND[t.kind].voa).map(t => at(t.d)) });
 // ?fps na URL: mostra quadros por segundo e quanto do quadro vai para o cenário animado
 const FPS = /fps/.test(location.search + location.hash), FPSD = { n: 0, t0: 0, fps: 0, amb: 0 };
 function fpsMeter(ts) { FPSD.n++; if (ts - FPSD.t0 > 1000) { FPSD.fps = FPSD.n*1000/(ts - FPSD.t0); FPSD.amb = Ambiente.stat.n ? Ambiente.stat.ms/Ambiente.stat.n : 0; Ambiente.stat.ms = Ambiente.stat.n = 0; FPSD.n = 0; FPSD.t0 = ts; }
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.font = `${12*DPR}px monospace`; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, 190*DPR, 18*DPR); ctx.fillStyle = '#9f9'; ctx.fillText(`${FPSD.fps.toFixed(0)} fps · cenário ${FPSD.amb.toFixed(2)} ms`, 4*DPR, 13*DPR); ctx.restore(); }
 
-Promise.all([...Object.entries(ASSETS).map(([k, s]) => load(k, s)), Troll.load('assets/troll/'), Inimigos.load('assets/inimigos/'), Chefoes.load('assets/chefoes/'), Ambiente.load('assets/mapa/'), document.fonts ? Promise.all([document.fonts.load('800 20px "Baloo 2"'), document.fonts.load('400 20px "Lilita One"')]).catch(() => {}) : 0])
+Promise.all([...Object.entries(ASSETS).map(([k, s]) => load(k, s)), Troll.load('assets/troll/'), Inimigos.load('assets/inimigos/'), Chefoes.load('assets/chefoes/'), Ambiente.load('assets/mapa/'), document.fonts ? Promise.all([document.fonts.load('800 20px "Nunito"'), document.fonts.load('900 20px "Nunito"'), document.fonts.load('400 20px "Lilita One"')]).catch(() => {}) : 0])
   .then(() => { Ambiente.init({ W, H, PATH, SPOTS, mapa: IM.mapa, obst: Object.keys(FECHADA).map(i => SPOTS[i]), portao: GATE_BOX }); Ambiente.on = AJUSTE.cenario; window.__READY = true; requestAnimationFrame(frame); })
   .catch(err => { ctx.fillStyle = '#fff'; ctx.font = '20px sans-serif'; ctx.fillText('Não carregou: ' + err, 20, 40); });
 // confere no jogo o mesmo mínimo das telas: toque >= 40 px e letra >= 12 px, tudo dentro da tela
@@ -2409,10 +2419,240 @@ function gameAudit() { const k = SC/DPR, out = [], hs = HUD.s, ins = (x, y, r) =
   if (!BAR.on) hud.push(['botão da onda', circ(BTN.wave)], ['aviso da onda', [BTN.wave.x - BTN.wave.r - 12*hs - 200*hs, BTN.wave.y - 24*hs, BTN.wave.x - BTN.wave.r - 12*hs, BTN.wave.y + 26*hs]]);
   for (const [n, r] of hud) { plat.forEach((p, i) => { if (cruza(r, p)) out.push(`${n} cobre a plataforma ${i}`); }); if (cruza(r, portao)) out.push(`${n} cobre o portão`); }
   return [...new Set(out)]; }
-window.__T = { fase: i => fase(i), sim: (n, dt = 1/20) => { for (let i = 0; i < n && UI.screen === 'game' && !S.end; i++) update(dt); }, K: { SPOTS, FECHADA, ARMA_SPOT, OBRA, TORRE_HP, PATH, limparCusto, consertoCusto, rangeOf, LVL, TIPOS }, ev: src => eval(src),   /* só para testes e simulação */ icone: (c, nome, x, y, r) => { const k = ctx; ctx = c; nome === 'raio' ? raioIcon(x, y, r) : nome === 'desconto' ? descontoIcon(x, y, r) : gem(x, y, r); ctx = k; }, LOJA, HAB_LIBERADAS, lojaLv, comprar, cristais, lojaSync, AJUSTE, Amb: Ambiente, ambiente: dt => ambiente(dt), audit: () => audit(), gameAudit: () => gameAudit(), AUD: () => AUD, SFX, UI, go, newGame, finish, SAVE, UIB: () => UIB, tick: (n, dt = 1/30) => { for (let i = 0; i < n; i++) { UI.t += dt; if (UI.screen === 'game' && !S.paused) { update(dt); ambiente(dt); } } draw(); }, reset: () => reset(), at, WAVE, WV, WAIT, TT, ARMOR, GATE, PREMIO, ELEM, RUNA, RUNA_CUSTO, LVL, NIVEL5, ECON, custoTorre, custoSobe, consertoCusto, waveCounts, menuBtns, portaoBtn, S: () => S, wave: () => startWave(), step: (n, dt = 1/60) => { for (let i = 0; i < n; i++) { update(dt); ambiente(dt); } draw(); },
+// Bestiário do Castle Spellguard: monstros, torres, poderes e armas do castelo.
+// Cada verbete começa bloqueado (silhueta e "???") e abre quando o jogador conhece a coisa:
+// o monstro aparece, a torre é construída ou comprada, o poder ou a arma é comprado.
+// Fica salvo em SAVE 'bestiario' = { v:{ id:1 } (conhecidos), n:{ id:1 } (ainda com selo de novo) }.
+
+// ---- verbetes ----
+// monstro: kind = o mesmo nome do jogo; usa = torres que funcionam contra ele (ícones)
+const BEST_MONSTROS = [
+  { id:'troll', nome:'Troll', frase:'Desce da serra em bando e bate em tudo.', forte:'Muita vida e, às vezes, armadura.', fraco:'Lento: a mira acerta em cheio.', usa:['mira', 'fogo'] },
+  { id:'aranha', nome:'Aranha', frase:'Tece teias nas trilhas da mata, à noite.', forte:'Rápida, às vezes solta filhotes. Desvia da mira.', fraco:'Frágil. O fogo queima as teias.', usa:['fogo'] },
+  { id:'gnomo', nome:'Gnomo', frase:'Mora nas raízes velhas e não gosta de magia.', forte:'Vem em bando e trava torres. Resiste ao mago.', fraco:'Pouca vida: a mira acerta em cheio.', usa:['mira'] },
+  { id:'cura', nome:'Curandeiro', frase:'Conhece as ervas da mata e cuida dos seus.', forte:'Cura os monstros em volta. Resiste ao mago.', fraco:'Derrube-o primeiro, de longe, com a mira.', usa:['mira'] },
+  { id:'saci', nome:'Saci', frase:'Moleque de uma perna só que mora no redemoinho.', forte:'Pula rápido e some num redemoinho.', fraco:'Fogo e óleo acertam mesmo assim.', usa:['fogo', 'oleo'] },
+  { id:'jabuti', nome:'Jabuti', frase:'Paciente e sabido: o casco aguenta séculos.', forte:'Lento e duro. Protege os vizinhos com escudo.', fraco:'O veneno do Alquimista passa o casco.', usa:['alqui'] },
+  { id:'dragao', nome:'Dragão', frase:'Desce das nuvens atrás do brilho do ouro.', forte:'Voa e queima torres. O fogo quase não o machuca.', fraco:'O gelo e o mago o derrubam.', usa:['gelo', 'mago'] },
+  { id:'mula', nome:'Mula sem cabeça', chefe:true, frase:'Galopa soltando fogo pelo pescoço em noite de lua.', forte:'Dispara correndo de repente. O fogo quase não a queima.', fraco:'O gelo a segura.', usa:['gelo'] },
+  { id:'boitata', nome:'Boitatá', chefe:true, frase:'Cobra de fogo que guarda os campos à noite.', forte:'Queima torres com o olhar de fogo.', fraco:'Gelo e veneno são os melhores contra ele.', usa:['gelo', 'alqui'] },
+  { id:'curupira', nome:'Curupira', chefe:true, frase:'Guardião da mata, de pés virados para trás.', forte:'Assovia e chama bichos da mata. Raiz não o prende.', fraco:'O fogo o machuca muito.', usa:['fogo'] } ];
+// torre: tipo = o mesmo do jogo (TT); caminhos saem de CAMINHO e RUNA
+const BEST_TORRES = [
+  { id:'t_mago', tipo:'mago', ic:'ic_mago', frase:'O primeiro feitiço que todo aluno aprende.', forte:'Dano bom e acerta quem voa.', fraco:'Perde força na armadura.' },
+  { id:'t_fogo', tipo:'fogo', ic:'ic_fogo', frase:'Bola de fogo que explode em área.', forte:'Queima vários e passa a armadura.', fraco:'Dragão e chefões de fogo quase não queimam.' },
+  { id:'t_gelo', tipo:'gelo', ic:'ic_gelo', frase:'Um frio que deixa os monstros lentos.', forte:'Segura todos e, no nível 3, congela.', fraco:'Pouco dano. O troll resiste.' },
+  { id:'t_mira', tipo:'mira', ic:'ic_mira', frase:'Besta certeira, de muito longe.', forte:'Às vezes acerta em cheio: dano dobrado.', fraco:'Atira devagar. A aranha desvia.' },
+  { id:'t_alqui', tipo:'alqui', ic:'ic_alqui', frase:'Frascos de veneno que passam a armadura.', forte:'O veneno queima aos poucos e corrói.', fraco:'Pouco dano no golpe.' },
+  { id:'t_druida', tipo:'druida', ic:'ic_druida', frase:'Sementes que viram raízes no chão.', forte:'Prende monstros no lugar.', fraco:'Não pega quem voa.' },
+  { id:'t_lanca', tipo:'lanca', ic:'ic_lanca', frase:'O arqueiro troca o arco por uma lança.', forte:'Fura a fila inteira.', fraco:'Atira devagar.' },
+  { id:'t_bando', tipo:'bando', ic:'ic_bando', frase:'Três arqueiros no lugar de um.', forte:'Muitas flechas por vez.', fraco:'Cada flecha é fraca.' } ];
+// poder do jogador (HAB) e arma do castelo (TT com arma:true)
+const BEST_PODERES = [
+  { id:'h_raio', hab:'raio', ic:'ic_raio', nome:'Raio', frase:'Cai num monstro e pula para outros.', uso:'Toque no botão e depois num monstro.' },
+  { id:'h_meteoro', hab:'meteoro', ic:'ic_meteoro', nome:'Chuva de fogo', frase:'Três rochas em brasa numa área.', uso:'Toque onde o fogo vai cair.' },
+  { id:'h_escudo', hab:'escudo', ic:'ic_escudo', nome:'Escudo', frase:'Protege torres e o portão.', uso:'Escolha uma torre ou o portão.' },
+  { id:'h_tempo', hab:'tempo', ic:'ic_tempo', nome:'Ampulheta', frase:'Congela os monstros por 4 segundos.', uso:'Toque no botão: vale para todos.' },
+  { id:'a_balista', tipo:'balista', ic:'ic_balista', nome:'Lançador', frase:'Lança grande que atravessa vários.', uso:'Fica no castelo, num lugar fixo.' },
+  { id:'a_oleo', tipo:'oleo', ic:'ic_oleo', nome:'Óleo fervendo', frase:'Poça quente na frente do portão.', uso:'Fica no castelo. Queima e deixa lento.' } ];
+const BEST_ABAS = [['Monstros', 'monstros', BEST_MONSTROS], ['Torres', 'torres', BEST_TORRES], ['Poderes', 'poderes', BEST_PODERES]];
+const BEST_TODOS = [...BEST_MONSTROS, ...BEST_TORRES, ...BEST_PODERES];
+const bestNome = e => e.nome || TT[e.tipo].nome;
+// apresentação do monstro novo (o aviso grande do começo da onda)
+const BEST_INTRO = { troll:['Trolls!', 'Fortes e teimosos. Construa torres perto da estrada.'],
+  aranha:['Aranhas!', 'Rápidas e frágeis; às vezes soltam filhotes. O fogo queima as teias!'],
+  gnomo:['Gnomos!', 'Vêm em bando e travam torres. A mira acerta em cheio; o mago, não.'],
+  cura:['Curandeiro!', 'Cura os monstros em volta. Derrube-o primeiro com a mira.'],
+  dragao:['Dragão!', 'Voa e queima torres. Resiste ao fogo: use gelo e mago.'],
+  saci:['Sacis!', 'Pulam rápido e às vezes somem num redemoinho. Fogo e óleo ainda acertam.'],
+  jabuti:['Jabuti!', 'Lento e duro; às vezes protege os vizinhos. Derrube-o primeiro.'] };
+
+// ---- o que está salvo ----
+const bestSave = () => { const s = SAVE.get('bestiario', null); return s && s.v ? s : { v:{}, n:{} }; };
+const bestTem = id => !!bestSave().v[id];
+const bestNovo = id => !!bestSave().n[id];
+const bestNovos = L => (L || BEST_TODOS).filter(e => bestNovo(e.id)).length;
+const BEST = { aba:'monstros', sel:{}, volta:'menu', toast:[], rola:0, rolaMax:0, fr:null, arr:null };   // rola: quanto a ficha da direita desceu
+// conhece algo novo: abre o verbete, põe o selo de novo e dá um aviso discreto (quieto: sem aviso)
+function bestVer(id, quieto) { const e = BEST_TODOS.find(x => x.id === id); if (!e) return false; const s = bestSave(); if (s.v[id]) return false;
+  s.v[id] = 1; s.n[id] = 1; SAVE.set('bestiario', s); if (!quieto) BEST.toast.push({ e, t:0 }); return true; }
+const limBest = v => Math.max(0, Math.min(BEST.rolaMax, v));
+function bestAbrir(id) { const s = bestSave(); if (BEST.sel[BEST.aba] !== id) BEST.rola = 0; BEST.sel[BEST.aba] = id; if (s.n[id]) { delete s.n[id]; SAVE.set('bestiario', s); } }
+const bestTorre = type => bestVer((TT[type] && TT[type].arma ? 'a_' : 't_') + type);
+const bestMonstro = kind => bestVer(kind === 'filhote' ? 'aranha' : kind, S && S.banner && S.banner.kind === kind);   // a apresentação já é o aviso
+// compra na loja: torre, caminho do arqueiro, arma do castelo ou poder
+const BEST_LOJA = { gelo:'t_gelo', mira:'t_mira', alqui:'t_alqui', druida:'t_druida', lanca:'t_lanca', bando:'t_bando', balista:'a_balista', oleo:'a_oleo',
+  hab_raio:'h_raio', hab_meteoro:'h_meteoro', hab_escudo:'h_escudo', hab_tempo:'h_tempo' };
+const bestLoja = id => BEST_LOJA[id] && bestVer(BEST_LOJA[id], true);   // a loja já comemora a compra: sem aviso, só o selo
+// quem já tinha comprado antes do bestiário existir: abre o que já é seu, sem aviso
+for (const id in BEST_LOJA) if (lojaLv(id)) bestVer(BEST_LOJA[id], true);
+// monstro da onda que o jogador nunca viu: ganha a apresentação com a imagem
+const bestIntro = list => { for (const e of list) { const k = e.kind === 'filhote' ? 'aranha' : e.kind; if (BEST_INTRO[k] && !bestTem(k)) return k; } return null; };
+function abrirBestiario(de) { BEST.volta = de; const L = BEST_ABAS.find(a => a[1] === BEST.aba)[2], novo = BEST_ABAS.find(a => bestNovos(a[2]));
+  if (novo && !bestNovos(L)) BEST.aba = novo[1]; BEST.sel = {}; go('bestiario'); }
+
+// ---- retrato do monstro: desenhado com o próprio esqueleto do jogo, na câmera 3/4 do mapa, recortado ----
+const BEST_RET = {};
+// miniatura pintada (assets/bestiario/<monstro>.png, fundo transparente): se o arquivo existir, entra no lugar do desenho do esqueleto
+const BEST_MINI = {}, BEST_MINIS = [];   // BEST_MINIS: monstros que já têm o arquivo (assim nenhum pedido falha no console)
+for (const k of BEST_MINIS) { const im = new Image(); im.onload = () => { BEST_MINI[k] = im; delete BEST_RET[k]; }; im.src = `assets/bestiario/${k}.png?v=1`; }
+function bestRetrato(kind) { if (BEST_RET[kind]) return BEST_RET[kind]; const mini = BEST_MINI[kind];
+  if (mini) { const c = document.createElement('canvas'); c.width = mini.naturalWidth; c.height = mini.naturalHeight; c.getContext('2d').drawImage(mini, 0, 0);
+    return BEST_RET[kind] = { c, sil:bestChapa(c) }; }
+  if (!window.__READY) return null;
+  const N = 720, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently:true });
+  const pinta = M => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, N, N); const o = { x:0, y:0, lt:0, tier:1, view:'qfront_r', ang:.6 };
+    if (kind === 'troll') Troll.draw(g, M, { x:0, y:0, k:TROLL_K, view:'qfront_r', anim:'idle', lt:0 });
+    else if (kind === 'gnomo' || kind === 'cura') { if (kind === 'cura') o.pref = 'cura'; Inimigos.gnomo(g, M, o); }
+    else if (kind === 'saci') Inimigos.saci(g, M, o);
+    else if (kind === 'jabuti') Inimigos.jabuti(g, M, o);
+    else if (kind === 'dragao') Inimigos.dragao(g, M, o);
+    else if (kind === 'aranha') Inimigos.aranha(g, M, o);
+    else { o.kind = kind; Chefoes.chefe(g, M, o); }
+    g.setTransform(1, 0, 0, 1, 0, 0); };
+  // caixa do desenho, sem a sombra do chão (preta e translúcida: some). lim: alfa mínimo (alto = sem o brilho fraco em volta, para medir o tamanho)
+  const caixa = (lim = 30) => { const im = g.getImageData(0, 0, N, N), d = im.data; let x0 = N, y0 = N, x1 = -1, y1 = -1;
+    for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 120 && d[i] < 14 && d[i + 1] < 14 && d[i + 2] < 14) d[i + 3] = 0;
+      if (d[i + 3] > lim) { const p = i/4, x = p % N, y = (p - x)/N; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+    g.putImageData(im, 0, 0); return x1 < 0 ? null : { x:x0, y:y0, w:x1 - x0 + 1, h:y1 - y0 + 1 }; };
+  try { const k0 = 2; pinta(new DOMMatrix().translate(N/2, N/2).scale(k0)); const b0 = caixa(110); if (!b0) return null;
+    const k1 = k0*Math.min((N - 40)/b0.w, (N - 40)/b0.h), cx = (b0.x + b0.w/2 - N/2)/k0, cy = (b0.y + b0.h/2 - N/2)/k0;
+    pinta(new DOMMatrix().translate(N/2 - cx*k1, N/2 - cy*k1).scale(k1)); const t = caixa(110), b = caixa(); if (!b || !t) return null;
+    const out = document.createElement('canvas'); out.width = b.w + 8; out.height = b.h + 8; out.getContext('2d').drawImage(c, b.x - 4, b.y - 4, b.w + 8, b.h + 8, 0, 0, b.w + 8, b.h + 8);
+    return BEST_RET[kind] = { c:out, sil:bestChapa(out), fit:{ x:t.x - b.x + 4, y:t.y - b.y + 4, w:t.w, h:t.h } }; }   /* fit: o corpo, sem o brilho */ catch (err) { return null; } }
+// desenha o retrato (ou a silhueta) de pé dentro do retângulo: brilho atrás, sombra no chão
+function bestFigura(e, r, bloq) { const kind = e.tipo || e.hab ? null : e.id;
+  if (kind) { const P = bestRetrato(kind); if (!P) return; const F = P.fit || { x:0, y:0, w:P.c.width, h:P.c.height }, s = Math.min(r.w/F.w, r.h*.9/F.h), w = P.c.width*s, h = P.c.height*s;
+    const x = r.x + (r.w - F.w*s)/2 - F.x*s, y = r.y + r.h*.96 - (F.y + F.h)*s;   // o corpo de pé no chão e centrado; o brilho pode passar um pouco
+    bestFundo(r, bloq, true); ctx.drawImage(bloq ? P.sil : P.c, x, y, w, h); return; }
+  bestFundo(r, bloq, false); const sz = Math.min(r.w, r.h)*.86;   // ícone de torre ou poder: solto no meio, sem chão
+  if (bloq) { const im = IM[e.ic], [bx, by, bw, bh] = bboxOf(e.ic), q = sz/Math.max(bw, bh);
+    ctx.drawImage(bestSilIc(e.ic), r.x + r.w/2 - (bx + bw/2)*q, r.y + r.h/2 - (by + bh/2)*q, im.width*q, im.height*q); }
+  else iconFit(e.ic, r.x + r.w/2, r.y + r.h/2, sz, Math.max(2, sz*.025)); }
+const BEST_SIL = {};   // silhueta chapada, da mesma cor nas três abas
+function bestSilIc(k) { return BEST_SIL[k] || (BEST_SIL[k] = bestChapa(IM[k])); }
+// silhueta chapada: alfa binário (sem brilho nem borda mole), numa cor só
+function bestChapa(im) { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently:true }); g.drawImage(im, 0, 0);
+  const D = g.getImageData(0, 0, c.width, c.height), d = D.data; for (let i = 0; i < d.length; i += 4) { const a = d[i + 3] >= 128; d[i] = 0x4a; d[i + 1] = 0x42; d[i + 2] = 0x58; d[i + 3] = a ? 255 : 0; }
+  g.putImageData(D, 0, 0); return c; }
+function bestFundo(r, bloq, chao) { const x = r.x + r.w/2, y = r.y + r.h/2, s = Math.min(r.w, r.h);
+  if (!bloq) { const gl = ctx.createRadialGradient(x, y, 0, x, y, s*.55); gl.addColorStop(0, 'rgba(255,255,255,.55)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y, s*.55, 0, 7); ctx.fill(); }
+  if (chao) ctx.fillStyle = 'rgba(20,10,40,.28)', ctx.beginPath(), ctx.ellipse(x, r.y + r.h*.93, r.w*.34, s*.07, 0, 0, 7), ctx.fill(); }
+
+// ---- ícone do livro (botão do menu e aviso) ----
+function livroIcon(x, y, s) { ctx.save(); ctx.translate(x, y); ctx.scale(s/40, s/40); ctx.lineJoin = 'round';
+  const capa = () => { ctx.beginPath(); ctx.roundRect(-17, -19, 34, 38, 5); };
+  capa(); ctx.lineWidth = 6; ctx.strokeStyle = '#1b1030'; ctx.stroke();
+  ctx.fillStyle = '#fff4dc'; ctx.fillRect(-13, 13, 30, 5);   // folhas embaixo
+  const g = ctx.createLinearGradient(0, -19, 0, 19); g.addColorStop(0, '#c8563a'); g.addColorStop(1, '#8e2f22'); capa(); ctx.fillStyle = g; ctx.fill();
+  ctx.fillStyle = '#fff4dc'; ctx.beginPath(); ctx.roundRect(-13, 12, 30, 6, 2); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#1b1030'; ctx.stroke();
+  ctx.fillStyle = '#6e2218'; ctx.fillRect(-17, -19, 6, 31);   // lombada
+  ctx.fillStyle = '#ffd23f'; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + i*Math.PI/5, rr = i % 2 ? 3.4 : 8; ctx.lineTo(3 + Math.cos(a)*rr, -3 + Math.sin(a)*rr); } ctx.closePath(); ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = '#1b1030'; ctx.stroke(); ctx.restore(); }
+// selo de novo: pílula vermelha "Novo" (ou com um número), no canto de cima de quem tem novidade
+function bestSelo(x, y, s, box) { ctx.save(); ctx.font = `400 22px ${FD}`; const w = Math.max(30, ctx.measureText(s).width + 22*.24 + 2*SP.xs), h = 30, r = R(x - w/2, y - h/2, w, h);
+  ctx.beginPath(); ctx.roundRect(r.x, r.y, w, h, h/2); const g = ctx.createLinearGradient(0, r.y, 0, r.y + h); g.addColorStop(0, '#ff6a4d'); g.addColorStop(1, '#d42a1e'); ctx.fillStyle = g; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.stroke(); ctx.restore();
+  dlabel(s, R(r.x + 4, r.y, w - 8, h), 22, { box, parent:true }); reg('img', r, { box, label:'selo de novo', parent:true }); }
+
+// ---- botão do bestiário no menu: madeira, no canto de baixo à direita, com o número de novidades ----
+function bestBotaoMenu(b) { const w = 250, h = BH + 6, r = R(b.x + b.w - w, b.y + b.h - h, w, h);
+  const f = btn3d(r, BT.madeira, () => abrirBestiario('menu'), { box:b, label:'botão Bestiário' });
+  livroIcon(f.x + 34, f.y + f.h/2, 40); dlabel('Bestiário', R(f.x + 62, f.y, f.w - 62 - SP.sm, f.h), 30, { box:f, parent:true });
+  const n = bestNovos(); if (n) bestSelo(r.x + r.w - 24, r.y + 17, String(n), b); }
+
+// ---- tela do bestiário ----
+function drawBestiario(b0) { const b = R(UV[0] + UI.inL + SP.md, b0.y, UV[2] - UV[0] - UI.inL - UI.inR - 2*SP.md, b0.h);
+  const tw = topo(b, 'Bestiário', () => go(BEST.volta));
+  // abas na barra do topo, à direita do título: a ativa é amarela, as outras neutras
+  const ax0 = b.x + TB + SP.md + tw + SP.lg, NA = BEST_ABAS.length, aw = Math.min(210, (b.x + b.w - ax0 - (NA - 1)*SP.xs)/NA), ax = b.x + b.w - NA*aw - (NA - 1)*SP.xs;
+  BEST_ABAS.forEach(([n, k, L], i) => { const r = R(ax + i*(aw + SP.xs), b.y, aw, TB), f = btn3d(r, k === BEST.aba ? BT.amarelo : BT.cinza, () => { BEST.aba = k; }, { box:b, group:'abas', label:`aba ${n}` });
+    const nn = bestNovos(L); dlabel(n, R(f.x + SP.xs, f.y, f.w - 2*SP.xs - (nn ? 30 : 0), f.h), 28, { box:f, parent:true }); if (nn) bestSelo(r.x + r.w - 24, r.y + 17, String(nn), b); });   /* dentro da aba: não sai da tela */
+  const L = BEST_ABAS.find(a => a[1] === BEST.aba)[2], area = R(b.x, b.y + TB + SP.md + SP.xs, b.w, b.y + b.h - (b.y + TB + SP.md + SP.xs));
+  if (!BEST.sel[BEST.aba] || !L.some(e => e.id === BEST.sel[BEST.aba])) { const e0 = L.find(e => bestNovo(e.id)) || L.find(e => bestTem(e.id)) || L[0]; bestAbrir(e0.id); }
+  const gw = Math.min(area.w*.46, 520), e = L.find(x => x.id === BEST.sel[BEST.aba]), dw = area.w - gw - SP.lg;
+  // componente fixo: a grade e a ficha têm sempre o mesmo lugar e o mesmo tamanho nas três abas; o que não couber na ficha rola
+  bestGrade(R(area.x, area.y, gw, area.h), L, b); bestFicha(R(area.x + gw + SP.lg, area.y, dw, area.h), e, b); }
+// grade de verbetes: 4 por linha, todos do mesmo tamanho, a partir do topo; o aberto ganha anel amarelo
+function bestGrade(a, L, b, medir) { const C = 4, rows = Math.ceil(L.length/C), RM = Math.max(...BEST_ABAS.map(t => Math.ceil(t[2].length/C))), g = SP.sm, w = Math.min(132, (a.w - (C - 1)*g)/C), h = Math.min(w*1.15, (a.h - (RM - 1)*g)/RM);   // RM: o quadrinho tem o mesmo tamanho em todas as abas
+  if (medir) return rows*h + (rows - 1)*g; const x0 = a.x + (a.w - C*w - (C - 1)*g)/2, y0 = a.y;
+  L.forEach((e, i) => { const r = R(x0 + (i % C)*(w + g), y0 + Math.floor(i/C)*(h + g), w, h), tem = bestTem(e.id), sel = BEST.sel[BEST.aba] === e.id;
+    const f = btn3d(r, BT.cinza, () => bestAbrir(e.id), { box:b, group:'verbete' + Math.floor(i/C), label:`verbete ${tem ? bestNome(e) : '???'}` });
+    if (sel) { ctx.save(); ctx.beginPath(); ctx.roundRect(r.x + 5, r.y + 5, r.w - 10, r.h - 10, 10); ctx.lineWidth = 6; ctx.strokeStyle = '#ffc21e'; ctx.stroke(); ctx.restore(); }   /* aberto: anel amarelo */
+    const fr = R(f.x + SP.xs, f.y + SP.xs, f.w - 2*SP.xs, f.h - 2*SP.xs); bestFigura(e, fr, !tem);
+    if (!tem) dlabel('?', R(f.x, f.y + f.h*.2, f.w, f.h*.5), 40, { box:f, parent:true });
+    reg('img', fr, { box:f, label:'retrato', parent:true });
+    if (bestNovo(e.id)) bestSelo(r.x + r.w - 26, r.y + 4, 'Novo', b); }); }
+// ficha do verbete aberto: retrato grande, nome, frase, pontos fortes e fracos, e o que usar
+/* sem palavra sozinha na última linha: desce uma da linha de cima */
+const semViuva = L => { const n = L.length; if (n > 1 && !L[n - 1].includes(' ')) { const p = L[n - 2].split(' '); if (p.length > 2) { const w = p.pop(); L[n - 2] = p.join(' '); L[n - 1] = w + ' ' + L[n - 1]; } } return L; };
+function bestFicha(a, e, b, medir) { const tem = bestTem(e.id), pad = SP.lg, FS = 24, LH = ENTRE(22), FL = ENTRE(22);
+  const P = Math.min(150, a.w*.32), iw = a.w - 2*pad, nw = iw - P - SP.md, fam = FF;
+  const quebra = (s, size, w, wt = 800) => { ctx.font = `${wt} ${size}px ${fam}`; const out = []; let l = '';
+    for (const wd of s.split(' ')) { const t = l ? l + ' ' + wd : wd; if (ctx.measureText(t).width + size*.2 > w && l) { out.push(l); l = wd; } else l = t; } out.push(l); return semViuva(out); };
+  const cat = !tem ? '' : e.chefe ? 'Chefão' : BEST_MONSTROS.includes(e) ? 'Monstro' : e.hab ? 'Poder' : e.tipo && TT[e.tipo].arma ? 'Arma do castelo' : 'Torre';
+  const frase = tem ? quebra(e.frase, 22, nw) : quebra('Ainda não encontrado.', 22, nw);
+  const catH = cat ? 30 + SP.xs : 0, topoH = Math.max(P, 40 + SP.xs + catH + SP.xs + frase.length*FL);
+  // linhas de baixo: rótulo e texto que quebra na largura
+  const linhas = [];
+  if (tem) { if (e.forte) linhas.push(['Forte', e.forte]); if (e.fraco) linhas.push(['Fraco', e.fraco]); if (e.uso) linhas.push(['Como usar', e.uso]);
+    const cam = bestCaminhos(e); if (cam.length) linhas.push(['Caminhos', cam]); if (e.hab) linhas.push(['Recarga', `${HAB[e.hab].cd} segundos`]); }
+  else linhas.push(['Como abrir', BEST_MONSTROS.includes(e) ? 'Enfrente-o numa partida.' : e.hab || e.ic === 'lanca' || e.tipo === 'oleo' ? 'Compre na loja.' : 'Construa numa partida ou compre na loja.']);
+  const LW = 124, VX = Math.max(LW + SP.sm, P + SP.md), corpo = linhas.map(([k, s]) => ({ k, L: [].concat(s).flatMap(p => quebra(p, 22, iw - VX)) }));   /* textos na mesma margem do nome */   // caminhos: um por linha
+  const semUsa = topoH + corpo.reduce((s, c) => s + SP.sm + c.L.length*LH, 0), usa = tem && e.usa && e.usa.length ? 56 : 0;   // ícones com tamanho fixo
+  const ch = semUsa + (usa ? SP.md + usa : 0); if (medir) return ch + 2*pad; const r = R(a.x, a.y, a.w, a.h);   // a ficha tem sempre o mesmo tamanho; o conteúdo rola dentro dela
+  painel(r); const vis = R(r.x + pad, r.y + pad, r.w - 2*pad, r.h - 2*pad);
+  BEST.rolaMax = Math.max(0, ch - vis.h); BEST.rola = limBest(BEST.rola); const m0 = ctx.getTransform(), c0 = m0.transformPoint(new DOMPoint(r.x, r.y)), k0 = Math.hypot(m0.a, m0.b);
+  BEST.fr = { x:c0.x, y:c0.y, w:r.w*k0, h:r.h*k0, k:k0 };   // onde a ficha está na tela, para arrastar e rolar
+  if (BEST.rolaMax) { const tr = R(r.x + r.w - SP.sm - 6, vis.y, 6, vis.h), th = Math.max(40, tr.h*vis.h/ch), ty = tr.y + (tr.h - th)*BEST.rola/BEST.rolaMax;   // barrinha de rolagem
+    ctx.save(); ctx.fillStyle = 'rgba(60,40,20,.15)'; ctx.beginPath(); ctx.roundRect(tr.x, tr.y, 6, tr.h, 3); ctx.fill(); ctx.fillStyle = 'rgba(60,40,20,.55)'; ctx.beginPath(); ctx.roundRect(tr.x, ty, 6, th, 3); ctx.fill(); ctx.restore(); }
+  ctx.save(); ctx.beginPath(); ctx.rect(r.x, vis.y - SP.xs, r.w, vis.h + 2*SP.xs); ctx.clip(); ctx.translate(0, -BEST.rola);
+  const ib = R(vis.x, vis.y, vis.w - (BEST.rolaMax ? SP.md : 0), Math.max(vis.h, ch));
+  const pr = R(ib.x, ib.y + (topoH - P)/2, P, P); bestFigura(e, pr, !tem); reg('img', pr, { box:ib, label:'retrato grande' });
+  let y = ib.y + (topoH - (40 + SP.xs + catH + SP.xs + frase.length*FL))/2; const x = ib.x + P + SP.md;
+  dlabel(tem ? bestNome(e) : '???', R(x, y, nw, 40), 36, { align:'left', fill:'#ffd23f', box:ib }); y += 40 + SP.xs;
+  if (cat) { ctx.font = `400 22px ${FD}`; const cw = ctx.measureText(cat).width + 22*.24 + 2*SP.sm; pilulaD(x, y, cw, 30, true); dlabel(cat, R(x + SP.sm, y, cw - 2*SP.sm, 30), 22, { box:ib, parent:true }); reg('img', R(x, y, cw, 30), { box:ib, label:'categoria' }); }
+  y += catH + SP.xs; frase.forEach(l => { label(l, R(x, y, nw, FL), 22, { align:'left', fill:INK, box:ib })   /* texto corrido: tinta escura na pedra, sem contorno (lê melhor) */; y += FL; });
+  y = ib.y + topoH;
+  for (const c of corpo) { y += SP.sm; dlabel(c.k, R(ib.x, y, LW, LH), 24, { align:'left', box:ib });
+    c.L.forEach((l, i) => label(l, R(ib.x + VX, y + i*LH, iw - VX, LH), 22, { align:'left', fill:INK, box:ib })); y += c.L.length*LH; }
+  if (usa) { y += SP.md; dlabel('Use', R(ib.x, y, LW, usa), 24, { align:'left', box:ib }); let ix = ib.x + VX;
+    for (const t of e.usa) { const ic = ICONE[t], s = usa - 4; iconFit(ic, ix + s/2, y + usa/2, s*.92, 2.5); reg('img', R(ix, y + 2, s, s), { box:ib, label:`ícone ${t}` }); ix += s + SP.sm; } }
+  ctx.restore(); }
+// caminhos de uma torre ou arma: o do arqueiro no nível 2 e as runas do nível 4
+function bestCaminhos(e) { if (!e.tipo || !RUNA[e.tipo]) return []; const R4 = RUNA[e.tipo], c = CAMINHO[e.tipo];
+  return [...(c ? [`Nível 2: ${c.map(t => TT[t].nome).join(' ou ')}`] : []), `Nível 4: ${R4.A.nome} ou ${R4.B.nome}`]; }
+
+// ---- aviso discreto: pílula clara no alto, abaixo dos poderes, com o livro e o nome ----
+function bestAviso() { const q = BEST.toast[0], bn = S.banner; if (!q || UI.screen !== 'game' || S.paused || S.end || (bn && bn.kind && bn.t < (bn.dur || 0))) return;   /* só na partida, sem cobrir pausa nem fim */ q.t += 1/60; const D = 2.8;
+  if (q.t > D) { BEST.toast.shift(); return; }
+  const k = Math.min(1, q.t/.25, (D - q.t)/.3), s = `Bestiário: ${bestNome(q.e)}`; ctx.save(); ctx.setTransform(UT); ctx.globalAlpha = k; const b = screenBox();
+  const yUI = UT.inverse().transformPoint(WT.transformPoint(new DOMPoint(0, BTN.pause.y + 56*HUD.s))).y + SP.sm;   // logo abaixo da fileira de poderes, no meio
+  ctx.font = `400 26px ${FD}`; const w = Math.min(b.w, 44 + SP.sm + ctx.measureText(s).width + 26*.24 + 2*SP.md), h = 50, x = UW/2 - w/2, y = (BAR.on ? b.y : yUI) - (1 - k)*16;
+  pilulaD(x, y, w, h, true); livroIcon(x + SP.md + 18, y + h/2, 34); dlabel(s, R(x + SP.md + 44 + SP.sm, y, w - 2*SP.md - 44 - SP.sm, h), 26, { align:'left' }); ctx.restore(); }
+
+// ---- apresentação do monstro novo: cartão com o retrato à esquerda e o texto ao lado, no alto entre o painel e os botões ----
+function bannerMonstro(bn, b) { const toUI = (x, y) => UT.inverse().transformPoint(WT.transformPoint(new DOMPoint(x, y)));
+  // abaixo da fileira dos poderes (e do número da recarga embaixo deles): nunca cobre um botão que se toca
+  let x0 = toUI(HUD.x + 208*HUD.s, 0).x + SP.md, x1 = toUI(BTN.sound.x - BTN.sound.r, 0).x - SP.md, y = toUI(0, BTN.pause.y + 56*HUD.s).y + SP.sm;
+  if (BAR.on) { x0 = b.x; x1 = b.x + b.w; y = toUI(0, BAR.top).y + SP.md; }
+  const w = Math.min(540, x1 - x0), pad = SP.md, P = 124, tw = w - 2*pad - P - SP.md;   // estreito: deixa a estrada à vista dos dois lados
+  ctx.font = `800 22px ${FF}`; const L = []; let l = ''; for (const wd of (bn.sub || '').split(' ')) { const t = l ? l + ' ' + wd : wd; if (ctx.measureText(t).width + 5 > tw && l) { L.push(l); l = wd; } else l = t; } if (l) L.push(l); semViuva(L);
+  const lh = ENTRE(22), th = 44 + SP.sm + L.length*lh, h = Math.max(P, th) + 2*pad, r = R(x0 + (x1 - x0 - w)/2, y, w, h), s = .92 + .08*ease(cl(bn.t/.25));
+  ctx.translate(r.x + w/2, r.y); ctx.scale(s, s); ctx.translate(-r.x - w/2, -r.y);
+  painel(r);
+  const pr = R(r.x + pad, r.y + pad + (h - 2*pad - P)/2, P, P), pop = backOut(cl((bn.t - .1)/.35));
+  ctx.save(); ctx.translate(pr.x + P/2, pr.y + P); ctx.scale(pop, pop); ctx.translate(-pr.x - P/2, -pr.y - P); bestFigura({ id:bn.kind }, pr, false); ctx.restore();
+  reg('img', pr, { box:r, label:'retrato do monstro' });
+  const tx0 = pr.x + P + SP.md; let ty = r.y + (h - th)/2;
+  dlabel(bn.text, R(tx0, ty, tw, 44), 38, { align:'left', fill:'#ffd23f', box:r }); ty += 44 + SP.sm;
+  L.forEach(s2 => { label(s2, R(tx0, ty, tw, lh), 22, { align:'left', fill:INK, box:r }); ty += lh; }); }
+
+window.__T = { fase: i => fase(i), sim: (n, dt = 1/20) => { for (let i = 0; i < n && UI.screen === 'game' && !S.end; i++) update(dt); }, K: { SPOTS, FECHADA, ARMA_SPOT, OBRA, TORRE_HP, PATH, limparCusto, consertoCusto, rangeOf, LVL, TIPOS }, ev: src => eval(src),   /* só para testes e simulação */ icone: (c, nome, x, y, r) => { const k = ctx; ctx = c; nome === 'raio' ? raioIcon(x, y, r) : nome === 'desconto' ? descontoIcon(x, y, r) : gem(x, y, r); ctx = k; }, LOJA, HAB_LIBERADAS, lojaLv, comprar, cristais, lojaSync, AJUSTE, Amb: Ambiente, ambiente: dt => ambiente(dt), audit: () => audit(), gameAudit: () => gameAudit(), AUD: () => AUD, SFX, UI, go, newGame, finish, SAVE, UIB: () => UIB, tick: (n, dt = 1/30) => { for (let i = 0; i < n; i++) { UI.t += dt; if (UI.screen === 'game' && !S.paused) { update(dt); ambiente(dt); } } somTela(); draw(); }, reset: () => reset(), at, WAVE, WV, WAIT, TT, ARMOR, GATE, PREMIO, ELEM, RUNA, RUNA_CUSTO, LVL, NIVEL5, ECON, custoTorre, custoSobe, consertoCusto, waveCounts, menuBtns, portaoBtn, S: () => S, wave: () => startWave(), step: (n, dt = 1/60) => { for (let i = 0; i < n; i++) { update(dt); ambiente(dt); } draw(); },
   hab: { usar: (k, x, y) => lancar(k, x, y), pronta: k => habPronta(k), tocar: k => tocarHab(k), btns: () => habBtns(), HAB,
     liberar: v => { HAB_LIBERADAS.length = 0; HAB_LIBERADAS.push(...(v === 'todas' ? HAB_ORDEM : v === 'nenhuma' ? [] : [].concat(v))); } },
   res: s => { cv.width = W*s; cv.height = H*s; SC = s; WT = new DOMMatrix([s, 0, 0, s, 0, 0]); VR = [0, 0, W, H]; } };   // para inspeção
+Object.assign(window.__T, { BEST, BEST_TODOS, BEST_ABAS, bestVer, bestAbrir, bestTem, bestNovo, bestNovos, bestSave, bestRetrato, abrirBestiario, bestIntro, bestLoja, bestTorre });   // bestiário, para os testes
 })();
 </script>
 </body>
