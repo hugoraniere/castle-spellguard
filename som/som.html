@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Som do Castle Spellguard</title>
+<meta name="claude:search" content="Página de escuta do som do Castle Spellguard, um tower defense de escola de magia com criaturas do folclore brasileiro. Toca cada evento do jogo no antes e no depois, as três músicas em loop (menu, partida e chefão), testa a emenda do loop e a mixagem de muitos tiros juntos, com chaves de Música e Efeitos. Parece um painel de sons de jogo, com botões de tocar em cartões de pedra clara.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Lilita+One&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9e3d8,#1b1030);--ink:light-dark(#1b1030,#f3eee6);--pedra:light-dark(#f6f2ea,#2a1d45);--borda:light-dark(#1b1030,#0d0718);--sub:light-dark(#5d5346,#c9bfd9);--amar:#ffd23f;--mad:#b5713a;--verde:#5cc94a;--cinza:light-dark(#d2cabd,#4a3f63)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Baloo 2",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.lil{font-family:"Lilita One","Baloo 2",sans-serif;font-weight:400;letter-spacing:.01em}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0}
+h2{font-size:28px;margin:0 0 12px}
+main{max-width:1240px;margin:0 auto;padding:0 16px 48px}
+header{background:#1b1030;color:#fff;padding:24px 16px}
+header .in{max-width:1240px;margin:0 auto;display:grid;gap:16px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:center}
+header p{margin:6px 0 0;color:#d9cfee;max-width:62ch}
+@media(max-width:760px){header .in{grid-template-columns:minmax(0,1fr)}.chaves{justify-content:flex-start}}
+.chaves{display:flex;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:760px){.chaves{justify-content:flex-start}}
+button{font:inherit;cursor:pointer;border:3px solid var(--borda);border-radius:12px;min-height:50px;padding:6px 14px;color:#fff;font-family:"Lilita One",sans-serif;font-size:17px;
+  text-shadow:0 2px 0 #1b1030,1px 0 0 #1b1030,-1px 0 0 #1b1030;box-shadow:0 4px 0 var(--borda);background:linear-gradient(#d08a4e,var(--mad))}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--borda)}
+button:focus-visible{outline:3px solid var(--amar);outline-offset:2px}
+button.amar{background:linear-gradient(#ffe27a,#f0b81f)}button.verde{background:linear-gradient(#8ee36f,#46a83a)}button.cinza{background:linear-gradient(#ece6dc,#b9b0a1)}
+button.antes,button.cinza{background:linear-gradient(#f3eee6,#c9c0b2);color:#1b1030;text-shadow:none}
+button:disabled{background:#3a2f52;color:#d6cee4;text-shadow:none;box-shadow:none;border-style:dashed;cursor:default;font-family:"Baloo 2";font-weight:700}
+a{color:var(--amar);font-weight:700}:root[data-theme=light] a{color:#8a4b14}@media(prefers-color-scheme:light){:root:not([data-theme=dark]) a{color:#8a4b14}}
+button.on{outline:3px solid var(--amar)}
+.painel{background:var(--pedra);border:3px solid var(--borda);border-radius:18px;padding:16px 20px;margin-top:24px}
+.roteiro{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));margin:0;padding:0;list-style:none;counter-reset:p}
+.roteiro li{counter-increment:p;padding-left:40px;position:relative;font-size:16.5px;line-height:1.45}
+.roteiro li::before{content:counter(p);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:#f3eee6;color:#1b1030;display:grid;place-items:center;font-family:"Lilita One";border:2px solid var(--borda)}
+.mus{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+.faixa{border:3px solid var(--borda);border-radius:14px;padding:12px 14px;background:var(--bg)}
+.faixa .lil{font-size:22px}.faixa p{margin:2px 0 10px;color:var(--sub);font-size:15px}
+.faixa .bt{display:flex;gap:8px;flex-wrap:wrap}
+.est{font-size:14px;color:var(--sub)}
+.grupo{margin-top:24px}
+.lista{display:grid;gap:8px}
+.ev{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:10px;align-items:center;padding:8px 0;border-top:2px dashed color-mix(in srgb,var(--sub) 40%,transparent)}
+.ev:first-child{border-top:0}
+.ev b{font-weight:700}.ev small{display:block;color:var(--sub);font-size:14px;line-height:1.3}
+.tag{font-size:13px;font-weight:700;border-radius:999px;padding:2px 10px;border:2px solid var(--borda);white-space:nowrap;color:#1b1030}
+.t-sem{background:#ff5f57}.t-rep{background:#ffd23f}.t-fraco{background:#f7a8c8}.t-ok{background:#a6e08f}.t-calado{background:transparent;border-style:dashed;border-color:#9a8db5;color:#e4dcef}
+.ev button{min-width:92px;font-size:15px}
+@media(max-width:600px){.ev{grid-template-columns:minmax(0,1fr) auto auto}.ev>div{grid-column:1/-1}.ev .tag{justify-self:start}}
+.leg{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px}
+.aviso{font-size:14px;color:var(--sub);margin:8px 0 0}
+</style></head><body>
+<header><div class="in">
+  <div><h1>Som do Castle Spellguard</h1>
+  <p>Cada evento do jogo com o som de antes e o de agora, as três músicas em loop e o teste de mistura. Use fone de ouvido e o volume do celular no meio.</p></div>
+  <div class="chaves">
+    <button id="bMus" class="verde">Música: ligada</button>
+    <button id="bFx" class="verde">Efeitos: ligados</button>
+  </div>
+</div></header>
+<main>
+  <section class="painel"><h2>Roteiro de escuta</h2>
+    <ol class="roteiro">
+      <li><b>Músicas.</b> Ouça menu e partida por 1 minuto. Cansam? Ficam abaixo dos efeitos?</li>
+      <li><b>Emenda.</b> “Ouvir a emenda” começa 4 s antes do fim. Na volta não pode haver estalo.</li>
+      <li><b>Mistura.</b> Toque “20 tiros juntos” em Antes e Agora, e depois “Partida cheia”. Dá para distinguir cada torre? O metal na armadura fica no fundo?</li>
+      <li><b>Eventos.</b> Compare Antes e Agora. “Sem som” não tinha nada; “repetido” usava o som de outro evento.</li>
+      <li><b>Monstros.</b> Só chefões e o dragão têm voz e morte própria. Os comuns ficaram calados de propósito, para a onda cheia não virar bagunça.</li>
+      <li><b>No jogo.</b> Depois de juntar ao jogo, desligue Música e Efeitos em Configurações, feche e abra de novo: precisa continuar desligado.</li>
+    </ol>
+  </section>
+
+  <section class="painel"><h2>Música em loop</h2>
+    <div class="mus" id="mus"></div>
+    <p class="aviso" id="musEst">Toque em qualquer botão para liberar o som.</p>
+  </section>
+
+  <section class="painel"><h2>Mistura: 20 tiros juntos</h2>
+    <div class="faixa"><p>Vinte tiros no mesmo instante, como seis torres atirando juntas. Antes: 20 vozes sem limite. Agora: no máximo 3 por som, tom levemente diferente em cada uma e um teto geral que segura os picos.</p>
+      <div class="bt"><button class="antes" id="rajA">Antes</button><button id="rajD">Agora</button><button id="rajMix">Partida cheia (agora)</button></div></div>
+  </section>
+
+  <div id="grupos"></div>
+  <p class="aviso">Sons novos: sintetizados no código (sem arquivo) ou tirados do pacote CC0 da Kenney que já estava na pasta. Nada foi baixado da internet.</p>
+</main>
+<script src="som.js?v=4"></script>
+<script>
+{
+// "antes": o motor antigo, com os mesmos volumes e trocas de tom, tocando os arquivos antigos
+const VELHO = { toque:.55, sem_ouro:.6, confirma:.55, feitico:.3, brilho:.35, acerto:.45, construir:.8, golpe_morte:.5, queda:.6, metal:.35, fogo:.5, explosao:.55, portao:.8, pancada:.55, moedas:.45, onda:.7, onda_vencida:.7, vitoria:.8, derrota:.8 };
+const VALIAS = { besta:['pancada', 1.9, .4], gelo:['brilho', 1.5, .3], gelo_acerto:['acerto', 1.7, .4], sumico:['feitico', .6, .3], escudo:['brilho', .75, .35], escudo_quebra:['metal', 1.4, .3], trovao:['explosao', 1.55, .6], ampulheta:['brilho', .55, .6], escudo_hab:['metal', .7, .45] };
+const vbuf = {};
+async function carregaVelho() { const ac = SFX.ac; if (!ac || Object.keys(vbuf).length) return;
+  await Promise.all(Object.keys(VELHO).map(n => fetch('assets/sons/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(d => { vbuf[n] = d; }).catch(() => {}))); }
+function velho(n, o = {}) { const ac = SFX.ac; if (!ac) return; let rate = o.rate || (n === 'feitico' ? 1.5 : 1), vol = o.vol ?? 1;
+  if (VALIAS[n]) { const [m, r, v] = VALIAS[n]; rate = (o.rate || 1)*r; vol = vol*v/(VELHO[m] ?? .7); n = m; } if (!vbuf[n]) return;
+  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = vbuf[n]; s.playbackRate.value = rate*(1 + (Math.random() - .5)*(o.vary ?? .12)); g.gain.value = (VELHO[n] ?? .7)*vol;
+  s.connect(g); g.connect(ac.destination); s.start(ac.currentTime + (o.delay || 0)); }
+
+// inventário: [evento, detalhe, estado de antes, sons de antes, sons de agora]. Estado: sem (sem som), rep (repetido), fraco, ok
+const P = (n, o) => [n, o || {}];
+const GRUPOS = [
+ ['Fora da partida', [
+  ['Abertura', 'primeiro toque na tela de título', 'fraco', [P('confirma')], [P('abertura')]],
+  ['Toque em botão', 'qualquer botão dos menus', 'ok', [P('toque')], [P('toque')]],
+  ['Trocar de tela', 'menu, loja, ajustes', 'sem', null, [P('pagina')]],
+  ['Abrir o placar ou Como jogar', 'abre como um livro', 'rep', [P('toque')], [P('livro_abre')]],
+  ['Fechar o placar', '', 'rep', [P('toque')], [P('livro_fecha')]],
+  ['Abrir janela', 'confirmação de compra, pausa', 'sem', null, [P('abrir')]],
+  ['Fechar janela', '', 'sem', null, [P('fechar')]],
+  ['Trocar de aba na loja', '', 'rep', [P('toque')], [P('aba')]],
+  ['Comprar na loja', 'item com cristais', 'rep', [P('moedas'), P('brilho', { delay:.1 })], [P('compra')]],
+  ['Sem cristais', 'compra que não dá', 'ok', [P('sem_ouro')], [P('nega')]],
+  ['Pacote de diamantes', 'compra de teste aprovada', 'rep', [P('moedas'), P('brilho', { delay:.1 })], [P('pacote')]],
+  ['Brinde do dia', '', 'rep', [P('moedas'), P('brilho', { delay:.1 })], [P('brinde')]],
+  ['Diamantes voando para o saldo', 'ao fechar o prêmio', 'sem', null, [P('voo')]],
+  ['Saldo contando', 'cada passo do número', 'sem', null, [P('tic'), P('tic', { delay:.07, rate:1.05 }), P('tic', { delay:.14, rate:1.1 }), P('tic', { delay:.21, rate:1.15 }), P('saldo', { delay:.32 })]],
+  ['Diamantes chegam', '', 'rep', [P('moedas')], [P('saldo')]],
+  ['Ligar uma opção', 'Música, Efeitos, Cenário', 'rep', [P('toque')], [P('liga')]],
+  ['Desligar uma opção', '', 'rep', [P('toque')], [P('desliga')]],
+  ['Estrelas no fim', 'uma a uma, subindo o tom', 'rep', [P('brilho'), P('brilho', { delay:.35 }), P('brilho', { delay:.7 })], [P('estrela'), P('estrela', { delay:.35, rate:1.26 }), P('estrela', { delay:.7, rate:1.5 })]],
+  ['Vitória', '', 'ok', [P('vitoria', { vary:0 })], [P('vitoria')]],
+  ['Derrota', '', 'ok', [P('derrota', { vary:0 })], [P('derrota')]],
+ ]],
+ ['Na partida: torres', [
+  ['Construir torre', '', 'ok', [P('construir'), P('confirma', { delay:.12 })], [P('construir'), P('confirma', { delay:.12 })]],
+  ['Martelada da obra', 'repete enquanto a obra sobe', 'rep', [P('construir', { vol:.35 })], [P('martelo'), P('martelo', { delay:.6 })]],
+  ['Etapa da obra', 'andaime muda', 'rep', [P('pancada', { vary:.3 })], [P('madeira_pesada', { vol:.5 })]],
+  ['Obra pronta', '', 'rep', [P('confirma'), P('brilho', { delay:.08 })], [P('obra_pronta')]],
+  ['Melhorar torre', '', 'rep', [P('construir')], [P('construir'), P('melhorar', { delay:.12 })]],
+  ['Cancelar ou vender', 'devolve o ouro', 'rep', [P('moedas')], [P('vender')]],
+  ['Derrubar torre', '', 'rep', [P('explosao'), P('construir', { delay:.05 })], [P('portao_cai', { vol:.6, rate:1.3 })]],
+  ['Mago atira', 'raio mágico', 'fraco', [P('feitico')], [P('zap')]],
+  ['Mago acerta', 'só o tiro soa', 'calado', [P('acerto')], null],
+  ['Fogo atira', 'só a explosão soa', 'calado', [P('fogo')], null],
+  ['Fogo acerta', 'explosão pequena', 'rep', [P('explosao')], [P('fogo_acerto')]],
+  ['Gelo atira', 'cristais', 'fraco', [P('gelo')], [P('gelo')]],
+  ['Gelo acerta', 'só o tiro soa', 'calado', [P('gelo_acerto')], null],
+  ['Mira atira', 'trava e fio seco', 'fraco', [P('besta')], [P('besta')]],
+  ['Flecha acerta', 'só o tiro soa', 'calado', [P('acerto')], null],
+  ['Alquimista atira', 'só o veneno soa', 'calado', [P('feitico', { vol:.6 })], null],
+  ['Alquimista acerta', 'veneno borbulhando', 'rep', [P('gelo_acerto')], [P('veneno')]],
+  ['Druida atira', 'magia de madeira', 'rep', [P('feitico', { vol:.7 })], [P('druida')]],
+  ['Druida acerta', 'só o tiro soa', 'calado', [P('pancada', { vol:.45 })], null],
+  ['Bando atira', 'revoada de flechas', 'rep', [P('besta')], [P('arco')]],
+  ['Balista e lançador: versão ponte', 'no jogo agora: corda grave e pisada em ponte de madeira', 'rep', [P('besta'), P('pancada', { delay:.02, vol:.4 })], [P('balista')]],
+  ['Balista e lançador: versão cerca', 'opção: corda grave e pancada em cerca de madeira', 'rep', [P('besta'), P('pancada', { delay:.02, vol:.4 })], [P('balista_cerca')]],
+  ['Balista acerta', 'só o disparo soa', 'calado', [P('acerto')], null],
+  ['Óleo fervendo', '', 'rep', [P('fogo', { vol:.5 })], [P('oleo')]],
+  ['Acerto em armadura', 'tlim baixinho, só em blindado', 'sutil', [P('metal')], [P('armadura')]],
+  ['Escudo de vidro segura o golpe', 'torre ou portão com cúpula', 'rep', [P('metal')], [P('bloqueio')]],
+ ]],
+ ['Na partida: portão, habilidades, ondas e tempo', [
+  ['Portão batido', 'golpe do troll', 'ok', [P('portao')], [P('portao')]],
+  ['Portão consertado', '', 'rep', [P('construir'), P('confirma', { delay:.1 })], [P('conserto')]],
+  ['Portão reforçado', '', 'rep', [P('construir'), P('confirma', { delay:.1 })], [P('reforco')]],
+  ['Portão quebrado', '', 'rep', [P('explosao'), P('portao')], [P('portao_cai'), P('portao')]],
+  ['Raio', 'habilidade', 'rep', [P('trovao'), P('feitico', { delay:.04 })], [P('trovao')]],
+  ['Chuva de fogo: lançar', '', 'rep', [P('fogo', { rate:.7 }), P('fogo', { rate:.6, delay:.3 })], [P('meteoro')]],
+  ['Chuva de fogo: rocha cai', '', 'ok', [P('explosao', { rate:.75 })], [P('meteoro_cai')]],
+  ['Escudo', 'cúpula nas torres', 'rep', [P('escudo_hab'), P('brilho', { delay:.1 })], [P('escudo_hab')]],
+  ['Escudo acaba', 'a cúpula quebra', 'rep', [P('escudo_quebra')], [P('vidro_quebra')]],
+  ['Ampulheta', 'para o tempo', 'rep', [P('ampulheta'), P('brilho', { delay:.15, rate:.8 })], [P('ampulheta')]],
+  ['Habilidade pronta de novo', 'barulho demais: sem som', 'calado', null, null],
+  ['Habilidade bloqueada', 'sem comprar ou recarregando', 'ok', [P('sem_ouro')], [P('nega')]],
+  ['Início de onda', '', 'ok', [P('onda', { vary:0 })], [P('onda')]],
+  ['Onda de chefão', '', 'rep', [P('onda', { vary:0 })], [P('chefe_onda')]],
+  ['Fim de onda', '', 'ok', [P('onda_vencida', { vary:0 })], [P('onda_vencida')]],
+  ['Cai a noite', 'coruja e sino grave', 'sem', null, [P('noite')]],
+  ['Chega o inverno', 'vento e cristais', 'sem', null, [P('inverno')]],
+  ['Verão ou amanhecer', 'passarinhos', 'sem', null, [P('verao')]],
+ ]],
+ ['Monstros', [
+  ['Troll aparece', 'monstro comum: sem voz', 'calado', null, null],
+  ['Troll morre', 'estalo leve, igual nos comuns', 'ok', [P('golpe_morte'), P('queda', { delay:.4 })], [P('golpe_morte')]],
+  ['Gnomo aparece', 'monstro comum: sem voz', 'calado', null, null],
+  ['Gnomo trava torre ou ataca', 'feitiço', 'rep', [P('feitico')], [P('gnomo_zap')]],
+  ['Gnomo morre', 'estalo leve, igual nos comuns', 'ok', [P('golpe_morte')], [P('golpe_morte')]],
+  ['Aranha aparece', 'monstro comum: sem voz', 'calado', null, null],
+  ['Aranha morde o portão', 'golpe comum', 'ok', [P('pancada')], [P('pancada')]],
+  ['Aranha morre', 'estalo leve, igual nos comuns', 'ok', [P('golpe_morte')], [P('golpe_morte')]],
+  ['Curandeiro aparece', 'monstro comum: sem voz', 'calado', null, null],
+  ['Curandeiro cura', '', 'rep', [P('brilho')], [P('cura')]],
+  ['Curandeiro morre', 'estalo leve, igual nos comuns', 'ok', [P('golpe_morte')], [P('golpe_morte')]],
+  ['Saci aparece', 'monstro comum: sem voz', 'calado', null, null],
+  ['Saci some no redemoinho', '', 'rep', [P('sumico')], [P('saci_some')]],
+  ['Saci chuta o portão', 'golpe comum', 'ok', [P('pancada')], [P('pancada')]],
+  ['Saci morre', 'estalo leve, igual nos comuns', 'ok', [P('golpe_morte')], [P('golpe_morte')]],
+  ['Jabuti aparece', 'monstro comum: sem voz', 'calado', null, null],
+  ['Jabuti dá escudo', '', 'rep', [P('escudo')], [P('jabuti_escudo')]],
+  ['Escudo do jabuti quebra', '', 'rep', [P('escudo_quebra')], [P('escudo_quebra')]],
+  ['Jabuti bate no portão', '', 'rep', [P('pancada')], [P('jabuti_casco')]],
+  ['Jabuti morre', 'estalo leve, igual nos comuns', 'ok', [P('golpe_morte')], [P('golpe_morte')]],
+  ['Dragão aparece', 'rugido', 'sem', null, [P('dragao_voz')]],
+  ['Dragão bate as asas', 'enquanto voa', 'sem', null, [P('dragao_asa')]],
+  ['Dragão sopra fogo', '', 'rep', [P('fogo'), P('explosao', { delay:.3, vol:.6 })], [P('dragao_voz', { vol:.55 }), P('sopro', { delay:.3 })]],
+  ['Dragão morre', '', 'rep', [P('golpe_morte')], [P('dragao_morte')]],
+ ]],
+ ['Chefões', [
+  ['Mula sem cabeça aparece', 'relincho', 'sem', null, [P('mula_voz')]],
+  ['Mula galopa', 'enquanto anda', 'sem', null, [P('mula_passo'), P('mula_passo', { delay:.62 })]],
+  ['Mula dispara', 'corrida com brasas', 'rep', [P('pancada'), P('fogo', { vol:.6 })], [P('mula_disparada'), P('mula_voz', { delay:.15 })]],
+  ['Mula dá coice no portão', '', 'rep', [P('pancada')], [P('mula_coice')]],
+  ['Mula morre', '', 'rep', [P('golpe_morte')], [P('mula_morte')]],
+  ['Boitatá aparece', 'chiado e ronco de fogo', 'sem', null, [P('boitata_voz')]],
+  ['Boitatá: olhar de fogo', 'queima uma torre', 'rep', [P('fogo')], [P('boitata_olhar')]],
+  ['Boitatá dá o bote no portão', '', 'rep', [P('pancada')], [P('boitata_bote')]],
+  ['Boitatá morre', '', 'rep', [P('golpe_morte')], [P('boitata_morte')]],
+  ['Curupira aparece e assovia', 'chama sacis e gnomos', 'rep', [P('sumico')], [P('assovio')]],
+  ['Curupira anda', 'pés virados', 'sem', null, [P('chefe_passo'), P('chefe_passo', { delay:.7 })]],
+  ['Curupira bate no portão', '', 'rep', [P('pancada')], [P('curupira_golpe')]],
+  ['Curupira morre', '', 'rep', [P('golpe_morte')], [P('curupira_morte')]],
+ ]],
+];
+const TAG = { sem:['t-sem', 'sem som'], rep:['t-rep', 'repetido'], fraco:['t-fraco', 'fraco'], ok:['t-ok', 'mantido'], sutil:['t-ok', 'mais sutil'], calado:['t-calado', 'calado'] };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
+let k = 0; const FILA = [];
+document.getElementById('grupos').innerHTML = GRUPOS.map(([g, L]) => {
+  const conta = L.reduce((a, e) => (a[e[2]] = (a[e[2]] || 0) + 1, a), {});
+  return `<section class="painel grupo"><h2>${esc(g)}</h2><div class="leg">${Object.keys(TAG).filter(t => conta[t]).map(t => `<span class="tag ${TAG[t][0]}">${conta[t]} ${TAG[t][1]}</span>`).join('')}</div><div class="lista">` +
+  L.map(([ev, det, st, a, d]) => { FILA[k] = [a, d]; const i = k++;
+    return `<div class="ev"><div><b>${esc(ev)}</b>${det ? `<small>${esc(det)}</small>` : ''}</div><span class="tag ${TAG[st][0]}">${TAG[st][1]}</span>
+      <button class="antes" data-a="${i}" ${a ? '' : 'disabled'}>${a ? 'Antes' : 'nada'}</button>${d ? `<button data-d="${i}">Agora</button>` : '<button disabled>silêncio</button>'}</div>`; }).join('') + '</div></section>'; }).join('');
+
+const MUS = [['menu', 'Menu', 'Ré dórico, 84 bpm. Harpa em arpejo, celesta e flauta, sem bateria.'], ['jogo', 'Partida', 'Sol mixolídio, 100 bpm. Baião leve: zabumba, triângulo, viola e pífano.'], ['chefe', 'Onda de chefão', 'Mi frígio, 112 bpm. Bordão grave, zabumba dobrada e metais.']];
+document.getElementById('mus').innerHTML = MUS.map(([n, t, d]) => `<div class="faixa"><div class="lil">${t}</div><p>${d}</p><div class="bt"><button class="amar" data-m="${n}">Tocar</button><button class="cinza" data-e="${n}">Ouvir a emenda</button></div></div>`).join('') +
+  `<div class="faixa"><div class="lil">Silêncio</div><p>Para a música com a descida suave usada nas trocas de tela.</p><div class="bt"><button class="cinza" data-m="">Parar</button></div></div>`;
+
+const est = document.getElementById('musEst');
+async function pronto() { SFX.unlock(); for (let i = 0; i < 60 && !(SFX.buf.zap && SFX.buf.toque); i++) await new Promise(r => setTimeout(r, 100)); await carregaVelho(); }
+const toca = L => L && L.forEach(([n, o]) => SFX.play(n, { gap:0, ...o }));
+function chaves() { const m = SFX.musicaOn, f = SFX.efeitosOn, bm = document.getElementById('bMus'), bf = document.getElementById('bFx');
+  bm.textContent = 'Música: ' + (m ? 'ligada' : 'desligada'); bm.className = m ? 'verde' : 'cinza'; bf.textContent = 'Efeitos: ' + (f ? 'ligados' : 'desligados'); bf.className = f ? 'verde' : 'cinza'; }
+chaves();
+let emenda = null;
+function tocarEmenda(n) { const ac = SFX.ac, b = SFX.MUS.faixas[n]; if (!b) { est.textContent = 'Compondo a faixa…'; setTimeout(() => tocarEmenda(n), 300); return; }
+  SFX.musica(null); if (emenda) try { emenda.stop(); } catch (e) {}
+  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.loop = true; g.gain.value = .34*(SFX.musicaOn ? 1 : 0); s.connect(g); g.connect(ac.destination); s.start(0, Math.max(0, b.duration - 4));
+  emenda = s; est.textContent = `Emenda da faixa ${n}: a volta acontece em 4 s.`; setTimeout(() => { if (emenda === s) { s.stop(); emenda = null; est.textContent = 'Fim do teste da emenda.'; } }, 9000); }
+document.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; await pronto();
+  if (b.id === 'bMus') { SFX.setMusica(!SFX.musicaOn); chaves(); return; }
+  if (b.id === 'bFx') { SFX.setEfeitos(!SFX.efeitosOn); chaves(); return; }
+  if (b.dataset.a) { (FILA[b.dataset.a][0] || []).forEach(([n, o]) => velho(n, o)); return; }
+  if (b.dataset.d) { toca(FILA[b.dataset.d][1]); return; }
+  if (b.dataset.m != null) { if (emenda) { emenda.stop(); emenda = null; } const n = b.dataset.m || null; SFX.musica(n);
+    est.textContent = n ? (SFX.musicaOn ? (SFX.MUS.faixas[n] ? `Tocando: ${n}` : 'Compondo a faixa… começa sozinha.') : 'A música está desligada (botão no alto).') : 'Música parada.'; return; }
+  if (b.dataset.e) { tocarEmenda(b.dataset.e); return; }
+  if (b.id === 'rajA') { for (let i = 0; i < 20; i++) { velho('feitico', { delay:i*.004 }); velho('acerto', { delay:.25 + i*.004 }); } return; }
+  if (b.id === 'rajD') { for (let i = 0; i < 20; i++) { setTimeout(() => SFX.play('zap'), i*4); } return; }
+  if (b.id === 'rajMix') {   // a mesma mistura medida numa onda cheia (onda 12, 17 torres): ~6 sons por segundo
+    const S = { zap:50, armadura:30, fogo_acerto:23, gelo:21, druida:14, golpe_morte:13, gnomo_zap:13, besta:11, veneno:10, sumico:6, cura:5, arco:6, balista:5, pancada:4 }, B = [];
+    for (const [n, q] of Object.entries(S)) for (let i = 0; i < q; i++) B.push(n);
+    for (let i = 0; i < 36; i++) setTimeout(() => SFX.play(B[Math.floor(Math.random()*B.length)]), Math.random()*6000); return; } });
+setInterval(() => { const t = SFX.MUS.tocando(); if (t.length && !emenda && SFX.MUS.faixas[t[0]]) est.textContent = 'Tocando: ' + t[0]; }, 1000);
+}
+</script>
+</body></html>

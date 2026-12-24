@@ -1,0 +1,38 @@
+Efeitos sonoros: Kenney (kenney.nl), pacotes RPG Audio, Impact Sounds, Interface Sounds e Music Jingles.
+Licença Creative Commons Zero (CC0): http://creativecommons.org/publicdomain/zero/1.0/
+
+Arquivos novos (dez/2026), convertidos para mp3 mono 22 kHz a partir dos pacotes Kenney que já estavam em sons_kenney/:
+  aba.mp3 (RPG Audio, bookFlip1)          livro_abre.mp3 (RPG Audio, bookOpen)      livro_fecha.mp3 (RPG Audio, bookClose)
+  liga.mp3 (Interface, switch_002)        desliga.mp3 (Interface, switch_003)
+  vidro_quebra.mp3 (Impact, impactGlass_medium_001)  martelo.mp3 (Impact, impactPlank_medium_000)  vender.mp3 (RPG Audio, handleCoins)
+  madeira_pesada.mp3 (Impact, impactWood_heavy_000)
+
+Os demais sons novos (magias, monstros, habilidades, ciclo do tempo, loja) e as três músicas são sintetizados
+no código, em som.js: não há arquivo nem licença de terceiros. As músicas são composições originais.
+
+Gravações de estúdio (dez/2026): pacotes gratuitos Sonniss #GameAudioGDC (gdc.sonniss.com e sonniss.com/gameaudiogdc).
+Licença Sonniss GDC Bundle (sonniss.com/gdc-bundle-license): uso comercial em jogos, sem crédito obrigatório,
+proibido redistribuir os sons soltos ou usá-los para treinar IA. Cortados, nivelados e convertidos para mp3 mono 44 kHz.
+  s_mago.mp3      David Dumais Audio, Electricity Magic (GDC 2020): Magic_Spells_CastShort_Electricity_General08
+  s_gelo.mp3      David Dumais Audio, Ice & Frost Magic (GDC 2020): Magic_Spells_CastShort_Ice_General24
+  s_fogo.mp3      David Dumais Audio, Magic Sound FX (GDC 2020): Magic_Explosion_Short19
+  s_besta.mp3     Eiravaein Works, Nocked (GDC 2019): crossbow1, carbonbolt
+  s_arco.mp3      Eiravaein Works, Nocked (GDC 2019): Vaeyanbow, midflight
+  s_balista_ponte.mp3  montagem: s_besta mais grave + Eiravaein Sound, Gravitas (GDC 2017): bridge stomp xlarge arched wood heavyiron
+  s_balista_cerca.mp3  montagem: s_besta mais grave + InspectorJ, Wooden Fence Destruction (GDC 2019): WoodenFence_Thud_Multi_1
+  s_veneno.mp3    David Dumais Audio, Water Magic (GDC 2020): Magic_Spells_Impact_Water_Low23
+  s_druida.mp3    David Dumais Audio, Spells Magic (GDC 2020): Magic_Spells_Impact_Creation20
+  s_armadura.mp3  Double Trouble Audio, Medieval Armor (GDC 2017): Chainmail_Impact_Hard_03
+  s_bloqueio.mp3  Stuart Duffield, Ice SFX (GDC 2016): Ice_impact_lite_02
+  s_raio.mp3           InspectorJ, 44.1 General Library (GDC 2019): Thunder_Very-Close_Rain_08
+  s_meteoro.mp3        Sound Spark LLC, Magic Spells and Buffs (GDC 2019): Fire_Spell_Dragon_Trap_03
+  s_meteoro_cai.mp3    Gamemaster Audio, Explosion Sound Pack (GDC 2017): explosion_large_no_tail_03
+  s_escudo.mp3         David Dumais Audio, Air Magic 1 (GDC 2020): Magic_Spells_CastLong_Air_Charm02
+  s_reforco.mp3        montagem: s_martelo + RYK-Sounds, Retro Game SFX (GDC 2023): power up_level up-sound 2
+  s_dragao.mp3    MatiasMacSD, Creatures Zone (GDC 2017): Creature_Dragon_Roar_01
+  s_mula.mp3      Jack Powell, Shetland Pony Vox (GDC 2017): Pony Whinny Heavy_05
+  s_boitata.mp3   RDGSFX002, Creatures (GDC 2015): Creature Hiss 4
+  s_morte.mp3     David Dumais Audio, Monster Sound FX (GDC 2020): Monster9_Death10
+  s_moedas.mp3    CB Sound Design, Essential Sounds Vol.01 Coins (GDC 2023): many_coins_12
+  s_cura.mp3      fascinatedsound, Video Game SFX (GDC 2019): PowerUp01
+  s_martelo.mp3   Eiravaein Works, Ilmarinen (GDC 2015): blacksmith, hammer, anvil, strike
