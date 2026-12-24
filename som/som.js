@@ -251,7 +251,7 @@ const DEF = {
   saldo:{ vol:.45, vary:0 }, voo:{ vol:.5, vary:0 }, brinde:{ vol:.55, vary:0 }, pacote:{ vol:.6, vary:0 }, estrela:{ vol:.55, vary:0, gap:0 },
   livro_abre:{ vol:.5 }, livro_fecha:{ vol:.5 }, vitoria:{ vol:.8, vary:0 }, derrota:{ vol:.8, vary:0 }, moedas:{ vol:.32, max:2, gap:.09 }, brilho:{ vol:.32 },
   // torres
-  zap:{ vol:.32, max:2, gap:.1, g:'t' }, fogo_acerto:{ vol:.4, max:2, gap:.12, g:'t' },
+  zap:{ vol:.16, max:1, gap:.18, g:'t' }, fogo_acerto:{ vol:.4, max:2, gap:.12, g:'t' },
   gelo:{ vol:.3, max:2, gap:.12, g:'t' }, besta:{ vol:.4, max:2, gap:.12, g:'t' }, arco:{ vol:.36, max:2, gap:.12, g:'t' }, 
   balista:{ vol:.5, max:2, gap:.15, g:'t' }, veneno:{ vol:.38, max:2, gap:.12, g:'t' }, druida:{ vol:.38, max:2, gap:.12, g:'t' },
   oleo:{ vol:.3, max:1, gap:.2 }, fogo:{ vol:.45, max:2 },
