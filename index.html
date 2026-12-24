@@ -828,6 +828,9 @@ function dtxt(s, x, y, size, o = {}) { ctx.save(); ctx.font = `400 ${size}px ${F
 // pílula escura com contorno (saldo, preço, aviso)
 function pilulaD(x, y, w, h, claro) { ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, h, h/2); ctx.fillStyle = TEMA.pil; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.stroke();
   if (claro) { ctx.beginPath(); ctx.roundRect(x + 2.5, y + 2.5, w - 5, h - 5, h/2 - 2.5); ctx.lineWidth = 2; ctx.strokeStyle = TEMA.friso; ctx.stroke(); } ctx.restore(); }   /* claro: friso, para não sumir sobre a faixa */
+// cartão claro com contorno (faixa de baixo da tela em pé): mesmo material das pílulas
+function cartaoD(x, y, w, h) { const r = Math.min(20*HUD.s, h/2); ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fillStyle = TEMA.pil; ctx.fill(); ctx.lineWidth = 3*HUD.s; ctx.strokeStyle = '#1b1030'; ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(x + 2.5*HUD.s, y + 2.5*HUD.s, w - 5*HUD.s, h - 5*HUD.s, r - 2.5*HUD.s); ctx.lineWidth = 2*HUD.s; ctx.strokeStyle = TEMA.friso; ctx.stroke(); ctx.restore(); }
 // botão redondo 3D (menu da torre): contorno escuro, degrau embaixo, face em degradê e brilho no alto
 function circ3d(x, y, r, cor) { ctx.save(); ctx.beginPath(); ctx.arc(x, y + 3, r, 0, 7); ctx.fillStyle = '#1b1030'; ctx.fill();
   ctx.beginPath(); ctx.arc(x, y + 3, r - 4, 0, 7); ctx.fillStyle = cor[2]; ctx.fill();
@@ -843,23 +846,40 @@ function waveInfo() {
 function drawHUD() {
   ctx.save(); ctx.setTransform(WT); const FF = sz => `400 ${sz}px ${FD}`;
   if (BAR.on) { woodBar(VR[1], BAR.top, true); woodBar(BAR.bot, VR[3], false);
-    const b = BTN.wave, waiting = S.mode === 'build', info = waveInfo();
-    if (info && waiting) {   // o texto cabe entre a borda e o botão: diminui até o mínimo de 12 px e, se ainda não couber, vai em duas linhas
-      const x = b.x - b.r - 28*HUD.s, maxW = x - VR[0] - 12, min = 12.5*DPR/SC, base = 28*HUD.s, fit = (t, sz) => { ctx.font = FF(sz); return Math.max(min, Math.min(sz, sz*maxW/(ctx.measureText(t).width + sz*.24))); };
-      const one = fit(info, base); ctx.font = FF(one);
-      if (ctx.measureText(info).width + one*.24 <= maxW) dtxt(info, x, b.y, one, { align:'right' });
-      else { const c = waveCounts(S.wave), l1 = info.slice(0, info.indexOf(':') + 1); let l2 = info.slice(info.indexOf(':') + 2), sz = Math.min(fit(l1, base*.85), fit(l2, base*.85));
-        ctx.font = FF(sz); if (ctx.measureText(l2).width > maxW) { l2 = `${c.nt + c.ns + c.ng} inimigos`; sz = Math.min(fit(l1, base*.85), fit(l2, base*.85)); }
-        dtxt(l1, x, b.y - sz*.62, sz, { align:'right', fill:'#ffd23f' }); dtxt(l2, x, b.y + sz*.62, sz, { align:'right' }); } }
-    else if (info) dtxt(info, b.x, b.y, 28*HUD.s, { align:'center' }); }
+    // faixa de baixo (celular em pé): cartões claros com contorno, como as pílulas do painel
+    const hs = HUD.s, b = BTN.wave, ch = 84*hs, cy = b.y - ch/2, m = 12*hs, min = 12.5*DPR/SC;
+    const fitT = (t, sz, maxW) => { ctx.font = FF(sz); return Math.max(min, Math.min(sz, sz*maxW/(ctx.measureText(t).width + sz*.24))); };
+    const larg = (t, sz) => { ctx.font = FF(sz); return ctx.measureText(t).width + sz*.24; };
+    const barra = (x, y, w, f, cor, bh = 12*hs) => { ctx.beginPath(); ctx.roundRect(x, y, w, bh, bh/2); ctx.fillStyle = '#8e8577'; ctx.fill(); ctx.lineWidth = 2*hs; ctx.strokeStyle = '#1b1030'; ctx.stroke();
+      if (f > 0) { ctx.beginPath(); ctx.roundRect(x, y, Math.max(bh, w*f), bh, bh/2); ctx.fillStyle = cor; ctx.fill(); ctx.stroke(); } };
+    const titulo = `Onda ${S.wave + 1}`;
+    if (S.mode === 'build' && !S.end) {
+      // esquerda: qual onda e o que vem; direita: quanto falta para vir sozinha
+      const xl = VR[0] + m, wl = b.x - b.r - 14*hs - xl, xr = b.x + b.r + 14*hs, wr = VR[2] - m - xr, c = waveCounts(S.wave);
+      cartaoD(xl, cy, wl, ch); cartaoD(xr, cy, wr, ch);
+      const tw = wl - 24*hs; let desc = waveDesc(S.wave), ds = fitT(desc, 26*hs, tw);
+      if (larg(desc, ds) > tw) { desc = `${c.nt + c.ns + c.ng + c.nc + c.nd} inimigos`; ds = fitT(desc, 26*hs, tw); }
+      dtxt(titulo, xl + wl/2, cy + 27*hs, fitT(titulo, 30*hs, tw), { align:'center', fill:'#ffd23f' }); dtxt(desc, xl + wl/2, cy + 59*hs, ds, { align:'center' });
+      const tot = S.wave === 0 ? WAIT.first : WAIT.between, sec = Math.ceil(S.next), t2 = `Vem em ${sec}s`;
+      dtxt(t2, xr + wr/2, cy + 30*hs, fitT(t2, 24*hs, wr - 24*hs), { align:'center' }); barra(xr + 16*hs, cy + 52*hs, wr - 32*hs, cl(S.next/tot), '#ffd23f'); }
+    else if (!S.end) {
+      // durante a onda: um cartão só, com a onda e uma barra de quantos ainda faltam
+      const c = waveCounts(S.wave), tot = Math.max(1, c.nt + c.ns + c.ng + c.nc + c.nd), rest = S.queue + S.trolls.filter(t => t.state !== 'die').length;
+      const xl = VR[0] + m, w = VR[2] - VR[0] - 2*m; cartaoD(xl, cy, w, ch);
+      iconFit('bandeira', xl + 34*hs, cy + ch/2, 36*hs); const tt = fitT(titulo, 30*hs, w*.4); dtxt(titulo, xl + 60*hs, cy + ch/2, tt, { fill:'#ffd23f' });
+      // o que muda (quantos faltam) é o número grande; a barra vermelha esvazia conforme os monstros caem
+      const xb = xl + 78*hs + larg(titulo, tt), wb = xl + w - 20*hs - xb, n = String(rest), rot = rest === 1 ? 'falta' : 'faltam';
+      dtxt(n, xb, cy + 28*hs, 34*hs); dtxt(rot, xb + larg(n, 34*hs) + 6*hs, cy + 30*hs, 24*hs);
+      barra(xb, cy + 52*hs, wb, cl(rest/tot), '#ff7a5c', 14*hs); } }   /* a barra vermelha esvazia conforme os monstros caem */
   // painel no canto de cima à esquerda (x < 210, y < 110, onde a estrada não passa): duas pílulas escuras com ícone solto e número grande
   ctx.save(); ctx.translate(HUD.x, HUD.y); ctx.scale(HUD.s, HUD.s);
-  pilulaD(0, 2, 202, 48, BAR.on); pilulaD(0, 58, 202, 46, BAR.on);
+  pilulaD(0, 2, 202, 48, BAR.on); if (BAR.on) pilulaD(0, 58, 132, 46, true); else pilulaD(0, 58, 202, 46, false);
   const hb = 1 + .35*Math.sin(cl(S.heartBump/.4)*Math.PI), cb = 1 + .3*Math.sin(cl(S.coinBump/.35)*Math.PI);
   imgC('coracao', 24, 26, 34*hb); dtxt(String(S.lives), 44, 25, 28);
   imgC('moeda', 114, 26, 34*cb); dtxt(String(S.gold), 134, 25, 28, { fill:'#ffd23f' });
-  iconFit('bandeira', 24, 81, 30); dtxt(String(S.wave + 1), 44, 80, 28);
-  ctx.save(); ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.lineJoin = 'round'; star(114, 82, 18); ctx.stroke(); ctx.restore(); star(114, 82, 18); dtxt(String(scoreNow()), 134, 80, 28, { fill:'#bfe8ff' }); ctx.restore();
+  const sx = BAR.on ? 24 : 114;   /* em pé, a onda fica só embaixo: a pílula mostra só os pontos */
+  if (!BAR.on) { iconFit('bandeira', 24, 81, 30); dtxt(String(S.wave + 1), 44, 80, 28); }
+  ctx.save(); ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.lineJoin = 'round'; star(sx, 82, 18); ctx.stroke(); ctx.restore(); star(sx, 82, 18); dtxt(String(scoreNow()), sx + 20, 80, 28); ctx.restore();   /* pontos em branco: sem azul na interface */
   // pausa, velocidade e som: botões quadrados 3D
   hudBtn(BTN.pause, BT.cinza); pauseIcon(); ctx.restore();
   hudBtn(BTN.sound, BT.cinza);   /* o ícone mostra ligado/desligado */ soundIcon(); ctx.restore();
@@ -867,8 +887,8 @@ function drawHUD() {
   // chamar a onda: botão amarelo com as espadas; em cima, a contagem numa pílula com barra que esvazia até a onda vir sozinha
   if (S.mode === 'build' && !S.end) { const p = 1 + .05*Math.sin(S.time*5), b = BTN.wave, tot = S.wave === 0 ? WAIT.first : WAIT.between, sec = Math.ceil(S.next);
     ctx.save(); ctx.translate(b.x, b.y); ctx.scale(p, p); hudBtn({ x:0, y:0, r:b.r }, BT.amarelo); iconFit('espadas', 0, 0, 62, 0); ctx.restore(); ctx.restore();
-    { const s = BAR.on ? `Vem em ${sec}s` : `Onda ${S.wave + 1} em ${sec}s`; ctx.font = FF(24); const w = ctx.measureText(s).width + 24*.24 + 28, cx = BAR.on ? b.x + b.r + 24*HUD.s + w*HUD.s/2 : Math.min(b.x, VR[2] - 8*HUD.s - w*HUD.s/2);   /* mesma pílula no celular e na tela alta; nunca sai pela borda */
-      ctx.save(); ctx.translate(cx, BAR.on ? b.y : b.y - b.r - 30*HUD.s); ctx.scale(HUD.s, HUD.s);
+    if (!BAR.on) { const s = `Onda ${S.wave + 1} em ${sec}s`; ctx.font = FF(24); const w = ctx.measureText(s).width + 24*.24 + 28, cx = Math.min(b.x, VR[2] - 8*HUD.s - w*HUD.s/2);   /* nunca sai pela borda; na tela em pé a contagem vai no cartão da faixa */
+      ctx.save(); ctx.translate(cx, b.y - b.r - 30*HUD.s); ctx.scale(HUD.s, HUD.s);
       pilulaD(-w/2, -22, w, 46); ctx.beginPath(); ctx.roundRect(-w/2 + 14, 9, w - 28, 6, 3); ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fill();
       ctx.beginPath(); ctx.roundRect(-w/2 + 14, 9, Math.max(6, (w - 28)*cl(S.next/tot)), 6, 3); ctx.fillStyle = '#ffd23f'; ctx.fill(); dtxt(s, 0, -6, 24, { align:'center' }); ctx.restore(); } }
   ctx.restore();
@@ -1238,8 +1258,9 @@ function drawBanner() {
   const content = [{ h: bn.hold ? 62 : 44, draw: (r, box) => dlabel(bn.text, r, bn.hold ? 48 : 36, { fill:'#ffd23f', box }) },
                    bn.sub && Para(bn.sub, 24, iw)].filter(Boolean);
   const scroll = Scroll(w, content, 0, 0, bn.hold ? SP.lg : SP.md);
-  if (bn.hold) vstack(b, [scroll, { h:36, draw: r => dlabel('Toque para continuar', r, 28, { box:b }) }], SP.sm);
-  else { const s = .92 + .08*ease(cl(bn.t/.25)); ctx.translate(UW/2, b.y); ctx.scale(s, s); ctx.translate(-UW/2, -b.y); scroll.draw(R(b.x, b.y, b.w, scroll.h)); }
+  const k = BAR.on ? Math.min(2.3, (b.w - 2*SP.md)/w) : 1;   /* tela em pé: o aviso cresce até a largura da tela, senão a letra fica minúscula */
+  if (bn.hold) { ctx.translate(UW/2, b.y + b.h/2); ctx.scale(k, k); ctx.translate(-UW/2, -(b.y + b.h/2)); vstack(b, [scroll, { h:36, draw: r => dlabel('Toque para continuar', r, 28, { box:b }) }], SP.sm); }
+  else { const s = (.92 + .08*ease(cl(bn.t/.25)))*k; ctx.translate(UW/2, b.y); ctx.scale(s, s); ctx.translate(-UW/2, -b.y); scroll.draw(R(b.x, b.y, b.w, scroll.h)); }
   ctx.restore();
 }
 
