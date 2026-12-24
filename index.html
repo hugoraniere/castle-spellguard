@@ -190,10 +190,10 @@ let ctx = MAIN;
 let WT = new DOMMatrix(), SC = 1, DPR = 1;
 // enquadramento: preenche a tela cortando as bordas do mapa, mas a área do jogo (estrada, torres,
 // portão) sempre aparece inteira; se sobrar faixa, ela mostra a floresta de assets/mapa_ext.jpg
-const SAFE = [0, 4, W, 616];
+const SAFE = [0, 4, W, 648];   // até a base da plataforma mais baixa (a do meio, y 617)
 let VR = [0, 0, W, H];
 const MAPX = { x:0, y:-833.6, w:1268, h:2254.2 };   // onde fica assets/mapa_ext.jpg, em unidades do mapa                          // retângulo do mundo visível na tela
-const HUD = { x:8, y:8, s:1 }, BAR = { on:false, top:0, bot:0 }, UI = { inL:0, inT:0, inR:0, inB:0 };
+const HUD = { x:8, y:8, s:1 }, BAR = { on:false, top:0, bot:0 }, UI = { inL:0, inT:0, inR:0, inB:0 }; let SEG = [0, 0, W, H];   // SEG: área da tela fora do entalhe e da barra de gestos, em unidades do mapa
 const UW = 1000, UH = 560; let UT = new DOMMatrix(), UV = [0, 0, UW, UH];
 const SAFEBOX = document.getElementById('safe');
 // tela cheia: onde o navegador deixa (Android, computador); no iPhone, só adicionando à Tela de Início
@@ -210,25 +210,27 @@ const FS = { can: !!(document.fullscreenEnabled || document.webkitFullscreenEnab
 for (const ev of ['pointerup', 'click']) addEventListener(ev, () => { if (FS.pend) { FS.pend = false; FS.toggle(); } }, true);
 function resize() { DPR = Math.min(window.devicePixelRatio || 1, 2.5); cv.width = Math.round(innerWidth*DPR); cv.height = Math.round(innerHeight*DPR);
   const cw = cv.width, ch = cv.height;
-  SC = Math.min(Math.max(cw/W, ch/H), cw/(SAFE[2] - SAFE[0]), ch/(SAFE[3] - SAFE[1]));
-  const vw = cw/SC, vh = ch/SC;
-  const x0 = vw >= W ? (W - vw)/2 : Math.max(0, Math.min(W - vw, (SAFE[0] + SAFE[2])/2 - vw/2));
-  const y0 = vh >= H ? (H - vh)/2 : Math.max(0, Math.min(H - vh, (SAFE[1] + SAFE[3])/2 - vh/2));
+  // a área do jogo cabe dentro da parte livre da tela (fora do entalhe da câmera e da barra de gestos), centrada nela
+  const sr0 = SAFEBOX.getBoundingClientRect(), eL = sr0.left*DPR, eT = sr0.top*DPR, eR = (innerWidth - sr0.right)*DPR, eB = (innerHeight - sr0.bottom)*DPR;
+  SC = Math.min(Math.max(cw/W, ch/H), (cw - eL - eR)/(SAFE[2] - SAFE[0]), (ch - eT - eB)/(SAFE[3] - SAFE[1]));
+  const vw = cw/SC, vh = ch/SC, mx = (eL + cw - eR)/2/SC, my = (eT + ch - eB)/2/SC;   // centro da parte livre, em unidades do mapa a partir da borda da tela
+  const x0 = vw >= W && eL === eR ? (W - vw)/2 : Math.max(Math.min(0, (W - vw)/2), Math.min(Math.max(W - vw, (W - vw)/2), (SAFE[0] + SAFE[2])/2 - mx));
+  const y0 = vh >= H && eT === eB ? (H - vh)/2 : Math.max(Math.min(0, (H - vh)/2), Math.min(Math.max(H - vh, (H - vh)/2), (SAFE[1] + SAFE[3])/2 - my));
   WT = new DOMMatrix([SC, 0, 0, SC, -x0*SC, -y0*SC]); VR = [x0, y0, x0 + vw, y0 + vh];
   // margens seguras (entalhe da câmera, barra de gestos), em pixels CSS
   const sr = SAFEBOX.getBoundingClientRect(); UI.inL = sr.left; UI.inT = sr.top; UI.inR = innerWidth - sr.right; UI.inB = innerHeight - sr.bottom;
-  const k = DPR/SC, L = x0 + UI.inL*k, T = y0 + UI.inT*k, R = x0 + vw - UI.inR*k, B = y0 + vh - UI.inB*k;
+  const k = DPR/SC, L = x0 + UI.inL*k, T = y0 + UI.inT*k, R = x0 + vw - UI.inR*k, B = y0 + vh - UI.inB*k; SEG = [L, T, R, B];
   // tamanho mínimo do que se toca e se lê no jogo (QUALIDADE.md): em tela pequena o mapa encolhe, mas
   // botões, painel e menus de torre crescem para manter letra >= 12 px e toque >= 40 px
   const hs = HUD.s = Math.max(1, .64/(SC/DPR));
   HUD.x = L + 8; HUD.y = T + 8;
-  for (const b of [BTN.pause, BTN.speed, BTN.sound]) b.r = 32*hs; BTN.wave.r = 50*hs;
+  for (const b of [BTN.pause, BTN.speed, BTN.sound]) b.r = 32*hs; BTN.wave.r = 44*hs;
   // interface: área UW x UH inteira e centralizada (sem crescer demais em telas grandes)
   const u = Math.min(cw/UW, ch/UH, 1.3*DPR), ox = (cw - UW*u)/2, oy = (ch - UH*u)/2;
   UT = new DOMMatrix([u, 0, 0, u, ox, oy]); UV = [-ox/u, -oy/u, (cw - ox)/u, (ch - oy)/u];
   const ku = DPR/u; UI.inL *= ku; UI.inT *= ku; UI.inR *= ku; UI.inB *= ku;
   BTN.pause.x = R - 50*hs; BTN.pause.y = T + 42*hs; BTN.speed.x = R - 122*hs; BTN.speed.y = T + 42*hs; BTN.sound.x = R - 194*hs; BTN.sound.y = T + 42*hs;
-  BTN.wave.x = R - 76*hs; BTN.wave.y = B - 64*hs;
+  BTN.wave.x = R - 56*hs; BTN.wave.y = B - 52*hs;   // bem no canto: mais acima ele cobria a plataforma ao lado do castelo
   // tela alta (tablet, celular quase quadrado): sobra floresta em cima e embaixo do mapa. Aí o painel
   // vai para uma faixa de madeira em cima e o botão da onda, com o aviso da próxima onda, numa faixa embaixo
   const topH = T - y0 + 124*hs, botH = 136*hs + (y0 + vh - B);
@@ -1060,8 +1062,8 @@ function drawHUD() {
   // chamar a onda: botão amarelo com as espadas; em cima, a contagem numa pílula com barra que esvazia até a onda vir sozinha
   if (S.mode === 'build' && !S.end) { const p = 1 + .05*Math.sin(S.time*5), b = BTN.wave, tot = S.wave === 0 ? WAIT.first : WAIT.between, sec = Math.ceil(S.next);
     ctx.save(); ctx.translate(b.x, b.y); ctx.scale(p, p); hudBtn({ x:0, y:0, r:b.r }, BT.amarelo); iconFit('espadas', 0, 0, 62, 0); ctx.restore(); ctx.restore();
-    if (!BAR.on) { const s = `Onda ${S.wave + 1} em ${sec}s`; ctx.font = FF(24); const w = ctx.measureText(s).width + 24*.24 + 28, cx = Math.min(b.x, VR[2] - 8*HUD.s - w*HUD.s/2);   /* nunca sai pela borda; na tela em pé a contagem vai no cartão da faixa */
-      ctx.save(); ctx.translate(cx, b.y - b.r - 30*HUD.s); ctx.scale(HUD.s, HUD.s);
+    if (!BAR.on) { const s = `Onda ${S.wave + 1} em ${sec}s`; ctx.font = FF(24); const w = ctx.measureText(s).width + 24*.24 + 28, cx = b.x - b.r - 12*HUD.s - w*HUD.s/2;   /* à esquerda do botão, na mesma altura: em cima ele cobria a plataforma ao lado do castelo; na tela em pé a contagem vai no cartão da faixa */
+      ctx.save(); ctx.translate(cx, b.y); ctx.scale(HUD.s, HUD.s);
       pilulaD(-w/2, -22, w, 46); ctx.beginPath(); ctx.roundRect(-w/2 + 14, 9, w - 28, 6, 3); ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fill();
       ctx.beginPath(); ctx.roundRect(-w/2 + 14, 9, Math.max(6, (w - 28)*cl(S.next/tot)), 6, 3); ctx.fillStyle = '#ffd23f'; ctx.fill(); dtxt(s, 0, -6, 24, { align:'center' }); ctx.restore(); } }
   drawHab();
@@ -1698,6 +1700,13 @@ function gameAudit() { const k = SC/DPR, out = [], hs = HUD.s, ins = (x, y, r) =
     for (const m of menuBtns(i)) { touch('menu da torre', 2*m.r); font(m.sell ? 'valor de venda' : 'nome/custo da torre', 22*hs); if (!ins(m.x, m.y - (m.build ? 50*hs : 0), m.r + (m.sell ? 14*hs : 0))) out.push(`menu da plataforma ${i} sai da tela`);
       if (m.x - m.r < HUD.x + 206*hs && m.y - m.r - 28*hs < HUD.y + 108*hs)   /* 28: altura do nome acima do botão */ out.push(`menu da plataforma ${i} fica embaixo do painel`); } }
   S.towers = keep; S.sel = sel;
+  // o mapa jogável inteiro: nenhuma plataforma cortada pela borda ou atrás do entalhe, nem coberta por botão, painel ou aviso do HUD
+  const plat = SPOTS.map(([x, y], i) => i >= 14 ? [x - 26, y - 30, x + 26, y + 14] : [x - 50, y - 34, x + 50, y + 26])   /* 14+: vagas no castelo, menores */, portao = [GATE_BOX[0], GATE_BOX[1], GATE_BOX[0] + GATE_BOX[2], GATE_BOX[1] + GATE_BOX[3]];
+  const cruza = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3], circ = b => [b.x - b.r, b.y - b.r, b.x + b.r, b.y + b.r];
+  plat.forEach((p, i) => { if (p[0] < SEG[0] - 1 || p[2] > SEG[2] + 1 || p[1] < VR[1] - 1 || p[3] > VR[3] + 1) out.push(`plataforma ${i} cortada pela borda`); });
+  const hud = [['pausa', circ(BTN.pause)], ['velocidade', circ(BTN.speed)], ['som', circ(BTN.sound)], ['painel', [HUD.x, HUD.y, HUD.x + 208*hs, HUD.y + 116*hs]], ...habBtns().map(b => ['habilidade', circ(b)])];
+  if (!BAR.on) hud.push(['botão da onda', circ(BTN.wave)], ['aviso da onda', [BTN.wave.x - BTN.wave.r - 12*hs - 200*hs, BTN.wave.y - 24*hs, BTN.wave.x - BTN.wave.r - 12*hs, BTN.wave.y + 26*hs]]);
+  for (const [n, r] of hud) { plat.forEach((p, i) => { if (cruza(r, p)) out.push(`${n} cobre a plataforma ${i}`); }); if (cruza(r, portao)) out.push(`${n} cobre o portão`); }
   return [...new Set(out)]; }
 window.__T = { ev: src => eval(src),   /* só para testes e simulação */ icone: (c, nome, x, y, r) => { const k = ctx; ctx = c; nome === 'raio' ? raioIcon(x, y, r) : nome === 'desconto' ? descontoIcon(x, y, r) : gem(x, y, r); ctx = k; }, LOJA, HAB_LIBERADAS, lojaLv, comprar, cristais, lojaSync, AJUSTE, Amb: Ambiente, ambiente: dt => ambiente(dt), audit: () => audit(), gameAudit: () => gameAudit(), AUD: () => AUD, SFX, UI, go, newGame, finish, SAVE, UIB: () => UIB, tick: (n, dt = 1/30) => { for (let i = 0; i < n; i++) { UI.t += dt; if (UI.screen === 'game' && !S.paused) { update(dt); ambiente(dt); } } draw(); }, reset: () => reset(), at, WAVE, WV, WAIT, TT, ARMOR, S: () => S, wave: () => startWave(), step: (n, dt = 1/60) => { for (let i = 0; i < n; i++) { update(dt); ambiente(dt); } draw(); },
   hab: { usar: (k, x, y) => lancar(k, x, y), pronta: k => habPronta(k), tocar: k => tocarHab(k), btns: () => habBtns(), HAB,
