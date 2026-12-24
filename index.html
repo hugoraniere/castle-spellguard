@@ -288,6 +288,7 @@ const lojaLv = id => SAVE.get('loja', {})[id] || 0;
 const cristais = () => SAVE.get('cristais', 0);
 /* TESTE: true libera as 4 habilidades sem comprar (só para esta versão de teste; no jogo final fica false) */
 const TESTE_LIBERAR = false;   // true só no artifact de teste: libera as 4 habilidades sem comprar
+const DEBUG_DIAMANTES = true;  // botão DEBUG "+50" ao lado do saldo (menu e loja); false na versão final
 function lojaSync() { HAB_LIBERADAS.length = 0; for (const it of LOJA) if (it.hab && (TESTE_LIBERAR || lojaLv(it.id))) HAB_LIBERADAS.push(it.hab); }
 lojaSync();
 function comprar(it) { const n = lojaLv(it.id), c = it.preco[n]; if (c == null) return false;
@@ -1650,7 +1651,7 @@ function drawScreen() {
       ctx.save(); ctx.beginPath(); ctx.roundRect(x - SP.md, r.y, tot + 2*SP.md, r.h, r.h/2); ctx.fillStyle = TEMA.pil; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.stroke(); ctx.restore();
       dlabel(s, R(x, r.y, tw, r.h), 28, { align:'left', fill:'#ffd23f', box:b, parent:true }); stars3(x + tw + SP.md + sw/2, r.y + r.h/2, best.est, 15, 34);
       reg('img', R(x - SP.md, r.y, tot + 2*SP.md, r.h), { box:b, label:'recorde' }); } };
-    saldo(b, b.x, false);   /* cristal = moeda de fora da partida, mostrada no menu */
+    debugDiam(b, b.x, saldo(b, b.x, false), false);   /* cristal = moeda de fora da partida, mostrada no menu */
     vstack(b, [logoItem, ...items.map(([l, f], i) => B(l, 300, f, 'menu', b, i ? BT.madeira : BT.amarelo))], SP.md);
     if (rec) rec.draw(R(b.x, b.y + b.h - rec.h, b.w, rec.h));
     return; }
@@ -1737,10 +1738,23 @@ function saldo(b, x, dir) { ctx.font = `400 36px ${FD}`; const num = String(cris
   ctx.save(); ctx.beginPath(); ctx.roundRect(px, py, pw, TB - 16, (TB - 16)/2); ctx.fillStyle = TEMA.pil; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.stroke(); ctx.restore();
   gem(px + 18, b.y + TB/2, 24); dlabel(num, R(px + 46, b.y, pw - 46 - SP.sm, TB), 36, { box:b, parent:true });
   reg('img', R(px, py, pw, TB - 16), { box:b, label:'saldo' }); return pw; }
+// DEBUG: etiqueta "DEBUG +50" presa embaixo da pílula do saldo; o toque vale na pílula e na etiqueta e dá +50 cristais.
+// x é a borda do saldo (esquerda, ou direita se dir) e pw a largura dele; devolve pw para não mudar o layout de quem chama
+function debugDiam(b, x, pw, dir) { if (!DEBUG_DIAMANTES) return pw;
+  ctx.font = `400 22px ${FD}`; const t1 = ctx.measureText('DEBUG').width + 22*.24, t2 = ctx.measureText('+50').width + 22*.24;
+  const cabe = 2*SP.sm + t1 + SP.xs + t2 <= pw;   /* "+50" só entra se couber na largura da pílula; senão fica só "DEBUG" */
+  const w = Math.max(pw, 2*SP.sm + t1), h = 27, tx = dir ? x - w : x, ty = b.y + TB - 9;   /* a borda de cima encosta na de baixo da pílula (uma borda só) */   /* mesma largura e borda da pílula; folga da pílula e dos cartões */
+  ctx.save(); ctx.beginPath(); ctx.roundRect(tx, ty, w, h, h/2); ctx.fillStyle = TEMA.cinza[1]; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.stroke(); ctx.restore();
+  const cx = tx + (w - t1 - (cabe ? SP.xs + t2 : 0))/2; dlabel('DEBUG', R(cx, ty, t1, h - 3), 22, { box:b, parent:true });
+  if (cabe) dlabel('+50', R(cx + t1 + SP.xs, ty, t2, h - 3), 22, { box:b, parent:true, fill:'#ffd23f' });
+  reg('img', R(tx, ty + 2, w, h - 2), { box:b, label:'debug +50' });   /* a borda de cima é a mesma da pílula: mede abaixo dela */
+  const hx = Math.min(tx, dir ? x - pw : x), hw = Math.max(w, pw), hy = b.y + 8;   /* toque: pílula do saldo + etiqueta */
+  addHit(hx + hw/2, (hy + ty + h)/2, hw, ty + h - hy, () => { SAVE.set('cristais', cristais() + 50); lojaSync(); SFX.play('moedas'); });
+  return pw; }
 function drawLoja(b) { const aba = UI.aba || 0, its = LOJA.filter(it => it.aba === aba), fx = UI.lojaFx;
   if (fx) fx.t += 1/60;
   // barra do topo: voltar + título à esquerda, abas no meio, saldo à direita
-  const tw = topo(b, 'Loja'), px = b.x + b.w - saldo(b, b.x + b.w, true);
+  const tw = topo(b, 'Loja'), px = b.x + b.w - debugDiam(b, b.x + b.w, saldo(b, b.x + b.w, true), true);
   const ax0 = b.x + TB + SP.md + tw + SP.lg, ax1 = px - SP.lg, NA = ABAS.length, abw = Math.min(170, (ax1 - ax0 - (NA - 1)*SP.sm)/NA), ah = 60;
   let ax = ax0 + (ax1 - ax0 - NA*abw - (NA - 1)*SP.sm)/2;
   ABAS.forEach((n, i) => { const f = btn3d(R(ax, b.y + (TB - ah)/2, abw, ah), i === aba ? BT.amarelo : BT.cinza, () => { UI.aba = i; UI.lojaFx = null; }, { box:b, group:'abas', label:`aba ${n}` });
