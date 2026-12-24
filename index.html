@@ -11,9 +11,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Castle Spellguard</title>
-<meta name="claude:search" content="Castle Spellguard: protótipo jogável de tower defense para celular, com tela de abertura, menu, pontuação, estrelas e placar. Trolls andam por uma estrada sinuosa até o portão de uma escola de magia, e o jogador constrói torres de mago (raio num alvo) e de mago de fogo (bola de fogo com dano em área) nas plataformas de pedra. As torres evoluem de madeira a pedra em três níveis, e os trolls das últimas ondas vêm de capacete e armadura. Cinco ondas, ouro e HUD.">
+<meta name="claude:search" content="Castle Spellguard: protótipo jogável de tower defense para celular, com tela de abertura, menu, pontuação, estrelas e placar. Trolls andam por uma estrada sinuosa até o portão de uma escola de magia, e o jogador constrói torres de mago (raio num alvo) e de mago de fogo (bola de fogo com dano em área) nas plataformas de pedra. As torres evoluem de madeira a pedra em três níveis, e os trolls das últimas ondas vêm de capacete e armadura. Ondas sem fim, ouro e HUD. Cristais ganhos em cada partida ficam guardados e compram, numa loja do menu, novas torres, armas do castelo, bônus e uma habilidade.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Lilita+One&display=swap" rel="stylesheet">
 <style>
 html,body{margin:0;height:100%;background:#1c2418;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 canvas{display:block;width:100vw;height:100vh;height:100dvh}
@@ -35,6 +35,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <div id="rot"><div>Gire o celular<br>para jogar deitado ↻</div></div>
 <script src="troll.js?v=11"></script>
 <script src="inimigos.js?v=4"></script>
+<script src="ambiente.js?v=3"></script>
 <script>
 (() => {
 const W = 1268, H = 712;                     // mundo = pixels do mapa do Gemini
@@ -215,10 +216,48 @@ function resize() { DPR = Math.min(window.devicePixelRatio || 1, 2.5); cv.width 
   BAR.on = -y0 >= topH - 6 && (y0 + vh) - H >= botH - 6;
   if (BAR.on) { BAR.top = y0 + topH; BAR.bot = y0 + vh - botH; BTN.wave.x = (L + R)/2; BTN.wave.y = BAR.bot + 68*hs; } }
 
+const SAVE = { get(k, d) { try { const v = localStorage.getItem('spellguard-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+               set(k, v) { try { localStorage.setItem('spellguard-' + k, JSON.stringify(v)); } catch (e) {} } };
+
+// ---- loja: cristais ficam guardados no aparelho entre partidas e compram melhorias para sempre ----
+// ganho por partida: cada onda vencida, cada onda perfeita, cada estrela, a 1ª vez de cada estrela e o recorde de pontos
+const CRISTAL = { onda:2, perfeita:1, estrela:5, estrelaNova:10, recorde:10 };
+// aba 0 torres, 1 bônus, 2 escola. preco = um valor por nível do item
+const LOJA = [
+  { id:'gelo',     aba:0, nome:'Torre de gelo',   desc:'Deixa monstros mais lentos',    preco:[30],          ic:'ic_gelo' },
+  { id:'mira',     aba:0, nome:'Torre de mira',   desc:'Acerta forte e longe',   preco:[45],          ic:'mago_mira' },
+  { id:'balista',  aba:0, nome:'Balista',         desc:'Lança que fura vários', preco:[60],         ic:'ic_balista' },
+  { id:'oleo',     aba:0, nome:'Óleo fervendo',   desc:'Poça quente na porta', preco:[50],     ic:'ic_oleo' },
+  { id:'ouro',     aba:1, nome:'Bolsa inicial',   desc:'Começa a partida com +20 de ouro',       preco:[25, 50, 90],  ic:'moeda' },
+  { id:'portao',   aba:1, nome:'Portão forte', desc:'+20 de vida no portão',      preco:[30, 60, 100], ic:'coracao' },
+  { id:'premio',   aba:1, nome:'Prêmio extra',  desc:'Na partida, +10 de ouro por onda',     preco:[40, 80],      ic:'moedas' },
+  { id:'desconto', aba:1, nome:'Desconto',        desc:'Torres 10% mais baratas',     preco:[50, 100],     ic:'desconto' },
+  { id:'nivel3',   aba:2, nome:'Torres nível 3',  desc:'Mais um nível de melhoria',  preco:[70],          ic:'torre', selo:'3' },
+  { id:'obra',     aba:2, nome:'Obra rápida',     desc:'Obras 25% mais rápidas',      preco:[45],          ic:'ic_obra' },
+  { id:'hab_raio', aba:2, nome:'Chuva de raios',  desc:'Habilidade do jogador',       preco:[60],          ic:'raio', hab:'raio' } ];
+const ABAS = ['Torres', 'Bônus', 'Escola'];
+// habilidades que o jogador já liberou na loja (a frente das habilidades lê esta lista)
+const HAB_LIBERADAS = [];
+const lojaLv = id => SAVE.get('loja', {})[id] || 0;
+const cristais = () => SAVE.get('cristais', 0);
+function lojaSync() { HAB_LIBERADAS.length = 0; for (const it of LOJA) if (it.hab && lojaLv(it.id)) HAB_LIBERADAS.push(it.hab); }
+lojaSync();
+function comprar(it) { const n = lojaLv(it.id), c = it.preco[n]; if (c == null) return false;
+  if (cristais() < c) { SFX.play('sem_ouro'); return false; }
+  const L = SAVE.get('loja', {}); L[it.id] = n + 1; SAVE.set('loja', L); SAVE.set('cristais', cristais() - c); lojaSync();
+  SFX.play('moedas'); SFX.play('brilho', { delay:.08 }); UI.lojaFx = { id:it.id, t:0 }; return true; }
+// o que a loja muda no jogo
+const tiposOk = () => TIPOS.filter(k => !LOJA.some(it => it.id === k) || lojaLv(k));
+const armaOk = i => !!lojaLv(ARMA_SPOT[i]);
+const maxLvl = () => lojaLv('nivel3') ? 3 : 2;
+const precoT = c => Math.round(c*(1 - .1*lojaLv('desconto')));
+const obraT = s => s*(lojaLv('obra') ? .75 : 1);
+const vidaPortao = () => GATE.hp + 20*lojaLv('portao');
+
 // ---- estado ----
 let S;
 function reset() {
-  S = { gold:140, lives:GATE.hp, gateHit:0, gateFall:-1, fechada:new Set(Object.keys(FECHADA).map(Number)), limpos:0, wave:0, mode:'build', next:WAIT.first, trolls:[], extra:[], list:[], pocas:[], towers:SPOTS.map(() => null), shots:[], fire:[], trail:[], fx:[], queue:0, spawnT:0, time:0,
+  S = { gold:140 + 20*lojaLv('ouro'), lives:vidaPortao(), livesMax:vidaPortao(), gateHit:0, gateFall:-1, fechada:new Set(Object.keys(FECHADA).map(Number)), limpos:0, wave:0, mode:'build', next:WAIT.first, trolls:[], extra:[], list:[], pocas:[], towers:SPOTS.map(() => null), shots:[], fire:[], trail:[], fx:[], queue:0, spawnT:0, time:0,
         sel:null, paused:false, speed:1, banner:{text:'Defenda o castelo!', sub:'Construa torres nas plataformas. Os trolls não param de vir!', t:0, dur:4.5}, shake:0, hurt:0, heartBump:0, coinBump:0,
         kills:0, perfect:0, waveHurt:false, end:null };
 }
@@ -227,11 +266,12 @@ reset();
 // ---- telas, pontuação e recordes ----
 Object.assign(UI, { screen:'title', t:0, played:false });
 let UIB = [];                                   // botões desenhados neste quadro (coordenadas do mundo)
-const SAVE = { get(k, d) { try { const v = localStorage.getItem('spellguard-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-               set(k, v) { try { localStorage.setItem('spellguard-' + k, JSON.stringify(v)); } catch (e) {} } };
 const PTS = { troll:10, perfeita:100, onda:50, ouro:1 };
 const scoreNow = () => S.kills*PTS.troll + S.perfect*PTS.perfeita + S.wave*PTS.onda;
 function go(s) { UI.screen = s; UI.t = 0; nomeBox(false); }
+// configurações do jogador (ficam salvas no aparelho): som fica no SFX; o cenário animado pode ser desligado para deixar o jogo mais leve
+const AJUSTE = { cenario: SAVE.get('cenario', true), volta: 'menu' };
+function ajustes(de) { AJUSTE.volta = de; go('ajustes'); }
 function newGame() { reset(); go('game'); if (UI.played) S.banner = { text:'', t:0 }; UI.played = true; }
 // o jogo não tem fim: termina quando o portão cai. Estrelas pelas ondas vencidas: 4 = 1, 8 = 2, 12 = 3
 function finish(won) {
@@ -240,9 +280,12 @@ function finish(won) {
                  ['Ondas vencidas', S.wave, PTS.onda], ['Ouro guardado', S.gold, PTS.ouro]];
   const total = parts.reduce((a, p) => a + p[1]*p[2], 0), stars = S.wave >= 12 ? 3 : S.wave >= 8 ? 2 : S.wave >= 4 ? 1 : 0;
   const best = SAVE.get('melhor', { pts:0, est:0 }), recorde = total > best.pts;
+  // cristais da partida: guardados no aparelho na hora (não dependem de salvar o nome)
+  const cr = S.wave*CRISTAL.onda + S.perfect*CRISTAL.perfeita + stars*CRISTAL.estrela + Math.max(0, stars - best.est)*CRISTAL.estrelaNova + (recorde && best.pts > 0 ? CRISTAL.recorde : 0);
+  SAVE.set('cristais', cristais() + cr);
   SAVE.set('melhor', { pts: Math.max(total, best.pts), est: Math.max(stars, best.est) });
   const tab = SAVE.get('placar', []), entra = total > 0 && (tab.length < 5 || total > tab[tab.length - 1].pts);
-  S.end = { won, parts, total, stars, recorde, entra, salvo:false, t: won ? -1.2 : CENA.fim - CENA.painel, snd:0, coin:false };
+  S.end = { won, parts, total, stars, recorde, entra, cristais:cr, salvo:false, t: won ? -1.2 : CENA.fim - CENA.painel, snd:0, coin:false };
   S.banner = { text:'', t:0 };
 }
 function saveScore(nome) { const E = S.end; if (!E || E.salvo) return; const tab = SAVE.get('placar', []);
@@ -268,7 +311,8 @@ function wizardArm(t) { if (!t.atk) return { arm: 3*Math.sin(S.time*2 + t.spot),
   const k = ease(cl((u - .36)/.3)); return { arm: lerp(30, 0, k), glow: .7*(1 - k), lift: .4*(1 - k) }; }
 
 // ---- ondas ----
-function startWave() { if (S.mode !== 'build') return; S.list = waveList(S.wave); S.queue = S.list.length; S.spawnT = 0; S.mode = 'wave'; S.waveHurt = false;
+function startWave() { if (S.mode !== 'build') return; if (Math.random() < .7) Ambiente.revoada();   // por sorteio: pássaros fogem da mata de onde vêm os monstros
+  S.list = waveList(S.wave); S.queue = S.list.length; S.spawnT = 0; S.mode = 'wave'; S.waveHurt = false;
   SFX.play('onda', { vary:0 });
   S.banner = S.wave === 2 ? { text:'Aranhas!', sub:'Rápidas e frágeis. Às vezes soltam filhotes ao morrer.', t:0, dur:3.6 }
     : S.wave === 4 ? { text:'Gnomos!', sub:'Vêm em bando e, de vez em quando, travam uma torre.', t:0, dur:3.6 }
@@ -333,9 +377,9 @@ function update(dt) {
         if (best && Math.random() < CHANCE.sopro(tr.lvl)) { tr.state = 'sopro'; tr.t = 0; tr.target = best; tr.zapped = false; tr.castCd = SOPRO.espera; SFX.play('fogo', { gap:.1 }); } }
       if (tr.d >= tr.stop && S.mode !== 'lost') { tr.d = tr.stop; tr.state = 'atk'; tr.t = 0; tr.hits = 0; if (tr.kind === 'troll') tr.view = 'right'; else if (tr.kind === 'gnomo') tr.view = 'right'; }
     } else if (tr.state === 'cast' && tr.kind === 'cura') {   // ergue o cajado: um anel dourado cura quem está em volta (ele também)
-      if (!tr.zapped && tr.t >= .45) { tr.zapped = true; const [x, y] = at(tr.d); S.fx.push({ kind:'cura', x, y, t:0, r:CURA.raio }); SFX.play('brilho', { gap:.15 });
+      if (!tr.zapped && tr.t >= .45) { tr.zapped = true; const [x, y] = at(tr.d), [gx, gy] = Inimigos.gnomoGem({ x, y, view:tr.view, tier:1, pref:'cura' }); S.fx.push({ kind:'cura', x, y, t:0, r:CURA.raio }); SFX.play('brilho', { gap:.15 });
         for (const o of S.trolls) { if (!alive(o) || o.hp >= o.max) continue; const [ox, oy] = at(o.d); if (Math.hypot(ox - x, (oy - y)*1.15) > CURA.raio) continue;
-          const v = Math.round(o.max*CURA.parte(tr.lvl)); o.hp = Math.min(o.max, o.hp + v); S.fx.push({ kind:'mais', x:ox, y:oy - hgt(o) - 6, t:0, v }); } }
+          const v = Math.round(o.max*CURA.parte(tr.lvl)); o.hp = Math.min(o.max, o.hp + v); S.fx.push({ kind:'mais', x:ox + 22, y:oy - hgt(o) - 30, t:0, v }); if (o !== tr) S.fx.push({ kind:'fio', x0:gx, y0:gy, x1:ox, y1:oy - hgt(o)*.62, t:0 }); } }
       if (tr.t >= .9) { tr.state = 'walk'; tr.t = 0; }
     } else if (tr.state === 'sopro') {   // dragão para no ar, recua a cabeça e solta fogo na torre
       const t = tr.target, [x, y] = at(tr.d), [sx, sy] = SPOTS[t.spot];
@@ -423,7 +467,7 @@ function update(dt) {
       for (const tr of S.trolls) { if (!alive(tr)) continue; const [x, y] = at(tr.d); if (Math.hypot(x - b.tx, (y - b.ty)*1.3) <= b.area) { tr.burn = .6; hurt(tr, b.dmg, x, y - hgt(tr)*.45); } } } }
   S.fire = S.fire.filter(b => !b.done);
   for (const p of S.trail) { p.t += dt; p.x += p.vx*dt; p.y += p.vy*dt; } S.trail = S.trail.filter(p => p.t < (p.ember ? .35 : .55));
-  for (const f of S.fx) f.t += dt; S.fx = S.fx.filter(f => f.t < (f.kind === 'gold' ? 1 : f.kind === 'fogo' ? FOGO_T : f.kind === 'zap' ? .4 : f.kind === 'lasca' ? .6 : f.kind === 'poeira' ? .7 : f.kind === 'flecha' ? .2 : f.kind === 'neve' ? .5 : f.kind === 'crit' ? .7 : f.kind === 'cura' ? .8 : f.kind === 'mais' ? .9 : f.kind === 'sopro' ? .9 : .32));
+  for (const f of S.fx) f.t += dt; S.fx = S.fx.filter(f => f.t < (f.kind === 'gold' ? 1 : f.kind === 'fogo' ? FOGO_T : f.kind === 'zap' ? .4 : f.kind === 'lasca' ? .6 : f.kind === 'poeira' ? .7 : f.kind === 'flecha' ? .2 : f.kind === 'neve' ? .5 : f.kind === 'crit' ? .7 : f.kind === 'cura' ? .8 : f.kind === 'fio' ? .5 : f.kind === 'mais' ? 1.1 : f.kind === 'sopro' ? 1.1 : .32));
   if (S.extra.length) { S.trolls.push(...S.extra); S.extra = []; }
   // fim de onda / de jogo
   if (S.mode === 'wave' && S.lives <= 0) { if (S.gateFall < 0) { S.gateFall = 0; S.shake = .6; SFX.play('explosao'); SFX.play('portao'); } }   // o portão cai, e só depois vem a derrota
@@ -441,8 +485,8 @@ function update(dt) {
   for (const t of S.trolls) if (t.arrowHit > 0 && (t.arrowHit -= dt) <= 0 && alive(t)) { const [x, y] = at(t.d); hurt(t, t.arrowDmg, x, y - hgt(t)*.5); }
   if (S.gateFall < 0 && S.mode === 'wave' && S.queue === 0 && S.trolls.length === 0) {
     const perf = !S.waveHurt; if (perf) S.perfect++;
-    S.wave++; S.mode = 'build'; S.next = WAIT.between; SFX.play('onda_vencida', { vary:0 }); S.gold += 30;
-    S.banner = { text: perf ? 'Onda perfeita!' : 'Onda vencida!', sub: perf ? `+${PTS.perfeita} pontos · +30 de ouro` : '+30 de ouro', t:0 }; }
+    S.wave++; S.mode = 'build'; S.next = WAIT.between; SFX.play('onda_vencida', { vary:0 }); const premio = 30 + 10*lojaLv('premio'); S.gold += premio;
+    S.banner = { text: perf ? 'Onda perfeita!' : 'Onda vencida!', sub: perf ? `+${PTS.perfeita} pontos · +${premio} de ouro` : `+${premio} de ouro`, t:0 }; }
   // placar do fim: estrelas e moedas soam quando aparecem
   if (S.end) { const E = S.end; E.t += dt;
     for (let i = E.snd; i < E.stars; i++) if (E.t >= END_T.star + i*END_T.starGap) { E.snd = i + 1; SFX.play('brilho', { vary:0, gap:0 }); }
@@ -518,12 +562,18 @@ const obraK = t => t.obra > 0 ? 1 - t.obra/t.obraMax : 1;
 const RUINA_S = .35;
 function drawRuina(t) { const [x, y] = SPOTS[t.spot], im = IM.ruina, w = im.width*RUINA_S, h = im.height*RUINA_S;
   ctx.save(); ctx.setTransform(WT); ctx.drawImage(im, x - w/2, y + 16 - h, w, h);
-  if (!t.conserto) for (let i = 0; i < 5; i++) { const q = (S.time*.35 + i/5 + t.spot*.17) % 1;
-    ctx.globalAlpha = .45*(1 - q)*Math.min(1, q*5); ctx.fillStyle = '#5d5853'; ctx.beginPath(); ctx.arc(x - 8 + Math.sin(q*6 + i)*8 + q*18, y - 62 - q*70, 6 + q*14, 0, 7); ctx.fill(); }
+  if (!t.conserto) for (let i = 0; i < 10; i++) { const q = (S.time*.3 + i/10 + t.spot*.17) % 1, px = x - 6 + Math.sin(q*5 + i*1.3)*10*q + q*22, py = y - 58 - q*80;
+    ctx.globalAlpha = .32*(1 - q)*Math.min(1, q*6); ctx.fillStyle = q < .4 ? '#6e6862' : '#9a948c';
+    ctx.beginPath(); ctx.ellipse(px, py, 4 + q*11, 3 + q*7, Math.sin(i)*.6, 0, 7); ctx.fill(); }
   ctx.restore(); }
 // vida da torre: só aparece depois que o dragão queima
-function drawTorreVida(t) { if (TT[t.type].arma || t.ruina || t.obra > 0 || (t.hp ?? TORRE_HP) >= TORRE_HP || S.mode === 'lost') return; const [x, y] = SPOTS[t.spot], k = t.hp/TORRE_HP, w = 56, bx = x - w/2, by = y - 166;
-  ctx.save(); ctx.setTransform(WT); ctx.fillStyle = 'rgba(20,12,8,.85)'; ctx.fillRect(bx - 2, by - 2, w + 4, 10); ctx.fillStyle = k > .5 ? '#e0b040' : '#e0503a'; ctx.fillRect(bx, by, w*k, 6);
+function drawTorreVida(t) { if (TT[t.type].arma || t.ruina || t.obra > 0 || (t.hp ?? TORRE_HP) >= TORRE_HP || S.mode === 'lost') return; const [x, y] = SPOTS[t.spot], k = t.hp/TORRE_HP, w = 60, bx = x - w/2, by = y - 150 + 6*(2 - t.lvl);
+  ctx.save(); ctx.setTransform(WT);
+  ctx.fillStyle = '#2a1a0e'; ctx.beginPath(); ctx.roundRect(bx - 3, by - 3, w + 6, 13, 5); ctx.fill();   // moldura escura
+  ctx.strokeStyle = '#f3d9a0'; ctx.lineWidth = 1.5; ctx.stroke();   // borda clara: lê em qualquer fundo
+  ctx.fillStyle = '#4a4038'; ctx.fillRect(bx, by, w, 7);   // trilho
+  ctx.fillStyle = k > .6 ? '#5fd04a' : k > .3 ? '#f2c230' : '#ea4a32'; ctx.fillRect(bx, by, w*k, 7);
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(bx, by, w*k, 2);
   if (t.dano > 0) { ctx.globalAlpha = t.dano*1.6; ctx.fillStyle = '#ff7a2a'; ctx.beginPath(); ctx.ellipse(x, y - 70, 44, 80, 0, 0, 7); ctx.fill(); }   // clarão do fogo
   ctx.restore(); }
 // obra: torre nova passa por 3 etapas desenhadas (fundação, meia torre, telhado em armação); melhoria ganha um andaime na frente
@@ -620,20 +670,22 @@ function drawBandeiraBranca() { const c = S.gateFall - CENA.bandeira; if (S.mode
   ctx.beginPath(); ctx.moveTo(x, fy); for (let i = 0; i <= 8; i++) { const u = i/8; ctx.lineTo(x + u*36, fy + 2 + Math.sin(S.time*7 - u*5)*3*u); }
   for (let i = 8; i >= 0; i--) { const u = i/8; ctx.lineTo(x + u*36, fy + 24 + Math.sin(S.time*7 - u*5)*3*u); } ctx.closePath();
   ctx.fillStyle = '#fbfaf3'; ctx.fill(); ctx.strokeStyle = '#2b1d12'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore(); }
-function drawGate() { const k = S.lives/GATE.hp, st = S.gateFall >= 0 || k <= .25 ? 2 : k <= .66 ? 1 : 0, [bx, by, bw, bh] = GATE_BOX, j = S.gateHit > 0 ? 2.5*Math.sin(S.time*70)*S.gateHit/.35 : 0;
+function drawGate() { const k = S.lives/S.livesMax, st = S.gateFall >= 0 || k <= .25 ? 2 : k <= .66 ? 1 : 0, [bx, by, bw, bh] = GATE_BOX, j = S.gateHit > 0 ? 2.5*Math.sin(S.time*70)*S.gateHit/.35 : 0;
   if (st) ctx.drawImage(IM['portao' + st], bx + j, by, bw, bh);
   drawPortaCaindo();
   if (S.gateHit > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .35*S.gateHit/.35; ctx.fillStyle = '#ff5a3a'; ctx.beginPath(); ctx.ellipse(GATE_AT[0], GATE_AT[1] - 26, 19, 28, 0, 0, 7); ctx.fill(); ctx.restore(); }
-  if (S.lives < GATE.hp && S.gateFall < 0) { const w = 60, x = GATE_AT[0] - w/2 - 14, y = GATE_AT[1] + 8, c = k > .66 ? '#7be06a' : k > .25 ? '#f3c84a' : '#ef5a3c';
+  if (S.lives < S.livesMax && S.gateFall < 0) { const w = 60, x = GATE_AT[0] - w/2 - 14, y = GATE_AT[1] + 8, c = k > .66 ? '#7be06a' : k > .25 ? '#f3c84a' : '#ef5a3c';
     ctx.fillStyle = 'rgba(20,12,8,.8)'; ctx.fillRect(x - 3, y - 3, w + 6, 13); ctx.fillStyle = c; ctx.fillRect(x, y, w*k, 7); } }
 function drawObst(i) { const im = IM['obst' + FECHADA[i]], [x, y] = SPOTS[i], w = 118, h = w*im.height/im.width;
   ctx.drawImage(im, x - w/2, y + 14 - h, w, h);
   if (S.sel === i) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .18 + .1*Math.sin(S.time*8); ctx.drawImage(im, x - w/2, y + 14 - h, w, h); ctx.restore(); } }
 function drawStun(t) { const [sx, sy] = SPOTS[t.spot], k = cl(t.stun/(t.stunMax || 1)), p = Math.min(1, (t.stunMax - t.stun)/.25);
   ctx.save(); ctx.setTransform(WT); ctx.translate(sx, sy); ctx.lineCap = 'round';
-  for (let v = 0; v < 3; v++) { ctx.beginPath(); for (let i = 0; i <= 24; i++) { const u = i/24, a = u*7 + v*2.1, y = -4 - u*78*p;
-      ctx[i ? 'lineTo' : 'moveTo'](Math.cos(a)*(30 - 6*u), y + Math.sin(a)*7); }
-    ctx.strokeStyle = '#1f3a12'; ctx.lineWidth = 7; ctx.stroke(); ctx.strokeStyle = v ? '#4f8a2a' : '#6aa83a'; ctx.lineWidth = 4; ctx.stroke(); }
+  for (let v = 0; v < 3; v++) { const y = -18 - v*30*p, r = 38 - v*5, rot = S.time*(v % 2 ? -1.4 : 1.4);   // anéis de runa finos em volta da torre
+    ctx.globalAlpha = .9*p; ctx.beginPath(); ctx.ellipse(0, y, r, r*.32, 0, 0, 7); ctx.strokeStyle = '#173010'; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = '#8cff6a'; ctx.lineWidth = 2; ctx.stroke();
+    for (let i = 0; i < 4; i++) { const a = rot + i*Math.PI/2, px = Math.cos(a)*r, py = y + Math.sin(a)*r*.32;   // runas: losangos claros no anel
+      ctx.beginPath(); ctx.moveTo(px, py - 5); ctx.lineTo(px + 3.5, py); ctx.lineTo(px, py + 5); ctx.lineTo(px - 3.5, py); ctx.closePath(); ctx.fillStyle = '#d8ffc0'; ctx.fill(); ctx.strokeStyle = '#173010'; ctx.lineWidth = 1.5; ctx.stroke(); } }
+  ctx.globalAlpha = 1;
   const ry = -122 + 3*Math.sin(S.time*4); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(0, ry, 0, 0, ry, 30);
   g.addColorStop(0, 'rgba(150,255,120,.55)'); g.addColorStop(1, 'rgba(40,200,60,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, ry, 30, 0, 7); ctx.fill();
   ctx.globalCompositeOperation = 'source-over'; ctx.beginPath(); ctx.arc(0, ry, 15, 0, 7); ctx.fillStyle = 'rgba(20,40,16,.85)'; ctx.fill();
@@ -685,17 +737,33 @@ function drawFx(f) { ctx.save(); ctx.setTransform(WT);
     ctx.strokeStyle = '#eaffff'; ctx.lineWidth = 2.5; for (let i = 0; i < 6; i++) { const a = i*Math.PI/3 + f.x, r = 6 + 26*k;
       ctx.beginPath(); ctx.moveTo(f.x + Math.cos(a)*r*.3, f.y + Math.sin(a)*r*.3); ctx.lineTo(f.x + Math.cos(a)*r, f.y + Math.sin(a)*r); ctx.stroke(); } ctx.globalAlpha = 1; }
   if (f.kind === 'crit') { const k = f.t/.7; ctx.globalAlpha = 1 - k*k; txt('Em cheio!', f.x, f.y - 30*k, 18, { align:'center', fill:'#ffe27a' }); ctx.globalAlpha = 1; }
-  if (f.kind === 'cura') { const k = f.t/.8; ctx.globalAlpha = .7*(1 - k); ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 5*(1 - k) + 1;   // anel dourado do curandeiro
-    ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r*ease(Math.min(1, k*1.4)), f.r*ease(Math.min(1, k*1.4))/1.15, 0, 0, 7); ctx.stroke();
-    ctx.globalAlpha = .25*(1 - k); ctx.fillStyle = '#fff3b0'; ctx.fill(); }
+  if (f.kind === 'cura') { const k = f.t/.8, e = ease(Math.min(1, k*1.6)), rx = f.r*e, ry = rx/2.3, a = 1 - Math.max(0, (k - .55)/.45);   // anel dourado no chão, com contorno
+    ctx.globalAlpha = .22*a; ctx.fillStyle = '#ffe9a0'; ctx.beginPath(); ctx.ellipse(f.x, f.y + 4, rx, ry, 0, 0, 7); ctx.fill();
+    ctx.globalAlpha = .9*a; ctx.lineWidth = 7; ctx.strokeStyle = '#5a3a08'; ctx.stroke(); ctx.lineWidth = 3.5; ctx.strokeStyle = '#ffd84a'; ctx.stroke();
+    for (let i = 0; i < 10; i++) { const q = i/10*Math.PI*2 + k*2, px = f.x + Math.cos(q)*rx, py = f.y + 4 + Math.sin(q)*ry - 30*k*(.5 + (i % 3)/3);   // brilhos subindo do anel
+      ctx.globalAlpha = a; ctx.fillStyle = '#fff6c0'; ctx.beginPath(); ctx.moveTo(px, py - 5); ctx.lineTo(px + 2, py); ctx.lineTo(px, py + 5); ctx.lineTo(px - 2, py); ctx.fill(); } }
+  if (f.kind === 'fio') { const k = f.t/.5; ctx.globalAlpha = 1 - k*k; ctx.lineCap = 'round';   // fio dourado do cristal do curandeiro até quem ele cura
+    const mx = (f.x0 + f.x1)/2, my = Math.min(f.y0, f.y1) - 14;
+    for (const [x, y] of [[f.x0, f.y0], [f.x1, f.y1]]) { ctx.fillStyle = '#fff6c0'; ctx.beginPath(); ctx.arc(x, y, 4.5, 0, 7); ctx.fill(); }   // brilho nas pontas
+    for (const [c, lw] of [['#5a3a08', 4.5], ['#ffd84a', 2.2], ['#fffbe0', .8]]) { ctx.beginPath(); ctx.moveTo(f.x0, f.y0); ctx.quadraticCurveTo(mx, my, f.x1, f.y1); ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.stroke(); } }
   if (f.kind === 'mais') { const k = f.t/.9; ctx.globalAlpha = 1 - k*k; ctx.save(); ctx.translate(f.x, f.y - 26*k); ctx.lineCap = 'round';   // + verde em cima de quem foi curado
-    ctx.strokeStyle = '#1d3a12'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(7, 0); ctx.moveTo(0, -7); ctx.lineTo(0, 7); ctx.stroke();
-    ctx.strokeStyle = '#8af06a'; ctx.lineWidth = 4; ctx.stroke(); ctx.restore(); }
-  if (f.kind === 'sopro') { const k = f.t/.9, on = Math.min(1, f.t/.15), off = 1 - Math.max(0, (f.t - .55)/.35);   // jato de fogo da boca do dragão até o alvo
-    ctx.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 16; i++) { const q = ((i/16) + f.t*2.6) % 1; if (q > on) continue; const x = f.x0 + (f.x1 - f.x0)*q + Math.sin(i*2.3 + f.t*20)*6*q, y = f.y0 + (f.y1 - f.y0)*q + Math.cos(i*1.7 + f.t*18)*6*q;
-      ctx.globalAlpha = .75*off*(1 - .4*q); ctx.fillStyle = q < .3 ? '#fff0a0' : q < .65 ? '#ffaa30' : '#ff5a1a'; ctx.beginPath(); ctx.arc(x, y, 4 + 13*q, 0, 7); ctx.fill(); }
-    ctx.globalCompositeOperation = 'source-over'; }
+    const z = 1 + .4*Math.sin(Math.PI*Math.min(1, k*3));   // + grande que pulsa ao aparecer
+    ctx.strokeStyle = '#123008'; ctx.lineWidth = 11*z; ctx.beginPath(); ctx.moveTo(-11*z, 0); ctx.lineTo(11*z, 0); ctx.moveTo(0, -11*z); ctx.lineTo(0, 11*z); ctx.stroke();
+    ctx.strokeStyle = '#7cf05a'; ctx.lineWidth = 6*z; ctx.stroke(); ctx.restore(); }
+  if (f.kind === 'sopro') { const on = Math.min(1, f.t/.12), off = 1 - Math.max(0, (f.t - .75)/.35);   // cone de chama da boca do dragão até o alvo
+    const dx = f.x1 - f.x0, dy = f.y1 - f.y0, L = Math.hypot(dx, dy)*on, a = Math.atan2(dy, dx);
+    ctx.save(); ctx.translate(f.x0, f.y0); ctx.rotate(a); ctx.globalAlpha = off;
+    const cone = (w0, w1, j, len) => { ctx.beginPath(); ctx.moveTo(0, -w0); const N = 9;   // borda recortada de chama
+      for (let i = 1; i <= N; i++) { const u = i/N, w = w0 + (w1 - w0)*u, z = (i % 2 ? 1 : .72) + .12*Math.sin(f.t*40 + i*j); ctx.lineTo(len*u, -w*z); }
+      ctx.arc(len, 0, w1*.9, -Math.PI/2, Math.PI/2);
+      for (let i = N; i >= 1; i--) { const u = i/N, w = w0 + (w1 - w0)*u, z = (i % 2 ? .72 : 1) + .12*Math.sin(f.t*37 + i*j); ctx.lineTo(len*u, w*z); }
+      ctx.lineTo(0, w0); ctx.closePath(); };
+    const bw = Math.sqrt(on); cone(6, 30*bw, 1.3, L); ctx.fillStyle = '#e8401c'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#6a1406'; ctx.stroke();
+    cone(4, 19*bw, 2.1, L*.92); ctx.fillStyle = '#ff9a2a'; ctx.fill();
+    cone(2, 9*bw, 3.4, L*.8); ctx.fillStyle = '#ffe680'; ctx.fill();
+    if (on >= 1) for (let i = 0; i < 7; i++) { const q = (f.t*3 + i/7) % 1, a2 = i*2.4, rr = 8 + q*30;   // labaredas e fagulhas onde o fogo bate na torre
+      ctx.globalAlpha = off*(1 - q); ctx.fillStyle = i % 2 ? '#ff9a2a' : '#ffe680'; ctx.beginPath(); ctx.arc(L + Math.cos(a2)*rr*.5, Math.sin(a2)*rr - q*14, 7*(1 - q) + 2, 0, 7); ctx.fill(); }
+    ctx.restore(); ctx.globalAlpha = 1; }
   if (f.kind === 'poeira' && f.t >= 0) { const k = f.t/.7; ctx.globalAlpha = .55*(1 - k); ctx.fillStyle = '#d8c7a0';   // nuvem de poeira ao limpar
     for (let i = 0; i < 9; i++) { const a = i*.7, R = 20 + 60*ease(k); ctx.beginPath(); ctx.arc(f.x + Math.cos(a)*R, f.y - 12 + Math.sin(a)*R*.45 - 18*k, 14 + 10*k, 0, 7); ctx.fill(); } }
   if (f.kind === 'lasca') { const k = f.t/.6; ctx.globalAlpha = 1 - k*k;   // lascas de madeira do portão voando
@@ -745,97 +813,113 @@ const BTN = { pause:{x:1218, y:46, r:32}, speed:{x:1146, y:46, r:32}, sound:{x:1
 addEventListener('resize', resize); resize();
 function button(b, active = true) { ctx.save(); if (!active) ctx.globalAlpha = .55; imgC('botao', b.x, b.y, b.r*2.2); ctx.restore(); }
 
+// faixa de madeira da tela alta: mesma madeira dos painéis, friso claro virado para o mapa
 function woodBar(y0, y1, edgeDown) { const x0 = VR[0] - 4, w = VR[2] - VR[0] + 8, h = y1 - y0;
-  const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, '#6b4528'); g.addColorStop(1, '#4a2f1a'); ctx.fillStyle = g; ctx.fillRect(x0, y0, w, h);
-  ctx.strokeStyle = 'rgba(30,16,6,.35)'; ctx.lineWidth = 2;   // tábuas
-  for (let y = y0 + 30; y < y1 - 10; y += 30) { ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + w, y); ctx.stroke(); }
-  const e = edgeDown ? y1 : y0;   // borda virada para o mapa: friso claro e sombra
-  ctx.fillStyle = '#a8743f'; ctx.fillRect(x0, e - (edgeDown ? 6 : 0), w, 6);
+  const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, '#7a4e2c'); g.addColorStop(1, '#4e3019'); ctx.fillStyle = g; ctx.fillRect(x0, y0, w, h);
+  const e = edgeDown ? y1 : y0; ctx.fillStyle = '#1b1030'; ctx.fillRect(x0, e - (edgeDown ? 10 : 0), w, 10); ctx.fillStyle = '#c8955a'; ctx.fillRect(x0, e - (edgeDown ? 10 : -4), w, 4);
   const sg = ctx.createLinearGradient(0, e, 0, e + (edgeDown ? 18 : -18)); sg.addColorStop(0, 'rgba(0,0,0,.35)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = sg; ctx.fillRect(x0, edgeDown ? e : e - 18, w, 18); }
+// texto de destaque num ponto (Lilita com contorno e sombra), para o HUD e os menus no mapa
+function dtxt(s, x, y, size, o = {}) { ctx.save(); ctx.font = `400 ${size}px ${FD}`; ctx.textAlign = o.align || 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.lineWidth = size*.24; ctx.strokeStyle = '#1b1030'; ctx.fillStyle = '#1b1030'; ctx.strokeText(s, x, y + size*.1); ctx.fillText(s, x, y + size*.1);
+  ctx.strokeText(s, x, y); ctx.fillStyle = o.fill || '#ffffff'; ctx.fillText(s, x, y); ctx.restore(); }
+// pílula escura com contorno (saldo, preço, aviso)
+function pilulaD(x, y, w, h, claro) { ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, h, h/2); ctx.fillStyle = 'rgba(15,10,35,.82)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.stroke();
+  if (claro) { ctx.beginPath(); ctx.roundRect(x + 2.5, y + 2.5, w - 5, h - 5, h/2 - 2.5); ctx.lineWidth = 2; ctx.strokeStyle = '#c8955a'; ctx.stroke(); } ctx.restore(); }   /* claro: friso azul claro, para não sumir sobre a faixa azul */
+// botão redondo 3D (menu da torre): contorno escuro, degrau embaixo, face em degradê e brilho no alto
+function circ3d(x, y, r, cor) { ctx.save(); ctx.beginPath(); ctx.arc(x, y + 3, r, 0, 7); ctx.fillStyle = '#1b1030'; ctx.fill();
+  ctx.beginPath(); ctx.arc(x, y + 3, r - 4, 0, 7); ctx.fillStyle = cor[2]; ctx.fill();
+  const g = ctx.createLinearGradient(0, y - r, 0, y + r); g.addColorStop(0, cor[0]); g.addColorStop(1, cor[1]); ctx.beginPath(); ctx.arc(x, y - 1, r - 5, 0, 7); ctx.fillStyle = g; ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x, y - r*.48, r*.55, r*.22, 0, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fill(); ctx.restore(); }
+// botão quadrado 3D do HUD, centrado em b e no tamanho do HUD; devolve o centro da face (já em escala)
+function hudBtn(b, cor) { ctx.save(); ctx.translate(b.x, b.y); ctx.scale(HUD.s, HUD.s); const r = b.r/HUD.s, f = btn3d(R(-r, -r, 2*r, 2*r), cor, null);
+  ctx.translate(f.x + f.w/2, f.y + f.h/2); return f; }
+function pauseIcon() { ctx.lineJoin = 'round'; for (const x of [-13, 3]) { ctx.beginPath(); ctx.roundRect(x, -14, 10, 28, 3); ctx.fillStyle = '#fff'; ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.stroke(); ctx.fill(); } }
 function waveInfo() {
   if (S.mode === 'wave') return `Onda ${S.wave + 1}: faltam ${S.queue + S.trolls.filter(t => t.state !== 'die').length}`;
   return `Onda ${S.wave + 1}: ${waveDesc(S.wave)}`; }
 function drawHUD() {
-  ctx.save(); ctx.setTransform(WT);
+  ctx.save(); ctx.setTransform(WT); const FF = sz => `400 ${sz}px ${FD}`;
   if (BAR.on) { woodBar(VR[1], BAR.top, true); woodBar(BAR.bot, VR[3], false);
     const b = BTN.wave, waiting = S.mode === 'build', info = waveInfo();
     if (info && waiting) {   // o texto cabe entre a borda e o botão: diminui até o mínimo de 12 px e, se ainda não couber, vai em duas linhas
-      const x = b.x - b.r - 28*HUD.s, maxW = x - VR[0] - 12, min = 12.5*DPR/SC, base = 26*HUD.s, fit = (t, sz) => { ctx.font = `800 ${sz}px "Baloo 2", system-ui, sans-serif`; return Math.max(min, Math.min(sz, sz*maxW/ctx.measureText(t).width)); };
-      const one = fit(info, base); ctx.font = `800 ${one}px "Baloo 2", system-ui, sans-serif`;
-      if (ctx.measureText(info).width <= maxW) txt(info, x, b.y + 2, one, { align:'right', fill:'#fff3d6' });
+      const x = b.x - b.r - 28*HUD.s, maxW = x - VR[0] - 12, min = 12.5*DPR/SC, base = 28*HUD.s, fit = (t, sz) => { ctx.font = FF(sz); return Math.max(min, Math.min(sz, sz*maxW/(ctx.measureText(t).width + sz*.24))); };
+      const one = fit(info, base); ctx.font = FF(one);
+      if (ctx.measureText(info).width + one*.24 <= maxW) dtxt(info, x, b.y, one, { align:'right' });
       else { const c = waveCounts(S.wave), l1 = info.slice(0, info.indexOf(':') + 1); let l2 = info.slice(info.indexOf(':') + 2), sz = Math.min(fit(l1, base*.85), fit(l2, base*.85));
-        ctx.font = `800 ${sz}px "Baloo 2", system-ui, sans-serif`; if (ctx.measureText(l2).width > maxW) { l2 = `${c.nt + c.ns + c.ng} inimigos`; sz = Math.min(fit(l1, base*.85), fit(l2, base*.85)); }
-        txt(l1, x, b.y + 2 - sz*.62, sz, { align:'right', fill:'#ffe27a' }); txt(l2, x, b.y + 2 + sz*.62, sz, { align:'right', fill:'#fff3d6' }); } }
-    else if (info) txt(info, b.x, b.y + 2, 26*HUD.s, { align:'center', fill:'#fff3d6' }); }
-  // painel no canto de cima à esquerda, numa área onde a estrada não passa (x < 210, y < 110)
-  ctx.save(); ctx.translate(HUD.x, HUD.y); ctx.scale(HUD.s, HUD.s); const hx = 0, hy = 0;
-  img('placa', hx, hy, 200, 56); img('placa', hx, hy + 58, 200, 50);
+        ctx.font = FF(sz); if (ctx.measureText(l2).width > maxW) { l2 = `${c.nt + c.ns + c.ng} inimigos`; sz = Math.min(fit(l1, base*.85), fit(l2, base*.85)); }
+        dtxt(l1, x, b.y - sz*.62, sz, { align:'right', fill:'#ffd23f' }); dtxt(l2, x, b.y + sz*.62, sz, { align:'right' }); } }
+    else if (info) dtxt(info, b.x, b.y, 28*HUD.s, { align:'center' }); }
+  // painel no canto de cima à esquerda (x < 210, y < 110, onde a estrada não passa): duas pílulas escuras com ícone solto e número grande
+  ctx.save(); ctx.translate(HUD.x, HUD.y); ctx.scale(HUD.s, HUD.s);
+  pilulaD(0, 2, 202, 48, BAR.on); pilulaD(0, 58, 202, 46, BAR.on);
   const hb = 1 + .35*Math.sin(cl(S.heartBump/.4)*Math.PI), cb = 1 + .3*Math.sin(cl(S.coinBump/.35)*Math.PI);
-  imgC('coracao', hx + 30, hy + 28, 28*hb); txt(String(S.lives), hx + 48, hy + 30, 25);
-  imgC('moeda', hx + 106, hy + 28, 28*cb); txt(String(S.gold), hx + 124, hy + 30, 25, { fill:'#ffe27a' });
-  imgC('bandeira', hx + 30, hy + 83, 26); txt(String(S.wave + 1), hx + 48, hy + 85, 25);
-  star(hx + 108, hy + 83, 12); txt(String(scoreNow()), hx + 124, hy + 85, 25, { fill:'#bfe8ff' }); ctx.restore();
-  // pausa e velocidade
-  button(BTN.pause); ctx.save(); ctx.translate(BTN.pause.x, BTN.pause.y); ctx.scale(HUD.s, HUD.s); img('barra', -14, -16, 11, 32); img('barra', 3, -16, 11, 32); ctx.restore();
-  soundBtn(BTN.sound);
-  button(BTN.speed, true); txt(S.speed === 2 ? '2x' : '1x', BTN.speed.x, BTN.speed.y + 2*HUD.s, 26*HUD.s, { align:'center', fill: S.speed === 2 ? '#ffe27a' : '#fff8e6' });
-  // chamar a onda
-  if (S.mode === 'build' && !S.end) { const p = 1 + .06*Math.sin(S.time*5), b = BTN.wave, tot = S.wave === 0 ? WAIT.first : WAIT.between, sec = Math.ceil(S.next);
-    ctx.save(); ctx.translate(b.x, b.y); ctx.scale(p, p); imgC('botao', 0, 0, b.r*2.2); imgC('espadas', 0, -2, b.r*1.25);
-    // contagem: anel que esvazia até a onda vir sozinha (tocar chama antes)
-    ctx.beginPath(); ctx.arc(0, 0, b.r*1.02, -Math.PI/2, -Math.PI/2 + 2*Math.PI*cl(S.next/tot)); ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 6*HUD.s; ctx.lineCap = 'round'; ctx.stroke();
-    ctx.restore();
-    if (BAR.on) txt(`Vem em ${sec}s`, b.x + b.r + 28*HUD.s, b.y + 2, 26*HUD.s, { fill:'#ffe27a' });
-    else txt(`Onda ${S.wave + 1} em ${sec}s`, b.x - 4, b.y - b.r - 16*HUD.s, 22*HUD.s, { align:'center' }); }
+  imgC('coracao', 24, 26, 34*hb); dtxt(String(S.lives), 44, 25, 28);
+  imgC('moeda', 114, 26, 34*cb); dtxt(String(S.gold), 134, 25, 28, { fill:'#ffd23f' });
+  iconFit('bandeira', 24, 81, 30); dtxt(String(S.wave + 1), 44, 80, 28);
+  ctx.save(); ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.lineJoin = 'round'; star(114, 82, 18); ctx.stroke(); ctx.restore(); star(114, 82, 18); dtxt(String(scoreNow()), 134, 80, 28, { fill:'#bfe8ff' }); ctx.restore();
+  // pausa, velocidade e som: botões quadrados 3D
+  hudBtn(BTN.pause, BT.madeira); pauseIcon(); ctx.restore();
+  hudBtn(BTN.sound, SFX.on ? BT.madeira : BT.madeiraEsc); soundIcon(); ctx.restore();
+  hudBtn(BTN.speed, S.speed === 2 ? BT.amarelo : BT.madeira); dtxt(S.speed === 2 ? '2x' : '1x', 0, 0, 28, { align:'center' }); ctx.restore();
+  // chamar a onda: botão amarelo com as espadas; em cima, a contagem numa pílula com barra que esvazia até a onda vir sozinha
+  if (S.mode === 'build' && !S.end) { const p = 1 + .05*Math.sin(S.time*5), b = BTN.wave, tot = S.wave === 0 ? WAIT.first : WAIT.between, sec = Math.ceil(S.next);
+    ctx.save(); ctx.translate(b.x, b.y); ctx.scale(p, p); hudBtn({ x:0, y:0, r:b.r }, BT.amarelo); iconFit('espadas', 0, 0, 62, 0); ctx.restore(); ctx.restore();
+    { const s = BAR.on ? `Vem em ${sec}s` : `Onda ${S.wave + 1} em ${sec}s`; ctx.font = FF(24); const w = ctx.measureText(s).width + 24*.24 + 28, cx = BAR.on ? b.x + b.r + 24*HUD.s + w*HUD.s/2 : Math.min(b.x, VR[2] - 8*HUD.s - w*HUD.s/2);   /* mesma pílula no celular e na tela alta; nunca sai pela borda */
+      ctx.save(); ctx.translate(cx, BAR.on ? b.y : b.y - b.r - 30*HUD.s); ctx.scale(HUD.s, HUD.s);
+      pilulaD(-w/2, -22, w, 46); ctx.beginPath(); ctx.roundRect(-w/2 + 14, 9, w - 28, 6, 3); ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fill();
+      ctx.beginPath(); ctx.roundRect(-w/2 + 14, 9, Math.max(6, (w - 28)*cl(S.next/tot)), 6, 3); ctx.fillStyle = '#ffd23f'; ctx.fill(); dtxt(s, 0, -6, 24, { align:'center' }); ctx.restore(); } }
   ctx.restore();
 }
 function soundBtn(b) { button(b, SFX.on); ctx.save(); ctx.translate(b.x, b.y); if (UI.screen === 'game') ctx.scale(HUD.s, HUD.s); soundIcon(); ctx.restore(); }
 
+const pilula = (x, y, w, h = 26) => { ctx.save(); ctx.globalAlpha = .78; ctx.fillStyle = '#20140b'; ctx.beginPath(); ctx.roundRect(x - w/2, y - h/2, w, h, h/2); ctx.fill(); ctx.restore(); };   // fundo de preço e aviso
 function drawMenu() { // menu em cima da plataforma escolhida: escolher o tipo de torre, ou melhorar a que já está lá
   if (S.sel == null || S.mode === 'won' || S.mode === 'lost') return;
   const i = S.sel, [x, y] = SPOTS[i], t = S.towers[i];
   ctx.save(); ctx.setTransform(WT);
   if (t) { const R = t.type === 'oleo' ? LVL(t).area : rangeOf(t), c = LOOK[t.type].anel, [ex, ey] = t.type === 'oleo' ? POCA : [x, y]; ctx.beginPath(); ctx.ellipse(ex, ey, R, R/(t.type === 'oleo' ? 2.4 : 1.15), 0, 0, 7); ctx.fillStyle = `rgba(${c},.13)`; ctx.fill(); ctx.setLineDash([10, 8]); ctx.strokeStyle = `rgba(${c},.85)`; ctx.lineWidth = 3; ctx.stroke(); ctx.setLineDash([]); }
-  if (ALTO.has(i)) { const b = menuBtns(i)[0], ty = b.y < y ? b.y - 86*HUD.s : b.y + 82*HUD.s;   // colina: avisa o bônus
-    ctx.save(); ctx.translate(Math.max(VR[0] + 110*HUD.s, Math.min(VR[2] - 110*HUD.s, x)), ty); ctx.scale(HUD.s, HUD.s); txt('Colina: +25% de alcance', 0, 0, 19, { align:'center', fill:'#c8f59a' }); ctx.restore(); }
-  for (const m0 of menuBtns(i)) { const ok = m0.cost != null && S.gold >= m0.cost, m = { ...m0, x:0, y:0 };
-    ctx.save(); ctx.translate(m0.x, m0.y); ctx.scale(HUD.s, HUD.s);   // desenhado em tamanho base e ampliado em tela pequena
-    if (m.sell) { const r = 25;   // vender: discreto, círculo escuro com X vermelho e o valor pequeno embaixo
-      ctx.beginPath(); ctx.arc(m.x, m.y, r, 0, 2*Math.PI); ctx.fillStyle = 'rgba(40,14,10,.82)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#8a2a1c'; ctx.stroke();
-      ctx.lineCap = 'round'; const k = r*.42; ctx.beginPath(); ctx.moveTo(m.x - k, m.y - k); ctx.lineTo(m.x + k, m.y + k); ctx.moveTo(m.x + k, m.y - k); ctx.lineTo(m.x - k, m.y + k);
-      ctx.lineWidth = 8; ctx.strokeStyle = '#2a0c08'; ctx.stroke(); ctx.lineWidth = 5; ctx.strokeStyle = '#e8432f'; ctx.stroke();
-      txt('+' + m.value, m.x, m.y + r + 13, 19, { align:'center', fill:'#f3d9a0' }); ctx.restore(); continue; }
-    const br = m0.r/HUD.s; ctx.globalAlpha = m.cost == null || ok ? 1 : .6; imgC('botao', m.x, m.y, 2*br);
-    if (m.build) { const c = LOOK[m.build].cor;   // cor e nome do tipo
-      ctx.beginPath(); ctx.arc(m.x, m.y, br - 4, 0, 7); ctx.strokeStyle = c; ctx.lineWidth = 4; ctx.stroke();
-      txt(TT[m.build].nome, m.x, m.y - br - 12, 20, { align:'center', fill:c }); }
-    if (m.img) { const im = IM[m.img], s = m.clear ? 34 : br*1.25, k = s/Math.max(im.width, im.height), w = im.width*k, h = im.height*k; ctx.drawImage(im, m.x - w/2, m.y - h/2, w, h); }
-    if (m.clear) txt('Limpar', m.x, m.y - 50, 20, { align:'center', fill:'#f3d9a0' });
-    if (m.fix) txt('Consertar', m.x, m.y - br - 12, 20, { align:'center', fill:'#f3d9a0' });
-    if (m.up) txt('▲', m.x + 22, m.y - 20, 22, { align:'center', fill:'#9ff0ff' });
-    if (m.cost == null) txt('MÁX', m.x, m.y, 20, { align:'center' });
-    ctx.globalAlpha = 1;
-    if (m.cost != null) { imgC('moeda', m.x - 20, m.y + br + 12, 22); txt(String(m.cost), m.x - 6, m.y + br + 13, 22, { fill: ok ? '#ffe27a' : '#ff9b8a' }); }
+  if (ALTO.has(i)) { const b = menuBtns(i)[0], baixo = y + 66*HUD.s, ty = b.y < y ? (baixo <= VR[3] - 24*HUD.s ? baixo : b.y - 112*HUD.s) : b.y + 82*HUD.s;   // colina: avisa o bônus embaixo da plataforma (em cima fica a barra de vida da torre)
+    ctx.save(); ctx.translate(Math.max(VR[0] + 110*HUD.s, Math.min(VR[2] - 110*HUD.s, x)), ty); ctx.scale(HUD.s, HUD.s); pilulaD(-122, -16, 244, 32); dtxt('Colina: +25% de alcance', 0, 0, 20, { align:'center', fill:'#c8f59a' }); ctx.restore(); }
+  const preco = (y, v, ok) => { pilulaD(-40, y - 15, 80, 30); imgC('moeda', -22, y, 26); dtxt(v, -6, y, 22, { fill: ok ? '#ffd23f' : '#ff9b8a' }); };   // preço sempre em ouro: é a moeda da partida
+  for (const m0 of menuBtns(i)) { const ok = m0.cost != null && S.gold >= m0.cost;
+    ctx.save(); ctx.translate(m0.x, m0.y); ctx.scale(HUD.s, HUD.s); const br = m0.r/HUD.s;   // desenhado em tamanho base e ampliado em tela pequena
+    if (m0.sell) {   // vender: botão azul médio com a pilha de moedas e o valor que volta embaixo
+      circ3d(0, 0, br, BT.madeiraEsc); imgC('moeda', br*.2, br*.1, br*.95); imgC('moeda', -br*.16, -br*.16, br*.95);
+      preco(br + 12, '+' + m0.value, true); dtxt('Vender', 0, -br - 14, 22, { align:'center' }); ctx.restore(); continue; }
+    circ3d(0, 0, br, m0.cost == null || ok ? BT.madeira : BT.ardosia);   // sem ouro: ardósia apagada (nunca transparente)
+    if (m0.build) { const c = LOOK[m0.build].cor; ctx.beginPath(); ctx.arc(0, -1, br - 5, 0, 7); ctx.strokeStyle = c; ctx.lineWidth = 4; ctx.stroke();   // cor e nome do tipo
+      dtxt(TT[m0.build].nome, 0, -br - 14, 22, { align:'center', fill:c }); }
+    if (m0.img) { if (!(m0.cost == null || ok)) ctx.filter = 'saturate(.35) brightness(.85)'; iconFit(m0.img, 0, -1, m0.clear ? 40 : br*1.2, m0.clear ? 2.2 : 0); ctx.filter = 'none'; }
+    if (m0.clear) dtxt('Limpar', 0, -br - 14, 22, { align:'center' });
+    if (m0.up || m0.fix) dtxt(m0.fix ? 'Consertar' : 'Melhorar', 0, -br - 14, 22, { align:'center', fill:'#8ef05a' });
+    if (m0.up && m0.cost != null) { const bx = br*.72, by = -br*.72;   // selo de melhorar, no canto do botão
+      ctx.beginPath(); ctx.arc(bx, by, 14, 0, 7); ctx.fillStyle = '#33b324'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(bx, by - 7); ctx.lineTo(bx + 7, by + 4.5); ctx.lineTo(bx - 7, by + 4.5); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); }
+    if (m0.cost == null) dtxt('MÁX', 0, 0, 22, { align:'center', fill:'#ffd23f' });
+    if (m0.cost != null) preco(br + 12, String(m0.cost), ok);
     ctx.restore(); }
   ctx.restore();
 }
 // botões do menu: plataforma vazia mostra os dois tipos; torre mostra a melhoria com a cara do próximo nível
 function menuBtns(i) { const [x, y] = SPOTS[i], t = S.towers[i];
-  const hs = HUD.s, cx = v => Math.max(VR[0] + 46*hs, Math.min(VR[2] - 46*hs, v));
-  if (S.fechada.has(i)) { const up = y - 78*hs - 38*hs - 62*hs >= VR[1] + 4;
-    return [{ x: cx(x), y: up ? y - 78*hs : y + 84*hs, r:38*hs, clear:true, img:'obst' + FECHADA[i], cost:limparCusto() }]; }
-  if (!t && ARMA_SPOT[i]) { const k = ARMA_SPOT[i], by = Math.max(VR[1] + 80*hs, Math.min(VR[3] - 150*hs, y)); return [{ x: cx(x - 100*hs), y: by, r:38*hs, build:k, img:ICONE[k], cost:TT[k].lv[0].cost }]; }   // à esquerda do castelo: embaixo fica o botão da onda   // castelo: só a arma daquele lugar
+  const hs = HUD.s, cx = v => Math.max(VR[0] + 52*hs, Math.min(VR[2] - 52*hs, v));   // o botão de vender agora tem o tamanho dos outros
+  if (S.fechada.has(i)) { const up = y - 78*hs - 38*hs - 62*hs >= VR[1] + 4 && !(cx(x) - 38*hs < HUD.x + 206*hs && y - 78*hs - 88*hs < HUD.y + 108*hs);   /* embaixo do painel do canto não: vai para baixo da plataforma */
+    const lado = !up && cx(x) - 38*hs < HUD.x + 206*hs && y - 166*hs < HUD.y + 108*hs;   /* só desce se não for embaixo do painel; senão vai para a direita das pedras */
+    return [{ x: lado ? cx(x + 100*hs) : cx(x), y: lado ? y + 12*hs : up ? y - 78*hs : y + 84*hs, r:38*hs, clear:true, img:'obst' + FECHADA[i], cost:limparCusto() }]; }
+  if (!t && ARMA_SPOT[i]) { const k = ARMA_SPOT[i], by = Math.max(VR[1] + 80*hs, Math.min(VR[3] - 150*hs, y)); return [{ x: cx(x - 100*hs), y: by, r:38*hs, build:k, img:ICONE[k], cost:precoT(TT[k].lv[0].cost) }]; }   // à esquerda do castelo: embaixo fica o botão da onda   // castelo: só a arma daquele lugar
   if (!t) {   // em círculo em volta da plataforma: os 4 tipos nas diagonais; o círculo inteiro (com nome e preço) cabe na tela
     const R = 90*hs, d = R*Math.SQRT1_2, mx = d + 46*hs, myT = d + 38*hs + 30*hs, myB = d + 38*hs + 30*hs;
-    const ox = Math.max(VR[0] + mx, Math.min(VR[2] - mx, x)), oy = Math.max(VR[1] + myT, Math.min(VR[3] - myB, y - 22));
-    return TIPOS.map((k, j) => ({ x: ox + (j % 2 ? d : -d), y: oy + (j < 2 ? -d : d), r:34*hs, build:k, img:ICONE[k], cost:TT[k].lv[0].cost })); }
-  const T = TT[t.type], n = t.lvl + 1, uy = y - 62*hs - 38*hs - 62*hs >= VR[1] + 4 ? y - 62*hs : y + 40*hs;   // com o rótulo "Vender" em cima
-  if (t.obra > 0) return [{ x: cx(x - 78*hs), y: uy + 14*hs, r:25*hs, sell:true, value: t.gasto }];
+    let ox = Math.max(VR[0] + mx, Math.min(VR[2] - mx, x)); let oy = Math.max(VR[1] + myT, Math.min(VR[3] - myB, y - 22));
+    if (oy - d - 68*hs < HUD.y + 108*hs && ox - d - 46*hs < HUD.x + 206*hs) { const oy2 = HUD.y + 108*hs + SP.sm*hs + d + 68*hs;   /* o painel do canto não cobre o botão da esquerda: o círculo desce, ainda centrado na plataforma */
+      if (oy2 <= VR[3] - myB) oy = oy2; else ox = Math.max(ox, HUD.x + 206*hs + SP.sm*hs + d + 46*hs); }
+    return tiposOk().map((k, j) => ({ x: ox + (j % 2 ? d : -d), y: oy + (j < 2 ? -d : d), r:34*hs, build:k, img:ICONE[k], cost:precoT(TT[k].lv[0].cost) })); }
+  const T = TT[t.type], n = t.lvl + 1, uy = y - 62*hs - 38*hs - 62*hs >= VR[1] + 4 && !(cx(x - 78*hs) - 34*hs < HUD.x + 206*hs && y - 62*hs - 34*hs < HUD.y + 108*hs) ? y - 62*hs : y + 40*hs;   /* nem embaixo do painel do canto */   // com o rótulo "Vender" em cima
+  if (t.obra > 0) return [{ x: cx(x - 78*hs), y: uy, r:34*hs, sell:true, value: t.gasto }];
   if (t.ruina) return [{ x: cx(x + 92*hs), y: uy, r:38*hs, fix:true, img:'ic_obra', cost: consertoCusto(t) },   // ruína: consertar com o martelo, ou vender o que sobrou
-                       { x: cx(x - 78*hs), y: uy + 14*hs, r:25*hs, sell:true, value: Math.round(sellValue(t)*.4) }];   // em obra: só cancelar, devolvendo tudo o que a obra custou
-  return [{ x: cx(x + 92*hs), y: uy, r:38*hs, up:true, img: n < 3 ? ICONE[t.type] : null, cost: n < 3 ? T.lv[n].cost : null },
-          { x: cx(x - 78*hs), y: uy + 14*hs, r:25*hs, sell:true, value: sellValue(t) }]; }
+                       { x: cx(x - 78*hs), y: uy, r:34*hs, sell:true, value: Math.round(sellValue(t)*.4) }];   // em obra: só cancelar, devolvendo tudo o que a obra custou
+  return [{ x: cx(x + 92*hs), y: uy, r:38*hs, up:true, img: n < maxLvl() ? ICONE[t.type] : null, cost: n < maxLvl() ? precoT(T.lv[n].cost) : null },
+          { x: cx(x - 78*hs), y: uy, r:34*hs, sell:true, value: sellValue(t) }]; }
 // vender devolve 70% de tudo o que foi gasto na torre: quanto mais melhorada, mais ela vale
 const sellValue = t => Math.round(.7*TT[t.type].lv.slice(0, t.lvl + 1).reduce((a, l) => a + l.cost, 0));
 
@@ -850,7 +934,8 @@ const INK = '#4a2c10', INK2 = '#6b3a12', INK3 = '#7a5a30', BH = 58;
 const R = (x, y, w, h) => ({ x, y, w, h });
 const insetR = (r, f, pad = SP.md) => R(r.x + r.w*f.x0 + pad, r.y + r.h*f.y0 + pad, r.w*(f.x1 - f.x0) - 2*pad, r.h*(f.y1 - f.y0) - 2*pad);
 const paperH = contentH => (contentH + 2*SP.md)/(PAPER.y1 - PAPER.y0);   // altura do pergaminho para um conteúdo
-let AUD = [];
+let AUD = [], ESCURO = 0;   /* ESCURO > 0: desenhando dentro de um painel escuro */
+const ESCURO_COR = { [INK2]:'#ffd23f', [INK3]:'#f3dcb4', '#7a4a22':'#f3dcb4' };
 function toCss(r) { const m = ctx.getTransform(), a = m.transformPoint(new DOMPoint(r.x, r.y)), b = m.transformPoint(new DOMPoint(r.x + r.w, r.y + r.h));
   return R(Math.min(a.x, b.x)/DPR, Math.min(a.y, b.y)/DPR, Math.abs(b.x - a.x)/DPR, Math.abs(b.y - a.y)/DPR); }
 function reg(kind, r, o = {}) { const k = Math.hypot(ctx.getTransform().a, ctx.getTransform().b)/DPR;
@@ -882,7 +967,7 @@ const stackH = (items, gap) => items.filter(Boolean).reduce((a, it) => a + it.h,
 function fitSize(s, max, w, weight = 800) { ctx.font = `${weight} ${max}px "Baloo 2", system-ui, sans-serif`; const m = ctx.measureText(s).width; return m <= w ? max : Math.floor(max*w/m*10)/10; }
 function ptxt(s, x, y, size, align = 'left', fill = INK, weight = 800) { ctx.font = `${weight} ${size}px "Baloo 2", system-ui, sans-serif`; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillStyle = fill; ctx.fillText(s, x, y); }
 // texto numa linha: encolhe até caber na largura do retângulo
-function label(s, r, size, o = {}) { const wt = o.weight || 800, sz = fitSize(s, size, r.w - (o.stroke ? size*.22 : 0), wt), align = o.align || 'center';
+function label(s, r, size, o = {}) { if (ESCURO && !o.stroke) o = { ...o, stroke:'#1b1030', fill: ESCURO_COR[o.fill] || '#ffffff' }; const wt = o.weight || 800, sz = fitSize(s, size, r.w - (o.stroke ? size*.22 : 0), wt), align = o.align || 'center';
   const x = align === 'left' ? r.x + (o.stroke ? sz*.11 : 0) : align === 'right' ? r.x + r.w - (o.stroke ? sz*.11 : 0) : r.x + r.w/2, y = r.y + r.h/2;
   if (o.stroke) txt(s, x, y, sz, { align, fill:o.fill, stroke:o.stroke }); else ptxt(s, x, y, sz, align, o.fill || INK, wt);
   ctx.font = `${wt} ${sz}px "Baloo 2", system-ui, sans-serif`; const tw = ctx.measureText(s).width + (o.stroke ? sz*.22 : 0);
@@ -896,21 +981,71 @@ function wrap(s, x, y, maxW, lh) { const L = lines(s, parseFloat(ctx.font.split(
 const T = (s, size, o = {}) => ({ h: Math.round(size*1.3), draw: (r, box) => label(s, r, size, { box, ...o }) });
 const Para = (s, size, w, o = {}) => { const L = lines(s, size, w), lh = Math.round(size*1.3);
   return { h: lh*L.length, draw: (r, box) => L.forEach((l, i) => label(l, R(r.x, r.y + i*lh, r.w, lh), size, { weight:700, box, ...o })) }; };
-const B = (s, w, fn, group, box) => ({ h: BH, draw: r => btn(s, R(r.x + (r.w - w)/2, r.y, w, BH), fn, { group, box }) });
-function btn(s, r, fn, o = {}) { img('placa', r.x, r.y, r.w, r.h);
-  label(s, insetR(r, SIGN, 0), o.size || r.h*.42, { stroke:'#2a1a0e', fill:'#fff8e6', parent:true, box:insetR(r, SIGN, 0) });
-  reg('btn', r, { box:o.box, group:o.group, hit:true, label:`botão ${s}` }); addHit(r.x + r.w/2, r.y + r.h/2, r.w, r.h, fn); }
+const B = (s, w, fn, group, box, cor) => ({ h: BH, draw: r => btn(s, R(r.x + (r.w - w)/2, r.y, w, BH), fn, { group, box, cor }) });
+// botão 3D (regras visuais): azul por padrão, amarelo para a ação principal da tela
+function btn(s, r, fn, o = {}) { const f = btn3d(r, o.cor || BT.madeira, fn, { box:o.box, group:o.group, label:`botão ${s}` });
+  dlabel(s, R(f.x + SP.sm, f.y, f.w - 2*SP.sm, f.h), o.size || Math.min(30, f.h*.64), { box:f, parent:true }); }
 // linha de botões lado a lado, centralizada, mesmo tamanho e mesmo vão
 const Row = (labels, w, gap, group, box) => ({ h: BH, draw: r => { const tot = labels.length*w + gap*(labels.length - 1); let x = r.x + (r.w - tot)/2;
-  for (const [s, fn] of labels) { btn(s, R(x, r.y, w, BH), fn, { group, box }); x += w + gap; } } });
-// pergaminho com conteúdo: a altura sai do conteúdo; o conteúdo fica centralizado no papel liso
-const Scroll = (w, items, gap, minH = 0) => { const ch = stackH(items, gap); return { h: Math.max(minH, paperH(ch)), draw: r => {
-  const pr = R(r.x + (r.w - w)/2, r.y, w, r.h); img('pergaminho', pr.x, pr.y, pr.w, pr.h); const ib = insetR(pr, PAPER);
-  items.forEach(it => { const d = it.draw; it.draw = rr => d(rr, ib); }); vstack(ib, items, gap); } }; };
+  for (const [s, fn, cor] of labels) { btn(s, R(x, r.y, w, BH), fn, { group, box, cor }); x += w + gap; } } });
+// painel azul escuro com conteúdo (substitui o pergaminho): a altura sai do conteúdo, com 24 de folga em volta
+function painel(r) { ctx.save(); ctx.beginPath(); ctx.roundRect(r.x, r.y + 6, r.w, r.h, 20); ctx.fillStyle = 'rgba(10,5,25,.45)'; ctx.fill();
+  const g = ctx.createLinearGradient(0, r.y, 0, r.y + r.h); g.addColorStop(0, '#8f5d34'); g.addColorStop(1, '#5c3a1f');
+  ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 20); ctx.fillStyle = g; ctx.fill(); ctx.save(); ctx.clip(); const hl = ctx.createLinearGradient(0, r.y, 0, r.y + Math.min(90, r.h*.4)); hl.addColorStop(0, 'rgba(255,255,255,.2)'); hl.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = hl; ctx.fillRect(r.x, r.y, r.w, r.h);
+  ctx.strokeStyle = 'rgba(40,20,8,.22)'; ctx.lineWidth = 2; for (let y = r.y + 44; y < r.y + r.h - 10; y += 44) { ctx.beginPath(); ctx.moveTo(r.x, y); ctx.lineTo(r.x + r.w, y); ctx.stroke(); } ctx.restore();   /* tábuas */
+  ctx.lineWidth = 4; ctx.strokeStyle = '#1b1030'; ctx.stroke(); ctx.restore(); }
+const Scroll = (w, items, gap, minH = 0, pad = SP.lg) => { const ch = stackH(items, gap); return { h: Math.max(minH, ch + 2*pad), draw: r => {
+  const pw = Math.min(w, r.w), pr = R(r.x + (r.w - pw)/2, r.y, pw, r.h); painel(pr); const ib = R(pr.x + pad, pr.y + pad, pr.w - 2*pad, pr.h - 2*pad);
+  items.forEach(it => { const d = it.draw; it.draw = rr => d(rr, ib); }); ESCURO++; vstack(ib, items, gap); ESCURO--; } }; };
 
 function addHit(x, y, w, h, fn) { const m = ctx.getTransform(), c = m.transformPoint(new DOMPoint(x, y)), k = Math.hypot(m.a, m.b); UIB.push({ x:c.x, y:c.y, w:w*k, h:h*k, fn }); }
 function roundBtn(b, draw, fn, on = true) { button(b, on); ctx.save(); ctx.translate(b.x, b.y); draw(); ctx.restore(); addHit(b.x, b.y, b.r*2.3, b.r*2.3, fn);
   reg('btn', R(b.x - b.r*1.1, b.y - b.r*1.1, b.r*2.2, b.r*2.2), { hit:true, label:'botão redondo' }); }
+// cristal da loja: pedra lapidada azul, desenhada (sem imagem nova)
+function gem(x, y, r) { ctx.save(); ctx.translate(x, y); ctx.lineJoin = 'round';   // contorno escuro igual ao dos ícones pintados, com luz de cima
+  const P = [[-r, -r*.25], [-r*.5, -r*.8], [r*.5, -r*.8], [r, -r*.25], [0, r]], path = () => { ctx.beginPath(); P.forEach(([a, b], i) => ctx[i ? 'lineTo' : 'moveTo'](a, b)); ctx.closePath(); };
+  path(); ctx.strokeStyle = '#2a1a0e'; ctx.lineWidth = Math.max(2.5, r*.18); ctx.stroke();
+  const g = ctx.createLinearGradient(0, -r, 0, r); g.addColorStop(0, '#8fe0ff'); g.addColorStop(1, '#1d6fc4'); path(); ctx.fillStyle = g; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-r, -r*.25); ctx.lineTo(r, -r*.25); ctx.lineTo(0, r); ctx.closePath(); ctx.fillStyle = 'rgba(10,60,140,.35)'; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-r*.5, -r*.8); ctx.lineTo(-r*.2, -r*.25); ctx.lineTo(r*.2, -r*.25); ctx.lineTo(r*.5, -r*.8); ctx.closePath(); ctx.fillStyle = 'rgba(235,252,255,.85)'; ctx.fill();
+  ctx.beginPath(); ctx.ellipse(-r*.45, -r*.05, r*.14, r*.3, .5, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fill(); ctx.restore(); }
+function raioIcon(x, y, r) { r *= 1.2; const W = 1.3;   /* W alarga o raio para ter a mesma massa do cristal */ ctx.save(); ctx.translate(x, y); ctx.lineJoin = 'round';
+  const path = () => { ctx.beginPath(); ctx.moveTo(r*.25*W, -r); ctx.lineTo(-r*.62*W, r*.12); ctx.lineTo(-r*.02*W, r*.12); ctx.lineTo(-r*.32*W, r); ctx.lineTo(r*.66*W, -r*.22); ctx.lineTo(r*.06*W, -r*.22); ctx.closePath(); };
+  path(); ctx.strokeStyle = '#2a1a0e'; ctx.lineWidth = Math.max(3, r*.2); ctx.stroke();
+  const g = ctx.createLinearGradient(-r*.5, -r, r*.4, r); g.addColorStop(0, '#ffe46a'); g.addColorStop(.5, '#ffb21a'); g.addColorStop(1, '#e0650a'); path(); ctx.fillStyle = g; ctx.fill();
+  ctx.save(); path(); ctx.clip(); ctx.beginPath(); ctx.moveTo(r*.25*W, -r); ctx.lineTo(-r*.62*W, r*.12); ctx.lineTo(-r*.4*W, r*.12); ctx.lineTo(r*.4*W, -r); ctx.closePath(); ctx.fillStyle = 'rgba(255,250,220,.5)'; ctx.fill(); ctx.restore(); ctx.restore(); }
+// desconto: etiqueta de preço vermelha com um "%" grande, contorno escuro como os outros ícones
+function descontoIcon(x, y, r) { ctx.save(); ctx.translate(x, y); ctx.lineJoin = 'round';
+  const path = () => { ctx.beginPath(); ctx.moveTo(-r*.95, -r*.85); ctx.lineTo(r*.4, -r*.85); ctx.lineTo(r, 0); ctx.lineTo(r*.4, r*.85); ctx.lineTo(-r*.95, r*.85); ctx.closePath(); };
+  path(); ctx.strokeStyle = '#2a1a0e'; ctx.lineWidth = Math.max(2.5, r*.15); ctx.stroke();
+  const g = ctx.createLinearGradient(0, -r*.85, 0, r*.85); g.addColorStop(0, '#ff8a66'); g.addColorStop(1, '#de3a24'); path(); ctx.fillStyle = g; ctx.fill();
+  ctx.font = `900 ${r*1.75}px "Baloo 2", system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = Math.max(2, r*.16); ctx.strokeStyle = '#2a1a0e'; ctx.strokeText('%', -r*.15, r*.08); ctx.fillStyle = '#fff8e6'; ctx.fillText('%', -r*.15, r*.08);
+  ctx.save(); path(); ctx.clip(); ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(-r, -r*.85, r*2, r*.38); ctx.fillStyle = 'rgba(90,10,0,.22)'; ctx.fillRect(-r, r*.5, r*2, r*.4); ctx.restore(); ctx.restore(); }   /* brilho em cima e sombra embaixo: volume como os ícones pintados */
+// nuvem de tempestade com volume (atrás do raio no cartão)
+function nuvem(x, y, r) { const C = [[-r*.5, r*.12, r*.48], [r*.1, -r*.15, r*.62], [r*.62, r*.15, r*.42]];
+  ctx.save(); ctx.lineWidth = Math.max(3, r*.16); ctx.strokeStyle = '#2a1a0e'; for (const [a, b, c] of C) { ctx.beginPath(); ctx.arc(x + a, y + b, c, 0, 7); ctx.stroke(); }
+  const g = ctx.createLinearGradient(0, y - r*.8, 0, y + r*.6); g.addColorStop(0, '#9aa3b8'); g.addColorStop(1, '#565d70'); ctx.fillStyle = g; for (const [a, b, c] of C) { ctx.beginPath(); ctx.arc(x + a, y + b, c, 0, 7); ctx.fill(); }
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.arc(x - r*.05, y - r*.35, r*.28, 0, 7); ctx.fill(); ctx.restore(); }
+// imagem dentro do círculo do cartão: mede onde o desenho está (sem a sobra transparente) para todos ocuparem o mesmo tanto e ficarem no centro
+const BBOX = {};
+function bboxOf(k) { if (BBOX[k]) return BBOX[k]; const im = IM[k], c = document.createElement('canvas'), w = c.width = Math.min(256, im.width), h = c.height = Math.round(im.height*w/im.width), g = c.getContext('2d');
+  g.drawImage(im, 0, 0, w, h); const d = g.getImageData(0, 0, w, h).data; let x0 = w, y0 = h, x1 = 0, y1 = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y*w + x)*4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const s = im.width/w; return BBOX[k] = [x0*s, y0*s, (x1 - x0 + 1)*s, (y1 - y0 + 1)*s]; }
+const SIL = {};
+function silhueta(k) { if (SIL[k]) return SIL[k]; const im = IM[k], c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d');
+  g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#2a1a0e'; g.fillRect(0, 0, c.width, c.height); return SIL[k] = c; }
+function iconFit(k, x, y, size, borda = 2.2) { const im = IM[k], [bx, by, bw, bh] = bboxOf(k), q = size/Math.max(bw, bh), dx = x - (bx + bw/2)*q, dy = y - (by + bh/2)*q, w = im.width*q, h = im.height*q;
+  if (borda) for (let a = 0; a < 8; a++) ctx.drawImage(silhueta(k), dx + Math.cos(a*Math.PI/4)*borda, dy + Math.sin(a*Math.PI/4)*borda, w, h);
+  ctx.drawImage(im, dx, dy, w, h); }
+// selo redondo dourado com um número (ex.: "3" no Nível 3)
+function selo(s, x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = '#ffd23f'; ctx.fill(); ctx.lineWidth = Math.max(2, r*.22); ctx.strokeStyle = '#2a1a0e'; ctx.stroke();
+  ctx.font = `800 ${r*1.5}px "Baloo 2", system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#2a1a0e'; ctx.fillText(s, x, y + r*.08); }
+// número com o cristal na frente, centralizado no retângulo; devolve a largura
+function gemNum(s, r, size, o = {}) { ctx.font = `800 ${size}px "Baloo 2", system-ui, sans-serif`; const gw = size*.95, tw = ctx.measureText(s).width + size*.22, w = gw + SP.xs + tw;
+  const x = o.align === 'left' ? r.x : r.x + (r.w - w)/2, cy = r.y + r.h/2; gem(x + gw/2, cy, gw/2);
+  label(s, R(x + gw + SP.xs, r.y, tw, r.h), size, { align:'left', stroke:o.stroke || '#123a5c', fill:o.fill || '#bff0ff', box:o.box, parent:o.parent });
+  if (!o.parent) reg('img', R(x, cy - gw/2, gw, gw), { box:o.box, label:'cristal' }); return w; }
 function stars3(x, y, n, r, gap) { for (let i = 0; i < 3; i++) { ctx.save(); if (i >= n) ctx.globalAlpha *= .3; star(x + (i - 1)*gap, y, r); ctx.restore(); } }
 function dimAll(a) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(14,10,30,${a})`; ctx.fillRect(0, 0, cv.width, cv.height); ctx.restore(); }
 function drawCover(k, zoom) { const im = IM[k], vw = UV[2] - UV[0], vh = UV[3] - UV[1], s = Math.max(vw/im.width, vh/im.height)*zoom;
@@ -929,9 +1064,14 @@ function soundIcon() { ctx.fillStyle = '#fff8e6'; ctx.strokeStyle = '#fff8e6'; c
 // área de conteúdo da tela (dentro da margem segura) e os botões de canto ao lado dela
 function screenBox() { const x0 = Math.max(SP.md, UV[0] + UI.inL + SP.md), y0 = Math.max(SP.md, UV[1] + UI.inT + SP.md);
   const x1 = Math.min(UW - SP.md, UV[2] - UI.inR - SP.md), y1 = Math.min(UH - SP.md, UV[3] - UI.inB - SP.md); return R(x0, y0, x1 - x0, y1 - y0); }
-function cornerBtns() { const x = UV[2] - UI.inR - SP.md - 33, y = UV[1] + UI.inT + SP.md + 33;
-  roundBtn({ x, y, r:30 }, soundIcon, () => SFX.toggle(), SFX.on);
-  if (FS.can) roundBtn({ x: x - 72, y, r:30 }, fsIcon, () => FS.pedir()); }
+// som e tela cheia: só no menu principal, como botões 3D quadrados no canto direito
+function cornerBtns() { const x1 = UV[2] - UI.inR - SP.md, y = UV[1] + UI.inT + SP.md;
+  const um = (x, icon, fn, on) => { const f = btn3d(R(x, y, TB, TB), on ? BT.madeira : BT.madeiraEsc, fn, { group:'canto', label:'botão de canto' }); ctx.save(); ctx.translate(f.x + f.w/2, f.y + f.h/2); icon(); ctx.restore(); };
+  um(x1 - TB, soundIcon, () => SFX.toggle(), SFX.on); if (FS.can) um(x1 - 2*TB - SP.sm, fsIcon, () => FS.pedir(), true);
+  um(x1 - (FS.can ? 3 : 2)*TB - (FS.can ? 2 : 1)*SP.sm, gearIcon, () => ajustes(UI.screen), true); }   // engrenagem: configurações
+function gearIcon() { ctx.fillStyle = '#ffffff'; ctx.beginPath();
+  for (let i = 0; i < 16; i++) { const a = i*Math.PI/8 - Math.PI/16, r = i % 2 ? 11 : 15; ctx.lineTo(Math.cos(a)*r, Math.sin(a)*r); ctx.lineTo(Math.cos(a + Math.PI/8)*r, Math.sin(a + Math.PI/8)*r); }
+  ctx.closePath(); ctx.fill(); ctx.fillStyle = '#a8692f'; ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, 7); ctx.fill(); }   /* miolo na cor do botão de madeira */
 
 function drawScreen() {
   ctx.setTransform(UT); const t = UI.t, b = screenBox();
@@ -942,69 +1082,173 @@ function drawScreen() {
     if (t > .8) reg('img', R(-lw/2, -lh/2, lw, lh), { label:'logo' }); ctx.restore();
     if (t > 1) { const a = cl((t - 1)/.4), g = ctx.createLinearGradient(0, UV[3] - 110, 0, UV[3]);
       g.addColorStop(0, 'rgba(14,10,30,0)'); g.addColorStop(1, `rgba(14,10,30,${.6*a})`); ctx.fillStyle = g; ctx.fillRect(UV[0], UV[3] - 110, UV[2] - UV[0], 110);
-      ctx.save(); ctx.globalAlpha = a*(.7 + .3*Math.sin(t*3.2)); label('Toque para começar', R(b.x, b.y + b.h - 44, b.w, 44), 34, { stroke:'#2a1a0e', fill:'#fff8e6', box:b }); ctx.restore();
+      ctx.save(); ctx.globalAlpha = a*(.7 + .3*Math.sin(t*3.2)); dlabel('Toque para começar', R(b.x, b.y + b.h - 48, b.w, 48), 38, { box:b }); ctx.restore();
     if (IOS_DICA) { ctx.save(); ctx.globalAlpha = a; label('Tela cheia no iPhone: Compartilhar → Adicionar à Tela de Início', R(b.x, b.y + 6, b.w, 30), 20, { stroke:'#2a1a0e', fill:'#ffe08a', box:b }); ctx.restore(); } }
     return; }
-  cornerBtns();
+  if (UI.screen === 'menu') cornerBtns();   // som e tela cheia só no menu principal (regras visuais)
   if (UI.screen === 'menu') {
     const going = UI.played && !S.end && S.mode !== 'won' && S.mode !== 'lost';
     const items = going ? [['Continuar', () => go('game')], ['Novo jogo', newGame]] : [['Jogar', newGame]];
-    items.push(['Placar', () => go('scores')], ['Como jogar', () => go('howto')]);
+    items.push(['Loja', () => { UI.aba = 0; go('loja'); }], ['Placar', () => go('scores')], ['Como jogar', () => go('howto')]);
     const best = SAVE.get('melhor', { pts:0, est:0 });
     const logoItem = { h:190, flex:true, min:110, draw: r => { const w = r.h*IM.logo.width/IM.logo.height; ctx.drawImage(IM.logo, r.x + (r.w - w)/2, r.y, w, r.h); reg('img', R(r.x + (r.w - w)/2, r.y, w, r.h), { box:b, label:'logo' }); } };
-    const rec = best.pts > 0 && { h:30, draw: r => { const s = `Recorde: ${best.pts} pontos`; ctx.font = '800 24px "Baloo 2", system-ui, sans-serif';
-      const tw = ctx.measureText(s).width + 24*.22, sw = 3*26, tot = tw + SP.sm + sw, x = r.x + (r.w - tot)/2;
-      label(s, R(x, r.y, tw, r.h), 24, { stroke:'#2a1a0e', fill:'#ffe27a', box:b }); stars3(x + tw + SP.sm + sw/2, r.y + r.h/2, best.est, 12, 26); } };
-    vstack(b, [logoItem, ...items.map(([l, f]) => B(l, 270, f, 'menu', b)), rec], SP.md);
+    const rec = best.pts > 0 && { h:44, draw: r => { const s = `Recorde ${best.pts}`; ctx.font = `400 28px ${FD}`;   /* pílula escura como a do saldo */
+      const tw = ctx.measureText(s).width + 28*.24, sw = 3*34, tot = tw + SP.md + sw, x = r.x + SP.md;   /* no canto de baixo, à esquerda */
+      ctx.save(); ctx.beginPath(); ctx.roundRect(x - SP.md, r.y, tot + 2*SP.md, r.h, r.h/2); ctx.fillStyle = 'rgba(15,10,35,.8)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.stroke(); ctx.restore();
+      dlabel(s, R(x, r.y, tw, r.h), 28, { align:'left', fill:'#ffd23f', box:b, parent:true }); stars3(x + tw + SP.md + sw/2, r.y + r.h/2, best.est, 15, 34);
+      reg('img', R(x - SP.md, r.y, tot + 2*SP.md, r.h), { box:b, label:'recorde' }); } };
+    saldo(b, b.x, false);   /* cristal = moeda de fora da partida, mostrada no menu */
+    vstack(b, [logoItem, ...items.map(([l, f], i) => B(l, 300, f, 'menu', b, i ? BT.madeira : BT.amarelo))], SP.md);
+    if (rec) rec.draw(R(b.x, b.y + b.h - rec.h, b.w, rec.h));
     return; }
+  if (UI.screen === 'loja') { drawLoja(b); return; }
   let panel;
   if (UI.screen === 'howto') {
-    const tips = [['fogo', 'Mago acerta forte. Fogo queima vários.'],
-                  ['gelo', 'Gelo deixa lento. Mira acerta longe.'],
+    const tips = [['ic_fogo', 'Mago acerta forte. Fogo queima vários.'],
+                  ['ic_gelo', 'Gelo deixa lento. Mira acerta longe.'],
                   ['up', 'Toque na torre: melhorar ou vender.'],
                   ['coracao', 'As ondas não param. Aguente o máximo!']];
-    const tip = ([ic, s]) => ({ h:36, draw: (r, box) => { const ix = r.x + 18;
-      if (['torre', 'fogo', 'gelo', 'mira'].includes(ic)) { const im = IM[ic === 'torre' ? 'torre' : ic + '3'], h = 36, w = h*im.width/im.height; ctx.drawImage(im, ix - w/2, r.y, w, h); }
-      else if (ic === 'up') { imgC('botao', ix, r.y + 18, 34); txt('▲', ix, r.y + 17, 16, { align:'center', fill:'#9ff0ff' }); }
-      else imgC(ic, ix, r.y + 18, 30);
-      reg('img', R(r.x, r.y, 36, 36), { box, label:'ícone' }); label(s, R(r.x + 36 + SP.sm, r.y, r.w - 36 - SP.sm, r.h), 22, { align:'left', weight:700, box }); } });
-    panel = Scroll(800, [T('Como jogar', 38, { fill:INK2 }), ...tips.map(tip)], SP.xs);
+    const IH = 64, tip = ([ic, s]) => ({ h:IH, draw: (r, box) => { const ix = r.x + IH/2, iy = r.y + IH/2;
+      if (['torre', 'fogo', 'gelo', 'mira'].includes(ic)) { const im = IM[ic === 'torre' ? 'torre' : ic + '3'], w = IH*im.width/im.height; ctx.drawImage(im, ix - w/2, r.y, w, IH); }
+      else if (ic === 'up') { ctx.save(); ctx.translate(ix, iy); ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(22, 0); ctx.lineTo(9, 0); ctx.lineTo(9, 22); ctx.lineTo(-9, 22); ctx.lineTo(-9, 0); ctx.lineTo(-22, 0); ctx.closePath();
+        ctx.lineWidth = 7; ctx.strokeStyle = '#1b1030'; ctx.stroke(); ctx.fillStyle = '#8ef05a'; ctx.fill(); ctx.restore(); }   /* seta de melhorar, sem círculo */
+      else iconFit(ic, ix, iy, IH*.9, 3);
+      reg('img', R(r.x, r.y, IH, IH), { box, label:'ícone' }); label(s, R(r.x + IH + SP.md, r.y, r.w - IH - SP.md, r.h), 32, { align:'left', box }); } });
+    panel = Scroll(820, tips.map(tip), SP.md);
+  } else if (UI.screen === 'ajustes') {
+    const opcao = (nome, on, fn) => ({ h:BH, draw: (r, box) => { const bw = 220;
+      label(nome, R(r.x, r.y, r.w - bw - SP.md, BH), 32, { align:'left', box });
+      btn(on ? 'Ligado' : 'Desligado', R(r.x + r.w - bw, r.y, bw, BH), fn, { group:'ajustes', box, cor: on ? BT.verde : BT.ardosia }); } });
+    panel = Scroll(820, [opcao('Som', SFX.on, () => SFX.toggle()),
+      opcao('Cenário animado', AJUSTE.cenario, () => { AJUSTE.cenario = Ambiente.on = !AJUSTE.cenario; SAVE.set('cenario', AJUSTE.cenario); }),
+      T('Desligue o cenário para o jogo ficar mais leve.', 24, { fill:'#7a4a22' })], SP.md);
   } else {
     const tab = SAVE.get('placar', []);
-    const row = (e, i) => ({ h:30, draw: (r, box) => { label(`${i + 1}.`, R(r.x, r.y, 34, r.h), 24, { align:'left', fill:'#7a4a22', box });
-      label(e.nome, R(r.x + 40, r.y, r.w - 40 - 96 - 84 - 2*SP.sm, r.h), 24, { align:'left', box });
-      label(String(e.pts), R(r.x + r.w - 84 - SP.sm - 96, r.y, 96, r.h), 24, { align:'right', fill:INK2, box });
-      stars3(r.x + r.w - 42, r.y + r.h/2, e.est, 12, 26); reg('img', R(r.x + r.w - 84, r.y + 3, 84, 24), { box, label:'estrelas' }); } });
-    const body = tab.length ? tab.map(row) : [Para('Ninguém no placar ainda. Vença a partida e salve seu nome!', 22, 420)];
-    panel = Scroll(740, [{ h:48, draw: (r, box) => label('Placar', r, 38, { fill:INK2, box }) }, ...body], SP.xs);
+    const row = (e, i) => ({ h:42, draw: (r, box) => { label(`${i + 1}.`, R(r.x, r.y, 44, r.h), i < 3 ? 32 : 28, i < 3 ? { align:'left', stroke:'#1b1030', fill:['#ffd23f', '#e6ecf5', '#f0a060'][i], box } : { align:'left', fill:'#7a4a22', box });
+      label(e.nome, R(r.x + 52, r.y, r.w - 52 - 120 - 108 - 2*SP.md, r.h), 28, { align:'left', box });
+      label(String(e.pts), R(r.x + r.w - 108 - SP.md - 120, r.y, 120, r.h), 30, { align:'right', fill:INK2, box });
+      stars3(r.x + r.w - 54, r.y + r.h/2, e.est, 15, 34); reg('img', R(r.x + r.w - 108, r.y + 2, 108, 34), { box, label:'estrelas' }); } });
+    const body = tab.length ? tab.map(row) : [Para('Ninguém no placar ainda. Vença a partida e salve seu nome!', 26, 560)];
+    panel = Scroll(820, body, SP.sm);
   }
-  vstack(b, [panel, B('Voltar', 230, () => go('menu'), 'voltar', b)], SP.md);
+  topo(b, { howto:'Como jogar', ajustes:'Configurações' }[UI.screen] || 'Placar', () => go(UI.screen === 'ajustes' ? AJUSTE.volta : 'menu'));
+  panel.draw(R(b.x, b.y + TB + SP.md, b.w, panel.h));   /* mesma caixa nas duas telas: não pula ao trocar */
 }
+
+// loja: saldo no alto, abas, cartões 2 por linha (ícone, nome, nível, descrição, preço) e Voltar
+// ---- loja no estilo Brawl Stars (regras visuais em QUALIDADE.md) ----
+const FD = '"Lilita One", "Baloo 2", system-ui, sans-serif';   // fonte de destaque: título, nome, número e botão
+const LCOR = [['#d9a066', '#8a5530'], ['#ffc93c', '#ef6f1a'], ['#c77bff', '#6a2fd6']];   // cor dos cartões por aba: torres, bônus, escola
+// texto de destaque: contorno escuro grosso e sombra para baixo; encolhe até caber na largura
+function dlabel(s, r, size, o = {}) { ctx.save(); ctx.font = `400 ${size}px ${FD}`; let w = ctx.measureText(s).width + size*.24;
+  if (w > r.w) { size = Math.floor(size*r.w/w*10)/10; ctx.font = `400 ${size}px ${FD}`; w = ctx.measureText(s).width + size*.24; }
+  const align = o.align || 'center', x = align === 'left' ? r.x + size*.12 : align === 'right' ? r.x + r.w - size*.12 : r.x + r.w/2, y = r.y + r.h/2;
+  ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = size*.24; ctx.strokeStyle = '#1b1030'; ctx.fillStyle = '#1b1030';
+  ctx.strokeText(s, x, y + size*.1); ctx.fillText(s, x, y + size*.1); ctx.strokeText(s, x, y); ctx.fillStyle = o.fill || '#ffffff'; ctx.fillText(s, x, y); ctx.restore();
+  const tx = align === 'left' ? r.x : align === 'right' ? r.x + r.w - w : r.x + (r.w - w)/2;
+  reg('text', R(tx, y - size*.62, w, size*1.24), { box:o.box, font:size, label:`texto "${s}"`, parent:o.parent }); return w; }
+// botão 3D: contorno escuro, degrau mais escuro embaixo, face em degradê e brilho no alto; devolve a face
+function btn3d(r, cor, fn, o = {}) { const d = 6; ctx.save();
+  ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 14); ctx.fillStyle = '#1b1030'; ctx.fill();
+  ctx.beginPath(); ctx.roundRect(r.x + 4, r.y + 4, r.w - 8, r.h - 8, 10); ctx.fillStyle = cor[2]; ctx.fill();
+  const f = R(r.x + 4, r.y + 4, r.w - 8, r.h - 8 - d), g = ctx.createLinearGradient(0, f.y, 0, f.y + f.h); g.addColorStop(0, cor[0]); g.addColorStop(1, cor[1]);
+  ctx.beginPath(); ctx.roundRect(f.x, f.y, f.w, f.h, 10); ctx.fillStyle = g; ctx.fill();
+  ctx.beginPath(); ctx.roundRect(f.x + 6, f.y + 4, f.w - 12, f.h*.32, 6); ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fill(); ctx.restore();
+  if (fn) { reg('btn', r, { box:o.box, group:o.group, hit:true, label:o.label || 'botão', parent:o.parent }); addHit(r.x + r.w/2, r.y + r.h/2, r.w, r.h, fn); }
+  return f; }
+const BT = { verde:['#8ef05a', '#33b324', '#1d7a16'], ardosia:['#7d8aa3', '#58637b', '#3a4256'], roxo:['#4a4a5c', '#2f2f3d', '#1a1a24'],
+  amarelo:['#ffeb6b', '#ffb51e', '#c27a0a'], madeiraEsc:['#9a6b45', '#74492a', '#4e2f19'], madeira:['#d9a066', '#a8692f', '#6e4220'] };   /* madeira: botão comum; madeira escura: aba inativa, som desligado, vender */
+// ícone do item, solto e grande, com sombra no chão e brilho atrás
+const ICK = { ic_balista:1.22 };   /* desenho largo e fino: cresce para ter a mesma massa dos outros */
+function iconeItem(it, x, y, s) { ctx.save();
+  const k = ICK[it.ic] || .92, bb = it.ic === 'raio' || it.ic === 'moedas' ? .44 : it.ic === 'desconto' ? .4 : (([, , bw, bh]) => k*bh/Math.max(bw, bh)/2)(bboxOf(it.ic));   /* base do desenho: a sombra encosta nela */
+  const gl = ctx.createRadialGradient(x, y, 0, x, y, s*.75); gl.addColorStop(0, `rgba(255,255,255,${it.ic === 'raio' ? .8 : .5})`); gl.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y, s*.75, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(20,10,40,.35)'; ctx.beginPath(); ctx.ellipse(x, y + s*(bb - .02), s*.36, s*.09, 0, 0, 7); ctx.fill();
+  if (it.ic === 'raio') { nuvem(x, y - s*.16, s*.3); raioIcon(x + 2, y + s*.13, s*.26); }
+  else if (it.ic === 'desconto') descontoIcon(x, y - s*.08, s*.45);   /* sobe um pouco para a sombra aparecer embaixo da ponta */
+  else if (it.ic === 'moedas') { iconFit('moeda', x - s*.16, y + s*.09, s*.7, 3); iconFit('moeda', x + s*.16, y - s*.09, s*.7, 3); }
+  else { if (it.ic === 'torre') ctx.filter = 'saturate(1.5) contrast(1.15)'; iconFit(it.ic, x, y, s*k, 3); ctx.filter = 'none'; }
+  if (it.selo) selo(it.selo, x + s*.3, y + s*.3, s*.15);
+  ctx.restore(); }
+// quebra em até 2 linhas equilibradas (sem palavra sozinha na segunda linha)
+function linhas2(s, size, w) { let L = lines(s, size, w, 800); if (L.length !== 2) return L.slice(0, 2);
+  for (let ww = w; ww > w*.4; ww -= 4) { const T2 = lines(s, size, ww, 800); if (T2.length > 2) break; L = T2; } return L; }
+// barra do topo das telas de menu: botão voltar (seta) no canto esquerdo e o título ao lado; devolve a largura do título
+const TB = 64;
+function topo(b, titulo, fn = () => go('menu')) { const bk = btn3d(R(b.x, b.y, TB, TB), BT.madeira, fn, { box:b, label:'botão voltar' });
+  ctx.save(); ctx.translate(bk.x + bk.w/2, bk.y + bk.h/2); ctx.lineCap = ctx.lineJoin = 'round';
+  for (const [c, w] of [['#1b1030', 13], ['#ffffff', 7]]) { ctx.beginPath(); ctx.moveTo(11, 0); ctx.lineTo(-11, 0); ctx.moveTo(-1, -11); ctx.lineTo(-12, 0); ctx.lineTo(-1, 11); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke(); }
+  ctx.restore(); return dlabel(titulo, R(b.x + TB + SP.md, b.y, Math.min(420, b.w - TB - SP.md), TB), 48, { align:'left', box:b }); }
+// saldo de cristais (moeda de fora da partida) numa pílula escura; x é a borda esquerda, ou a direita se dir; devolve a largura
+function saldo(b, x, dir) { ctx.font = `400 36px ${FD}`; const num = String(cristais()), pw = 52 + ctx.measureText(num).width + 36*.24 + SP.md, px = dir ? x - pw : x, py = b.y + 8;
+  ctx.save(); ctx.beginPath(); ctx.roundRect(px, py, pw, TB - 16, (TB - 16)/2); ctx.fillStyle = 'rgba(15,10,35,.8)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.stroke(); ctx.restore();
+  gem(px + 18, b.y + TB/2, 24); dlabel(num, R(px + 46, b.y, pw - 46 - SP.sm, TB), 36, { box:b, parent:true });
+  reg('img', R(px, py, pw, TB - 16), { box:b, label:'saldo' }); return pw; }
+function drawLoja(b) { const aba = UI.aba || 0, its = LOJA.filter(it => it.aba === aba), fx = UI.lojaFx;
+  if (fx) fx.t += 1/60;
+  // barra do topo: voltar + título à esquerda, abas no meio, saldo à direita
+  const tw = topo(b, 'Loja'), px = b.x + b.w - saldo(b, b.x + b.w, true);
+  const ax0 = b.x + TB + SP.md + tw + SP.lg, ax1 = px - SP.lg, abw = Math.min(170, (ax1 - ax0 - 2*SP.sm)/3), ah = 60;
+  let ax = ax0 + (ax1 - ax0 - 3*abw - 2*SP.sm)/2;
+  ABAS.forEach((n, i) => { const f = btn3d(R(ax, b.y + (TB - ah)/2, abw, ah), i === aba ? BT.amarelo : BT.madeiraEsc, () => { UI.aba = i; UI.lojaFx = null; }, { box:b, group:'abas', label:`aba ${n}` });
+    dlabel(n, R(f.x + SP.sm, f.y, f.w - 2*SP.sm, f.h), 28, { box:f, parent:true }); ax += abw + SP.sm; });
+  // cartões lado a lado, mesmo tamanho, ocupando a largura; a altura enche o que sobra (até 440)
+  const n = its.length, top = b.y + TB + SP.lg, avail = b.y + b.h - top, ch = Math.min(440, avail), cw = Math.min(340, (b.w - (n - 1)*SP.md)/n);
+  const cy = top + (avail - ch)/2; let cx = b.x + (b.w - n*cw - (n - 1)*SP.md)/2;
+  for (const it of its) { card(it, R(cx, cy, cw, ch)); cx += cw + SP.md; }
+  function card(it, r) { const lv = lojaLv(it.id), max = lv >= it.preco.length, c = it.preco[lv], pode = !max && cristais() >= c, [c0, c1] = LCOR[aba], P = SP.md;
+    ctx.save(); ctx.beginPath(); ctx.roundRect(r.x, r.y + 6, r.w, r.h, 18); ctx.fillStyle = 'rgba(10,5,25,.45)'; ctx.fill();   // sombra do cartão
+    const g = ctx.createLinearGradient(0, r.y, 0, r.y + r.h); g.addColorStop(0, c0); g.addColorStop(1, c1);
+    ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 18); ctx.fillStyle = g; ctx.fill(); ctx.save(); ctx.clip();
+    const hl = ctx.createLinearGradient(0, r.y, 0, r.y + r.h*.45); hl.addColorStop(0, 'rgba(255,255,255,.3)'); hl.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = hl; ctx.fillRect(r.x, r.y, r.w, r.h*.45);
+    if (fx && fx.id === it.id && fx.t < .6) { ctx.fillStyle = `rgba(255,250,200,${.6*(1 - fx.t/.6)})`; ctx.fillRect(r.x, r.y, r.w, r.h); }
+    ctx.restore(); ctx.lineWidth = 4; ctx.strokeStyle = '#1b1030'; ctx.stroke(); ctx.restore();
+    reg('card', r, { box:b, group:'cartao', label:`cartão ${it.nome}` });
+    const ib = R(r.x + P, r.y + P, r.w - 2*P, r.h - 2*P);
+    // de cima para baixo: nome, ícone (o que sobra), barra de nível, descrição (2 linhas), botão
+    const NH = 38, LH = its.some(o => o.preco.length > 1) ? 22 : 0, DL = 28, BTH = 66, ih = ib.h - NH - LH - 2*DL - BTH - (LH ? 4 : 3)*SP.sm - SP.md - (LH ? SP.xs : 0);   /* aba sem item de níveis: sem faixa da barra */   /* SP.md a mais: respiro entre a descrição e o botão */
+    dlabel(it.nome, R(ib.x, ib.y, ib.w, NH), 30, { box:ib, parent:true });
+    const iy = ib.y + NH + SP.sm, is = Math.min(ih, ib.w*.8);
+    iconeItem(it, ib.x + ib.w/2, iy + ih/2, is); reg('img', R(ib.x + (ib.w - is)/2, iy + (ih - is)/2, is, is), { box:ib, label:'ícone', parent:true });
+    const ly = iy + ih + SP.sm, L = it.preco.length;
+    if (L > 1) { const sw = Math.min(60, (ib.w - (L - 1)*6)/L); let sx = ib.x + (ib.w - L*sw - (L - 1)*6)/2;
+      for (let k = 0; k < L; k++) { ctx.beginPath(); ctx.roundRect(sx, ly, sw, LH, 5); ctx.fillStyle = k < lv ? '#fff6c8' : 'rgba(10,5,25,.72)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.stroke(); sx += sw + 6; } }
+    const dy = LH ? ly + LH + SP.md : ly, dl = linhas2(it.desc, 24, ib.w), d0 = dy;   /* descrição alinhada pelo topo em todos os cartões */
+    dl.forEach((l, k) => label(l, R(ib.x, d0 + k*DL, ib.w, DL), 24, { stroke:'#1b1030', fill:'#ffffff', box:ib, parent:true }));
+    const br = R(ib.x, ib.y + ib.h - BTH, ib.w, BTH);
+    if (max) { const f = btn3d(br, BT.roxo); ctx.save(); ctx.lineCap = ctx.lineJoin = 'round';   // já comprado: faixa roxa com ✓
+      ctx.font = `400 28px ${FD}`; const t = L > 1 ? 'Máximo' : 'Comprado', w = ctx.measureText(t).width + 28*.24 + 34, x0 = f.x + (f.w - w)/2, mY = f.y + f.h/2;
+      for (const [cc, lw] of [['#1b1030', 10], ['#8ef05a', 5]]) { ctx.beginPath(); ctx.moveTo(x0 + 2, mY); ctx.lineTo(x0 + 10, mY + 8); ctx.lineTo(x0 + 24, mY - 9); ctx.strokeStyle = cc; ctx.lineWidth = lw; ctx.stroke(); }
+      ctx.restore(); dlabel(t, R(x0 + 34, f.y, w - 34, f.h), 28, { box:f, parent:true }); return; }
+    const f = btn3d(br, pode ? BT.verde : BT.ardosia, () => comprar(it), { box:ib, label:`comprar ${it.nome}`, parent:true });
+    ctx.font = `400 40px ${FD}`; const t = String(c), w = 38 + SP.xs + ctx.measureText(t).width + 40*.24, x0 = f.x + (f.w - w)/2;
+    ctx.save(); if (!pode) { ctx.globalAlpha = .45; ctx.filter = 'saturate(.3)'; } gem(x0 + 19, f.y + f.h/2, 19); ctx.restore();
+    dlabel(t, R(x0 + 38 + SP.xs, f.y, w - 38 - SP.xs, f.h), 40, { fill: pode ? '#ffffff' : '#c3cad6', box:f, parent:true }); } }
+
 
 function drawBanner() {
   const bn = S.banner; if (!bn || !bn.text || (S.paused && !bn.hold)) return;
   const life = bn.hold ? 1 : cl(Math.min(bn.t/.25, ((bn.dur || 2.4) - bn.t)/.4)); if (life <= 0) return;
   ctx.save(); if (bn.hold) dimAll(.45*life); ctx.setTransform(UT); ctx.globalAlpha = life; const b = screenBox();
-  const w = bn.hold ? 620 : 480, iw = w*(PAPER.x1 - PAPER.x0) - 2*SP.md;
-  const content = [{ h: bn.hold ? 60 : 50, draw: (r, box) => label(bn.text, r, bn.hold ? 48 : 40, { fill:'#fff3c8', stroke:'#4a2c10', box }) },
-                   bn.sub && Para(bn.sub, 22, iw)].filter(Boolean);
-  const scroll = Scroll(w, content, SP.xs);
-  if (bn.hold) vstack(b, [scroll, { h:36, draw: r => label('Toque para continuar', r, 24, { stroke:'#2a1a0e', fill:'#fff8e6', box:b }) }], SP.xs);
+  const w = bn.hold ? 620 : 400, iw = w - 2*SP.lg;
+  const content = [{ h: bn.hold ? 62 : 44, draw: (r, box) => dlabel(bn.text, r, bn.hold ? 48 : 36, { fill:'#ffd23f', box }) },
+                   bn.sub && Para(bn.sub, 24, iw)].filter(Boolean);
+  const scroll = Scroll(w, content, 0, 0, bn.hold ? SP.lg : SP.md);
+  if (bn.hold) vstack(b, [scroll, { h:36, draw: r => dlabel('Toque para continuar', r, 28, { box:b }) }], SP.sm);
   else { const s = .92 + .08*ease(cl(bn.t/.25)); ctx.translate(UW/2, b.y); ctx.scale(s, s); ctx.translate(-UW/2, -b.y); scroll.draw(R(b.x, b.y, b.w, scroll.h)); }
   ctx.restore();
 }
 
 function drawPause() { if (!S.paused) return;
-  ctx.save(); dimAll(.55); ctx.setTransform(UT); const b = screenBox();
-  const items = [{ h:48, draw: (r, box) => label('Pausado', r, 38, { fill:INK2, box }) },
-    ...[['Continuar', () => { S.paused = false; }], ['Reiniciar', newGame], ['Menu', () => { S.paused = false; go('menu'); }]]
-      .map(([l, f]) => ({ h:BH, draw: (r, box) => btn(l, R(r.x + (r.w - 250)/2, r.y, 250, BH), f, { group:'pausa', box }) }))];
-  vstack(b, [Scroll(560, items, SP.md)], 0);
+  ctx.save(); dimAll(.62); ctx.setTransform(UT); const b = screenBox();
+  const items = [['Continuar', () => { S.paused = false; }], ['Reiniciar', newGame], ['Configurações', () => ajustes('game')], ['Menu', () => { S.paused = false; go('menu'); }]]
+      .map(([l, f], i) => ({ h:BH, draw: (r, box) => btn(l, R(r.x + (r.w - 280)/2, r.y, 280, BH), f, { group:'pausa', box, cor: i ? BT.madeira : BT.amarelo }) }));
+  vstack(b, [{ h:62, draw: r => dlabel('Pausado', r, 52, { box:b }) }, Scroll(380, items, SP.md)], SP.md);
   ctx.restore(); }
 
 function drawEnd() { const E = S.end; if (E && E.t < 0 && !E.won && S.gateFall > CENA.fim + .4) { ctx.save(); ctx.setTransform(UT); ctx.globalAlpha = .55 + .35*Math.sin(S.time*4); txt('Toque para pular', UW/2, UH - 26, 20, { align:'center', fill:'#fff4d6' }); ctx.restore(); }
   if (!E || E.t < 0) return; const t = E.t, Tm = END_T;
-  ctx.save(); dimAll(.55*cl(t/.4)); ctx.setTransform(UT); const b = screenBox();
+  ctx.save(); dimAll(.62*cl(t/.4)); ctx.setTransform(UT); const b = screenBox();
   const s = .8 + .2*backOut(cl(t/.45)); ctx.translate(UW/2, UH/2); ctx.scale(s, s); ctx.translate(-UW/2, -UH/2); ctx.globalAlpha = cl(t/.2);
   const title = `O portão caiu na onda ${S.wave + 1}!`, NAMES = ['Trolls', 'Ondas perfeitas', 'Ondas', 'Ouro'];
   const starsItem = { h:48, draw: r => { for (let i = 0; i < 3; i++) { const k = cl((t - Tm.star - i*Tm.starGap)/.3), on = i < E.stars, x = r.x + r.w/2 + (i - 1)*64, y = r.y + r.h/2, rr = i === 1 ? 24 : 20;
@@ -1012,18 +1256,22 @@ function drawEnd() { const E = S.end; if (E && E.t < 0 && !E.won && S.gateFall >
     reg('img', R(r.x + r.w/2 - 64 - 24, r.y, 128 + 48, r.h), { box:b, label:'estrelas' }); } };
   // conta em duas colunas: "Trolls: 53 ... 530"
   const cell = (i, r, box) => { const [, n, v] = E.parts[i], a = cl((t - Tm.line - i*Tm.lineGap)/.25); ctx.save(); ctx.globalAlpha *= a;
-    label(`${NAMES[i]}: ${n}`, R(r.x, r.y, r.w*.74, r.h), 22, { align:'left', weight:700, box }); label(String(n*v), R(r.x + r.w*.76, r.y, r.w*.24, r.h), 22, { align:'right', fill:INK2, box }); ctx.restore(); };
-  const pair = j => ({ h:28, draw: (r, box) => { const cw = (r.w - SP.lg)/2; cell(2*j, R(r.x, r.y, cw, r.h), box); cell(2*j + 1, R(r.x + cw + SP.lg, r.y, cw, r.h), box); } });
-  const total = { h:44, draw: (r, box) => { ctx.fillStyle = INK3; ctx.fillRect(r.x, r.y, r.w, 3); if (t < Tm.total) return; const v = Math.round(E.total*ease(cl((t - Tm.total)/Tm.count)));
+    label(`${NAMES[i]}: ${n}`, R(r.x, r.y, r.w*.7, r.h), 24, { align:'left', box }); label(String(n*v), R(r.x + r.w*.72, r.y, r.w*.28, r.h), 26, { align:'right', fill:INK2, box }); ctx.restore(); };
+  const pair = j => ({ h:32, draw: (r, box) => { const cw = (r.w - SP.lg)/2; cell(2*j, R(r.x, r.y, cw, r.h), box); cell(2*j + 1, R(r.x + cw + SP.lg, r.y, cw, r.h), box); } });
+  const total = { h:44, draw: (r, box) => { ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(r.x, r.y, r.w, 3); if (t < Tm.total) return; const v = Math.round(E.total*ease(cl((t - Tm.total)/Tm.count)));
     label('Total', R(r.x, r.y + 4, r.w*.5, r.h - 4), 28, { align:'left', box }); label(String(v), R(r.x + r.w*.5, r.y + 4, r.w*.5, r.h - 4), 30, { align:'right', fill:INK2, box }); } };
-  const btns = [['Jogar de novo', newGame], ['Menu', () => go('menu')]];
+  const btns = [['Jogar de novo', newGame, BT.amarelo], ['Menu', () => go('menu')]];
   if (E.entra) btns.push([E.salvo ? 'Salvo ✓' : 'Salvar no placar', () => { if (!E.salvo) nomeBox(true); }]);
   const rowItem = t >= 1 ? Row(btns, btns.length === 3 ? 230 : 250, SP.md, 'fim', b) : { h:BH, draw: () => {} };
   const rec = E.recorde && t >= Tm.done;
-  vstack(b, [{ h:56, draw: r => { const tw = label(title, r, 48, { fill:'#fff3c8', stroke:'#4a2c10', box:b });
+  vstack(b, [{ h:60, draw: r => { const tw = dlabel(title, r, 48, { fill:'#ffd23f', box:b });
       if (rec) { const p = 1 + .05*Math.sin(t*5), x = r.x + r.w/2 + tw/2 + SP.lg + 80; ctx.save(); ctx.translate(x, r.y + r.h/2); ctx.rotate(.12); ctx.scale(p, p); txt('Novo recorde!', 0, 0, 24, { align:'center', fill:'#ffe27a', stroke:'#7a2a10' }); ctx.restore();
         reg('text', R(x - 82, r.y + 8, 164, 40), { box:b, label:'selo recorde' }); } } },
-    starsItem, Scroll(900, [pair(0), pair(1), total], SP.xs), rowItem], SP.sm);
+    starsItem, Scroll(780, [pair(0), pair(1), total], SP.xs), { h:48, draw: r => { if (t < Tm.total) return; ctx.save(); ctx.globalAlpha *= cl((t - Tm.total)/.3);   /* cristal = moeda de fora da partida, em destaque */
+      ctx.font = `400 32px ${FD}`; const s1 = 'Cristais ganhos', w1 = ctx.measureText(s1).width + 32*.24, s2 = '+' + E.cristais, w2 = 40 + SP.xs + ctx.measureText(s2).width + 32*.24, x = r.x + (r.w - w1 - SP.md - w2)/2;
+      ctx.save(); ctx.beginPath(); ctx.roundRect(x - SP.lg, r.y - 2, w1 + SP.md + w2 + 2*SP.lg, r.h + 4, (r.h + 4)/2); ctx.fillStyle = 'rgba(15,10,35,.85)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.stroke(); ctx.restore();
+      dlabel(s1, R(x, r.y, w1, r.h), 32, { align:'left', box:b }); gem(x + w1 + SP.md + 18, r.y + r.h/2, 20); reg('img', R(x + w1 + SP.md, r.y + 2, 40, 40), { box:b, label:'cristal' });
+      dlabel(s2, R(x + w1 + SP.md + 40 + SP.xs, r.y, w2 - 40 - SP.xs, r.h), 32, { align:'left', fill:'#8fe0ff', box:b }); ctx.restore(); } }, rowItem], SP.sm);
   ctx.restore(); }
 
 function draw() { UIB = []; AUD = [];
@@ -1045,9 +1293,10 @@ function draw() { UIB = []; AUD = [];
     if (VR[3] > y1 - 20) { fade(0, y1 - 20, 0, y1 + 40); ctx.fillRect(VR[0], y1 - 20, vw, VR[3] - y1 + 20); }
     ctx.save(); ctx.beginPath(); ctx.rect(36, 36, W - 72, H - 72); ctx.clip(); ctx.drawImage(IM.mapa, 0, 0, W, H); ctx.restore();   // miolo nítido
   } else ctx.drawImage(IM.mapa, 0, 0, W, H);
+  Ambiente.draw(ctx, WT, VR);   // vida no mapa: logo depois do mapa, embaixo de portão, torres e monstros (nunca cobre nada)
   drawPocas(); drawGate(); drawArqueiros(); drawFumaca();   // portão por cima da poça: a barra de vida do portão não some
   // plataformas vazias: anel suave para mostrar que dá para construir
-  for (let i = 0; i < SPOTS.length; i++) if (!S.towers[i] && !S.fechada.has(i) && S.mode !== 'won' && S.mode !== 'lost') { const [x, y] = SPOTS[i], p = .5 + .5*Math.sin(S.time*3 + i);
+  for (let i = 0; i < SPOTS.length; i++) if (!S.towers[i] && !S.fechada.has(i) && !(ARMA_SPOT[i] && !armaOk(i)) && S.mode !== 'won' && S.mode !== 'lost') { const [x, y] = SPOTS[i], p = .5 + .5*Math.sin(S.time*3 + i);
     const er = ARMA_SPOT[i] ? [24, 13] : [62, 38], cy = ARMA_SPOT[i] ? y - 8 : y; ctx.beginPath(); ctx.ellipse(x, cy, er[0], er[1], 0, 0, 7); ctx.strokeStyle = `rgba(255,${ARMA_SPOT[i] ? '214,90' : '240,170'},${(S.sel === i ? .95 : (ARMA_SPOT[i] ? .55 : .25) + .35*p)})`; ctx.lineWidth = S.sel === i ? 4 : 3; ctx.stroke();
     if (ARMA_SPOT[i]) { ctx.lineWidth = 4; ctx.strokeStyle = `rgba(255,226,122,${.7 + .3*p})`; ctx.beginPath(); ctx.moveTo(x - 7, cy); ctx.lineTo(x + 7, cy); ctx.moveTo(x, cy - 6); ctx.lineTo(x, cy + 6); ctx.stroke(); } }   // castelo: anel dourado e um + no lugar vazio
   // trolls e torres por profundidade (y)
@@ -1060,7 +1309,9 @@ function draw() { UIB = []; AUD = [];
   const caixas = [...S.towers.filter(t => t && !TT[t.type].arma).map(t => { const [x, y] = SPOTS[t.spot]; return [x - 42, y - 150, x + 42, y + 8, y]; }),
                   ...[...S.fechada].map(i => { const [x, y] = SPOTS[i]; return [x - 52, y - 62, x + 52, y + 12, y]; })];
   for (const tr of S.trolls) { if (tr.state === 'die' || KIND[tr.kind].voa) continue; const [x, y] = at(tr.d), h = hgt(tr), w = tr.kind === 'aranha' || tr.kind === 'filhote' ? h*1.6 : h*.6;
-    if (caixas.some(([x0, y0, x1, y1, cy]) => cy + 10 > y && Math.max(0, Math.min(x1, x + w/2) - Math.max(x0, x - w/2))*Math.max(0, Math.min(y1, y) - Math.max(y0, y - h)) > .3*w*h)) drawEnemy(tr, .45); }
+    if (caixas.some(([x0, y0, x1, y1, cy]) => cy + 10 > y && Math.max(0, Math.min(x1, x + w/2) - Math.max(x0, x - w/2))*Math.max(0, Math.min(y1, y) - Math.max(y0, y - h)) > .12*w*h)) { const r = Math.max(w, h)*.75, g = ctx.createRadialGradient(x, y - h*.5, 0, x, y - h*.5, r);   // luz clara atrás do vulto: separa o monstro do cenário
+      g.addColorStop(0, 'rgba(255,246,214,.5)'); g.addColorStop(1, 'rgba(255,246,214,0)'); ctx.save(); ctx.setTransform(WT); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - h*.5, r, 0, 7); ctx.fill(); ctx.restore();
+      drawEnemy(tr, .85); } }
   for (const t of S.trolls) drawBar(t);
   for (const s of S.shots) drawShot(s);
   drawTrail(); for (const b of S.fire) drawFire(b);
@@ -1102,16 +1353,17 @@ cv.addEventListener('pointerdown', e => {
       if (m.clear) { S.fechada.delete(i); S.limpos++; SFX.play('construir'); SFX.play('confirma', { delay:.1 });
         S.fx.push({ kind:'boom', x:SPOTS[i][0], y:SPOTS[i][1] - 10, t:0 }, { kind:'poeira', x:SPOTS[i][0], y:SPOTS[i][1], t:0 }); return; }   // continua selecionado: já mostra as torres
       if (m.fix) { t.conserto = true; t.obra = t.obraMax = CONSERTO_T; t.gasto = m.cost; SFX.play('construir'); S.fx.push({ kind:'poeira', x:SPOTS[i][0], y:SPOTS[i][1], t:0 }); return; }
-      if (t) { t.sobe = true; t.obra = t.obraMax = OBRA[t.lvl + 1]; t.gasto = m.cost; SFX.play('construir'); }
-      else { S.towers[i] = { spot:i, type:m.build, lvl:0, lvlT:0, hp:TORRE_HP, obra:OBRA[0], obraMax:OBRA[0], gasto:m.cost, cd:.3, atk:null, face:1, arm:0, glow:0, bob:0, lift:0 }; SFX.play('construir'); SFX.play('confirma', { delay:.12 }); S.sel = null; }
+      if (t) { t.sobe = true; t.obra = t.obraMax = obraT(OBRA[t.lvl + 1]); t.gasto = m.cost; SFX.play('construir'); }
+      else { S.towers[i] = { spot:i, type:m.build, lvl:0, lvlT:0, hp:TORRE_HP, obra:obraT(OBRA[0]), obraMax:obraT(OBRA[0]), gasto:m.cost, cd:.3, atk:null, face:1, arm:0, glow:0, bob:0, lift:0 }; SFX.play('construir'); SFX.play('confirma', { delay:.12 }); S.sel = null; }
       S.fx.push({ kind:'boom', x:SPOTS[i][0], y:SPOTS[i][1] - 30, t:0 });
       return; } }
   // plataforma (ou a torre em cima dela)
   const ry = Math.max(42, 26*HUD.s), rx = Math.max(66, 40*HUD.s); let near = null, nd = 1;   // área de toque nunca menor que ~44 px
-  for (let i = 0; i < SPOTS.length; i++) { const [sx, sy] = SPOTS[i], t = S.towers[i];
+  for (let i = 0; i < SPOTS.length; i++) { const [sx, sy] = SPOTS[i], t = S.towers[i]; if (!t && ARMA_SPOT[i] && !armaOk(i)) continue;
     const d = ((x - sx)/rx)**2 + ((y - sy)/ry)**2, inTower = t && Math.abs(x - sx) < 50 && y < sy + 30 && y > sy - 150;
     if (d <= nd || (inTower && !near)) { near = i; nd = Math.min(d, nd); } }
   if (near != null) { S.sel = S.sel === near ? null : near; SFX.play('toque'); return; }
+  Ambiente.toque(x, y);   // árvore sacode, moita farfalha, pássaro voa (só se não tocou em nada do jogo)
   S.sel = null;
 });
 addEventListener('keydown', e => { if (UI.screen === 'game' && !S.end && !NOME.classList.contains('on') && (e.key === ' ' || e.key === 'p')) S.paused = !S.paused; });
@@ -1120,25 +1372,31 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && UI.
 // ---- laço ----
 let last = 0;
 function frame(ts) { const t = ts/1000, dt = Math.min(.05, last ? t - last : 0); last = t;
-  UI.t += dt; if (UI.screen === 'game' && !S.paused) { const n = S.speed; for (let i = 0; i < n; i++) update(dt); }
-  draw(); requestAnimationFrame(frame); }
+  UI.t += dt; if (UI.screen === 'game' && !S.paused) { const n = S.speed; for (let i = 0; i < n; i++) update(dt); ambiente(dt); }
+  draw(); if (FPS) fpsMeter(ts); requestAnimationFrame(frame); }
+const ambiente = dt => Ambiente.on && Ambiente.update(dt, { monstros: S.trolls.filter(t => alive(t) && !KIND[t.kind].voa).map(t => at(t.d)) });
+// ?fps na URL: mostra quadros por segundo e quanto do quadro vai para o cenário animado
+const FPS = /fps/.test(location.search + location.hash), FPSD = { n: 0, t0: 0, fps: 0, amb: 0 };
+function fpsMeter(ts) { FPSD.n++; if (ts - FPSD.t0 > 1000) { FPSD.fps = FPSD.n*1000/(ts - FPSD.t0); FPSD.amb = Ambiente.stat.n ? Ambiente.stat.ms/Ambiente.stat.n : 0; Ambiente.stat.ms = Ambiente.stat.n = 0; FPSD.n = 0; FPSD.t0 = ts; }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.font = `${12*DPR}px monospace`; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, 190*DPR, 18*DPR); ctx.fillStyle = '#9f9'; ctx.fillText(`${FPSD.fps.toFixed(0)} fps · cenário ${FPSD.amb.toFixed(2)} ms`, 4*DPR, 13*DPR); ctx.restore(); }
 
-Promise.all([...Object.entries(ASSETS).map(([k, s]) => load(k, s)), Troll.load('assets/troll/'), Inimigos.load('assets/inimigos/'), document.fonts ? document.fonts.load('800 20px "Baloo 2"').catch(() => {}) : 0])
-  .then(() => { window.__READY = true; requestAnimationFrame(frame); })
+Promise.all([...Object.entries(ASSETS).map(([k, s]) => load(k, s)), Troll.load('assets/troll/'), Inimigos.load('assets/inimigos/'), Ambiente.load('assets/mapa/'), document.fonts ? Promise.all([document.fonts.load('800 20px "Baloo 2"'), document.fonts.load('400 20px "Lilita One"')]).catch(() => {}) : 0])
+  .then(() => { Ambiente.init({ W, H, PATH, SPOTS, mapa: IM.mapa, obst: Object.keys(FECHADA).map(i => SPOTS[i]), portao: GATE_BOX }); Ambiente.on = AJUSTE.cenario; window.__READY = true; requestAnimationFrame(frame); })
   .catch(err => { ctx.fillStyle = '#fff'; ctx.font = '20px sans-serif'; ctx.fillText('Não carregou: ' + err, 20, 40); });
 // confere no jogo o mesmo mínimo das telas: toque >= 40 px e letra >= 12 px, tudo dentro da tela
 function gameAudit() { const k = SC/DPR, out = [], hs = HUD.s, ins = (x, y, r) => x - r >= VR[0] - 1 && x + r <= VR[2] + 1 && y - r >= VR[1] - 1 && y + r <= VR[3] + 1;
   const touch = (nome, d) => { if (d*k + 8 < MIN.touch) out.push(`${nome}: toque de ${(d*k + 8).toFixed(0)}px`); };
   const font = (nome, f) => { if (f*k < MIN.font - .05) out.push(`${nome}: letra de ${(f*k).toFixed(1)}px`); };
   for (const [n, b] of [['pausa', BTN.pause], ['velocidade', BTN.speed], ['som', BTN.sound], ['onda', BTN.wave]]) { touch(n, 2*b.r); if (!ins(b.x, b.y, b.r)) out.push(`${n} sai da tela`); }
-  font('painel', 25*hs); font('rótulo da onda', (BAR.on ? 26 : 22)*hs); font('botão 1x', 26*hs);
+  font('painel', 28*hs); font('rótulo da onda', (BAR.on ? 28 : 24)*hs); font('botão 1x', 28*hs);
   touch('plataforma', 2*Math.max(42, 26*hs));
   const sel = S.sel, keep = S.towers.slice();
   for (let i = 0; i < SPOTS.length; i++) for (const tw of [null, { type:'mago', lvl:0 }]) { S.towers[i] = tw; S.sel = i;
-    for (const m of menuBtns(i)) { touch('menu da torre', 2*m.r); font(m.sell ? 'valor de venda' : 'nome/custo da torre', (m.sell ? 19 : 20)*hs); if (!ins(m.x, m.y - (m.build ? 50*hs : 0), m.r + (m.sell ? 14*hs : 0))) out.push(`menu da plataforma ${i} sai da tela`); } }
+    for (const m of menuBtns(i)) { touch('menu da torre', 2*m.r); font(m.sell ? 'valor de venda' : 'nome/custo da torre', 22*hs); if (!ins(m.x, m.y - (m.build ? 50*hs : 0), m.r + (m.sell ? 14*hs : 0))) out.push(`menu da plataforma ${i} sai da tela`);
+      if (m.x - m.r < HUD.x + 206*hs && m.y - m.r - 28*hs < HUD.y + 108*hs)   /* 28: altura do nome acima do botão */ out.push(`menu da plataforma ${i} fica embaixo do painel`); } }
   S.towers = keep; S.sel = sel;
   return [...new Set(out)]; }
-window.__T = { audit: () => audit(), gameAudit: () => gameAudit(), AUD: () => AUD, SFX, UI, go, newGame, finish, SAVE, UIB: () => UIB, tick: (n, dt = 1/30) => { for (let i = 0; i < n; i++) { UI.t += dt; if (UI.screen === 'game' && !S.paused) update(dt); } draw(); }, reset: () => reset(), at, WAVE, WV, WAIT, TT, ARMOR, S: () => S, wave: () => startWave(), step: (n, dt = 1/60) => { for (let i = 0; i < n; i++) update(dt); draw(); },
+window.__T = { icone: (c, nome, x, y, r) => { const k = ctx; ctx = c; nome === 'raio' ? raioIcon(x, y, r) : nome === 'desconto' ? descontoIcon(x, y, r) : gem(x, y, r); ctx = k; }, LOJA, HAB_LIBERADAS, lojaLv, comprar, cristais, lojaSync, AJUSTE, Amb: Ambiente, ambiente: dt => ambiente(dt), audit: () => audit(), gameAudit: () => gameAudit(), AUD: () => AUD, SFX, UI, go, newGame, finish, SAVE, UIB: () => UIB, tick: (n, dt = 1/30) => { for (let i = 0; i < n; i++) { UI.t += dt; if (UI.screen === 'game' && !S.paused) { update(dt); ambiente(dt); } } draw(); }, reset: () => reset(), at, WAVE, WV, WAIT, TT, ARMOR, S: () => S, wave: () => startWave(), step: (n, dt = 1/60) => { for (let i = 0; i < n; i++) { update(dt); ambiente(dt); } draw(); },
   res: s => { cv.width = W*s; cv.height = H*s; SC = s; WT = new DOMMatrix([s, 0, 0, s, 0, 0]); VR = [0, 0, W, H]; } };   // para inspeção
 })();
 </script>

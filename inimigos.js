@@ -69,7 +69,7 @@ function gnomo(ctx, WT, o) {
   const tier = o.tier || 1, [nm, mir] = GVIEW[o.view] || GVIEW.right, I = GN[gkey(tier, nm, o.pref)] || GN[nm], img = im(GN[gkey(tier, nm, o.pref)] ? gimg(tier, nm, o.pref) : 'gnomo_' + nm, o.flash);
   const size = GN_H*(1 + .08*(tier - 1)), s = size/I.h, w = o.lt*8.5, die = o.die == null ? -1 : o.die, L = I.legs, Hh = img.height, Ww = img.width;
   const side = nm === 'right' || nm === 'qfront' || nm === 'qback', walking = die < 0 && o.cast == null;
-  ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y);
+  ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y); ctx.imageSmoothingQuality = 'high';   // imagem grande reduzida a 19%: sem isso serrilha
   ctx.save(); ctx.scale(1, .45); ctx.globalAlpha = .28*(o.alpha ?? 1)*(die < 0 ? 1 : 1 - die); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(0, 0, 15*size/GN_H, 0, 7); ctx.fill(); ctx.restore();
   ctx.globalAlpha = (o.alpha ?? 1)*(die < 0 ? 1 : 1 - cl((die - .5)/.5));
   let rot = 0, hop = 0, sx = 1, sy = 1;
@@ -102,9 +102,9 @@ function gnomo(ctx, WT, o) {
     if (L.x1 < Ww) ctx.drawImage(img, L.x1, L.cut, Ww - L.x1, Hh - L.cut, L.x1, L.cut, Ww - L.x1, Hh - L.cut);
   } else ctx.drawImage(img, 0, 0);
   if (o.cast != null && I.gem && !o.flash) {   // a pedra do cajado acende no feitiço
-    const k = Math.sin(Math.PI*cl(o.cast)), [gx, gy] = I.gem, r = (14 + 22*k)/s, col = o.pref ? GEMCOL[o.pref] : GEMCOL[tier];
-    ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, r);
-    g.addColorStop(0, `rgba(${col},${.9*k})`); g.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(gx, gy, r, 0, 7); ctx.fill(); }
+    const k = Math.sin(Math.PI*cl(o.cast)), [gx, gy] = I.gem, r = (8 + 12*k)/s, col = o.pref ? GEMCOL[o.pref] : GEMCOL[tier];   // brilho só na pedra: não lava o corpo
+    const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, r);   // sem 'lighter': o brilho não estoura em branco sobre o corpo
+    g.addColorStop(0, `rgba(${col},${.75*k})`); g.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(gx, gy, r, 0, 7); ctx.fill(); }
   ctx.restore();
 }
 const GEMCOL = { 1:'170,255,130', 2:'130,200,255', 3:'220,140,255', cura:'255,225,120' };
@@ -120,7 +120,7 @@ function dragaoPose(o) { const die = o.die == null ? -1 : o.die; return { alt: D
 function dragao(ctx, WT, o) {
   const die = o.die == null ? -1 : o.die, { alt, s } = dragaoPose(o), F = DR.f, [cx, cy] = DR.c;
   const bat = o.sopro != null ? .82 + .1*Math.sin(o.lt*16) : die >= 0 ? .5 + .4*Math.sin(die*30)*(1 - die) : .55 + .45*Math.sin(o.lt*7);
-  ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y);
+  ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y); ctx.imageSmoothingQuality = 'high';   // imagem grande reduzida a 19%: sem isso serrilha
   ctx.save(); ctx.scale(1, .45); ctx.globalAlpha = .22*(o.alpha ?? 1)*(die < 0 ? 1 : 1 - die); ctx.fillStyle = '#000';   // sombra no chão, do tamanho das asas
   ctx.beginPath(); ctx.ellipse(0, 0, 70*s/DR_S*(.7 + .3*bat), 42*s/DR_S, 0, 0, 7); ctx.fill(); ctx.restore();
   ctx.globalAlpha = (o.alpha ?? 1)*(die < 0 ? 1 : 1 - cl((die - .6)/.4));
