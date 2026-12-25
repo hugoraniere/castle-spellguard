@@ -62,6 +62,12 @@ function WAVE(i) { const p2 = cl((i - 3)*WV.arm), p1 = cl(i < 2 ? 0 : .4 + .15*(
   return { n: Math.min(6 + Math.round(WV.n*i), 40), hp: Math.round(90*(1 + WV.h1*i + WV.h2*i*i)), gap: Math.max(.45, 1.5 - .15*i), arm: [1 - p1 - p2, Math.max(0, p1), p2] }; }
 const WAIT = { first:10, between:8 };
 // chamar a onda antes da hora dá ouro: 2 por segundo que faltava (arrisca mais, ganha mais)
+// boas jogadas (passo 6 da pontuação): decisões que mostram jogo valem 1 cristal no fim, uma de cada tipo por onda, até JOG.max por partida.
+// ousadia: chamar a onda com 10+ de ouro de bônus; conserto a tempo: torre abaixo de 50% consertada antes de cair;
+// magia certeira: raio em 3, chuva de fogo derruba 4, ampulheta segura 4, escudo salva torre; elemento certo: metade das mortes da onda (mín. 5) com torre forte contra o monstro
+const JOG = { max:8, cedo:10, conserto:.5, magia:4, elemento:5, nome:{ cedo:'Ousadia!', conserto:'Conserto a tempo!', magia:'Magia certeira!', elemento:'Elemento certo!' } };
+function jogada(tipo, x, y) { const J = S.jog = S.jog || { n:0 }, W = S.jogW = S.jogW || {}; if (W[tipo]) return; W[tipo] = true; J[tipo] = (J[tipo] || 0) + 1; J.n++;
+  S.fx.push({ kind:'jogada', x, y, t:0, txt:JOG.nome[tipo], paga: J.n <= JOG.max }); SFX.play('confirma', { vol:.5, gap:.2 }); }
 const CHAMAR = 2, chamarBonus = () => S.mode === 'build' && !S.end ? Math.floor(S.next*CHAMAR) : 0;
 // fim de onda: ouro fixo; onda perfeita (portão sem arranhão) dá mais
 const PREMIO = { vencida:25, perfeita:45, porOnda:3 };   // o prêmio cresce um pouco com a onda (economia de ouro, 24/12: era 4 por onda)
@@ -576,6 +582,7 @@ function finish(won) {
   // desafio do dia: 3 estrelas (vencer, portão firme, meta) e cristais extras na 1ª vitória de cada desafio; não entra no recorde nem no placar
   const fd = des && des.fds ? PROG.guardarFds(won) : null, est3 = des && !fd ? PROG.estrelas(S, won) : null, nEst = est3 ? est3.filter(Boolean).length : 0, gf = des && des.fase ? PROG.guardarFase(des.fase, nEst) : null, primeira = des && !gf && !fd ? PROG.guardar(nEst) : 0;   /* fase: só as estrelas novas pagam */
   if (gf) cr = gf.cr;
+  const jogN = (S.jog && S.jog.n) || 0, jogCr = Math.round(Math.min(JOG.max, jogN)*PROG.mult()); cr += jogCr;   /* boas jogadas: por cima de tudo, em todo modo */
   if (fd) cr += fd.cr;   /* evento: o prêmio da trilha (ou do nível novo) por cima das ondas */
   if (gf && won) { PROG.ev('fase'); if (nEst === 3) PROG.ev('fase3'); } if (gf && gf.novas) PROG.ev('estrelasFase', gf.novas);   /* missões dos modos: contam antes do placar do fim, que mostra o que andou */
   if (des && !des.fase && !fd && nEst === 3) PROG.ev('desafio3'); if (fd && won) PROG.ev('evento');
@@ -583,7 +590,7 @@ function finish(won) {
   const prog = PROG.fim(S.wave, estr);   // XP da trilha e presente
   SAVE.set('cristais', cristais() + cr + primeira);
   let lugar = 0; if (!des) { SAVE.set('melhor', { onda: Math.max(onda, antes), est: Math.max(estr, best.est || 0) }); lugar = salvaPlacar(onda, S.chances); }   /* guarda as estrelas também: a meta do saguão lia NaN */
-  S.mira = null; S.end = { won, onda, antes, recorde, lugar, cristais:cr + S.marcoCr + primeira, marco:S.marcoUlt, chances:S.chances, prog, des, est3, nEst, primeira, gf, fd, sug:sugestoes(), miss:missaoFim(), t: won ? -1.2 : CENA.fim - CENA.painel, coin:false, compra:null };
+  S.mira = null; S.end = { won, onda, antes, recorde, lugar, cristais:cr + S.marcoCr + primeira, marco:S.marcoUlt, chances:S.chances, prog, des, est3, nEst, primeira, gf, fd, jogN, jogCr, sug:sugestoes(), miss:missaoFim(), t: won ? -1.2 : CENA.fim - CENA.painel, coin:false, compra:null };
   S.banner = { text:'', t:0 }; S.fila = []; S.missaoOk = null;   /* missão completa no último lance: quem conta é o placar do fim */
 }
 // melhorias sugeridas no fim da partida: até 3 itens da loja ainda não no máximo; primeiro os que o saldo já paga, depois os mais baratos
@@ -666,10 +673,10 @@ const alive = tr => tr.state === 'walk' || tr.state === 'cast' || tr.state === '
 function hurt(tr, dmg, x, y, src) { const k = efeito(tr.kind, src)*(tr.corroi > 0 ? 1.25 : 1); dmg *= k; if (tr.escudo > 0) { const a = Math.min(tr.escudo, dmg); tr.escudo -= a; dmg -= a; tr.escudoHit = .2;   // o escudo do jabuti segura primeiro
     if (tr.escudo <= 0) { tr.escudoT = 0; S.fx.push({ kind:'lasca', x, y, t:0, n:3 }); SFX.play('escudo_quebra', { gap:.08 }); PROG.ev('jabutiEscudo'); } if (dmg <= 0) return; }
   tr.hp -= dmg; tr.flash = .12; numero(tr, dmg, k);
-  if (tr.hp <= 0) { tr.state = 'die'; tr.t = 0; S.kills++; PROG.ev('mortes'); if (tr.burn > 0) PROG.ev('fogo');
+  if (tr.hp <= 0) { tr.state = 'die'; tr.t = 0; S.kills++; PROG.ev('mortes'); { const w = S.wk = S.wk || { f:0, n:0 }; w.n++; if (efeito(tr.kind, S.golpeDe || src) > 1) w.f++; }   /* elemento certo: conta no fim da onda */ if (tr.burn > 0) PROG.ev('fogo');
     PROG.morte({ kind:tr.kind, src: S.golpeDe || src, burn:tr.burn > 0, lento:tr.lentoT > 0 || S.parado > 0, preso:tr.preso > 0, ven:tr.venT > 0, torreCaiu:S.torreCaiu });   /* missões de monstro + torre ou efeito */
     S.killTs = S.killTs.filter(t => S.time - t < 3); S.killTs.push(S.time); if (S.killTs.length === 5) PROG.ev('combo');
-    if (S.golpeDe === 'meteoro' && ++S.metN === 4) PROG.ev('meteoro4');
+    if (S.golpeDe === 'meteoro' && ++S.metN === 4) { PROG.ev('meteoro4'); const [mx, my] = at(tr.d); jogada('magia', mx, my - 60); }
     // por sorteio, a aranha solta outras menores: a comum solta filhotes, a caçadora solta 2 comuns, a rainha solta 2 caçadoras
     if (tr.kind === 'aranha' && !tr.cria && Math.random() < CHANCE.filhote(tr.lvl)) { const n = tr.tier > 1 ? 2 : 2 + (Math.random() < .4 ? 1 : 0);
       for (let j = 0; j < n; j++) { const b = tr.tier > 1 ? makeEnemy('aranha', Math.max(0, tr.d - 6 - 14*j), tr.tier - 1) : makeEnemy('filhote', Math.max(0, tr.d - 4 - 9*j));
@@ -864,6 +871,7 @@ function update(dt) { if (S.mode === 'chance') { S.oferta.t += dt; return; }   /
   for (const t of S.trolls) if (t.arrowHit > 0 && (t.arrowHit -= dt) <= 0 && alive(t)) { const [x, y] = at(t.d); hurt(t, t.arrowDmg, x, y - hgt(t)*.5, 'flecha'); }
   if (S.gateFall < 0 && S.mode === 'wave' && S.queue === 0 && S.trolls.length === 0) {
     const perf = !S.waveHurt; if (perf) S.perfect++;
+    { const w = S.wk; if (w && w.f >= JOG.elemento && w.f >= w.n/2) jogada('elemento', BTN.wave.x - 30, BTN.wave.y - BTN.wave.r - 70); S.wk = { f:0, n:0 }; S.jogW = {}; }   /* boas jogadas: a próxima onda vale de novo */
     S.wave++; PROG.ev('ondas'); if (perf) PROG.ev('perfeitas'); if (S.ondaT < 25) PROG.ev('rapida');
     { const w = S.wave + 1; if (!S.usouMagia) PROG.marca('semMagia', w); if (!S.melhorou) PROG.marca('semMelhorar', w); if (S.maxTorres <= 4) PROG.marca('poucasTorres', w);   /* limites: vale a onda alcançada */
       if (S.soFogo && S.maxTorres > 0) PROG.marca('soFogo', w); if (!S.portaoApanhou) PROG.marca('portao10', w); } S.mode = 'build'; S.next = PROG.regra('descanso') ? 3 : WAIT.between; SFX.play('onda_vencida', { vary:0 }); const premio = ((perf ? PREMIO.perfeita : PREMIO.vencida) + PREMIO.porOnda*S.wave + 10*lojaLv('premio'))*(PROG.regra('contado') ? 2 : 1); S.gold += premio;
@@ -881,7 +889,7 @@ function meteoroDesafio() { const vivos = S.trolls.filter(alive), torres = S.tow
   let x, y; if (torres.length && (!vivos.length || Math.random() < .5)) { const t = torres[Math.floor(Math.random()*torres.length)]; [x, y] = SPOTS[t.spot]; x += (Math.random() - .5)*60; y += 10 + Math.random()*20; }
   else if (vivos.length) { [x, y] = at(vivos[Math.floor(Math.random()*vivos.length)].d); } else return;
   S.met.push({ x, y, t:0, dur:1.1, r:70, dmg:habDano(.5), giro:(Math.random() - .5)*9, esc:1, torres:true }); SFX.play('meteoro'); }
-const FXT = { surge:.5, golpe:.05, raio:.45, bloqueio:.6, tempo:1.4, faisca:.25, queimado:1.6, cratera:2.2, pedras:.7, quebra:.55, apaga:1 };
+const FXT = { jogada:1.7, surge:.5, golpe:.05, raio:.45, bloqueio:.6, tempo:1.4, faisca:.25, queimado:1.6, cratera:2.2, pedras:.7, quebra:.55, apaga:1 };
 const PRONTA_T = .8;
 const easeBack = x => { x = cl(x) - 1; return 1 + 2.7*x*x*x + 1.7*x*x; };
 function apagaEscudo(x, y, rx, ry) { S.fx.push({ kind:'apaga', x, y, rx, ry, t:0, seed:Math.random()*9 }); SFX.play('desliga'); }   // proteção pintada acabando: brilhos dourados sobem e somem
@@ -898,7 +906,7 @@ function lancar(k, x, y) { if (!habPronta(k)) return false; const H = HAB[k]; be
     for (let j = 0; j < H.pulos && Math.random() < H.pulo; j++) {   // por sorteio, o raio pula para outro monstro perto
       const [dx, dy] = at(de.d); let prox = null, pd = H.puloR; for (const o of S.trolls) { if (!alive(o) || feitos.has(o)) continue; const [ox, oy] = at(o.d), dd = Math.hypot(ox - dx, oy - dy); if (dd < pd) { pd = dd; prox = o; } }
       if (!prox) break; feitos.add(prox); raioEm(prox, dano*H.puloDano, de, -.16*(j + 1)); de = prox; }
-    if (feitos.size >= 3) PROG.ev('raio3'); S.shake = Math.max(S.shake, .2); SFX.play('trovao'); SFX.play('zap', { delay:.02, rate:.7, gap:0 }); }
+    if (feitos.size >= 3) { PROG.ev('raio3'); jogada('magia', x, y - 60); } S.shake = Math.max(S.shake, .2); SFX.play('trovao'); SFX.play('zap', { delay:.02, rate:.7, gap:0 }); }
   else if (k === 'meteoro') { const perto = S.trolls.filter(o => { if (!alive(o)) return false; const [ox, oy] = at(o.d); return Math.hypot(ox - x, (oy - y)*1.15) <= H.area; });
     const pts = [], longe = (px, py) => pts.every(([qx, qy]) => Math.hypot(px - qx, (py - qy)*1.3) >= H.area*.5), a0 = Math.random()*7;
     for (let i = 0; i < H.n; i++) { let mx, my;
@@ -910,11 +918,11 @@ function lancar(k, x, y) { if (!habPronta(k)) return false; const H = HAB[k]; be
       S.met.push({ x:mx, y:my, t: -i*.28, dur:H.espera, r:H.r, dmg:habDano(H.dano), giro:(Math.random() - .5)*9, esc:.85 + Math.random()*.3 }); }
     S.zonaMet = { x, y, r:H.area }; S.metN = 0;
     SFX.play('meteoro'); }
-  else if (k === 'tempo') { if (!S.trolls.some(alive)) return false; S.parado = S.paradoMax = H.dur + (Math.random() < H.extra ? H.extraT : 0); PROG.ev('tempo6', S.trolls.filter(alive).length);
+  else if (k === 'tempo') { if (!S.trolls.some(alive)) return false; S.parado = S.paradoMax = H.dur + (Math.random() < H.extra ? H.extraT : 0); PROG.ev('tempo6', S.trolls.filter(alive).length); if (S.trolls.filter(alive).length >= JOG.magia) jogada('magia', (VR[0] + VR[2])/2, (VR[1] + VR[3])/2 - 60);
     S.fx.push({ kind:'tempo', x:(VR[0] + VR[2])/2, y:(VR[1] + VR[3])/2, t:0 }); SFX.play('ampulheta'); }
   else if (k === 'escudo') { let n = 0;
     for (const t of S.towers) { if (!t) continue; const [sx, sy] = SPOTS[t.spot]; if (Math.hypot(sx - x, (sy - 40 - y)*1.15) > H.area) continue;
-      n++; if (!t.ruina && !(t.obra > 0) && (t.hp ?? TORRE_HP) < TORRE_HP*.4) PROG.ev('escudoSalva'); t.escudo = H.dur; t.stun = 0; if (!t.ruina && !(t.obra > 0)) t.hp = Math.min(TORRE_HP, (t.hp ?? TORRE_HP) + TORRE_HP*H.cura); }
+      n++; if (!t.ruina && !(t.obra > 0) && (t.hp ?? TORRE_HP) < TORRE_HP*.4) { PROG.ev('escudoSalva'); jogada('magia', sx, sy - 90); } t.escudo = H.dur; t.stun = 0; if (!t.ruina && !(t.obra > 0)) t.hp = Math.min(TORRE_HP, (t.hp ?? TORRE_HP) + TORRE_HP*H.cura); }
     if (Math.hypot(GATE_AT[0] - x, (GATE_AT[1] - 30 - y)*1.15) <= H.area) { S.escPortao = H.portao; n++; }
     if (!n) return false; SFX.play('escudo_hab'); }
   S.gold -= habOuro(k); S.coinBump = .3; S.hab[k].cd = H.cd*(PROG.regra('magia') ? .5 : 1); S.magias++; PROG.ev('magias'); S.usouMagia = true; S.mira = null; S.miraPos = null; return true; }
@@ -1521,10 +1529,16 @@ function drawFx(f) { ctx.save(); ctx.setTransform(WT);
     ctx.globalAlpha = .6*(1 - k*k); ctx.strokeStyle = '#6a9cff'; ctx.lineWidth = lw; ctx.stroke(); ctx.globalAlpha = .85*(1 - k*k); ctx.strokeStyle = '#e6f2ff'; ctx.lineWidth = lw*.25; ctx.stroke();
     if (f.t < 1.1) { ctx.globalAlpha = 1 - cl((f.t - .75)/.35); ctx.save(); ctx.translate(f.x, f.y - 20); ctx.rotate(Math.PI*ease(cl((f.t - .25)/.4))); const e = easeBack(f.t/.28)*(1 + .25*cl((f.t - .75)/.35)); ctx.scale(e, e); habIcon('tempo', 96); ctx.restore(); } }
   if (f.kind === 'boom') { const k = f.t/.32; ctx.globalAlpha = 1 - k*k; ctx.translate(f.x, f.y); ctx.rotate(k*.6); imgC('impacto', 0, 0, 22 + 46*ease(k)); }
-  if ((f.kind === 'dano' || f.kind === 'gold') && f.x < HUD.x + (PAINEL.w + 90)*HUD.s) f = { ...f, y: Math.max(f.y, HUD.y + (PAINEL.h + 44)*HUD.s) };   // perto do painel: nasce abaixo dele, nunca atrás
+  if ((f.kind === 'dano' || f.kind === 'gold' || f.kind === 'jogada') && f.x < HUD.x + (PAINEL.w + 90)*HUD.s) f = { ...f, y: Math.max(f.y, HUD.y + (PAINEL.h + 44)*HUD.s) };   // perto do painel: nasce abaixo dele, nunca atrás
   if (f.kind === 'dano') { const k = f.t/.8, hs = HUD.s, forte = f.k > 1.01, fraco = f.k < .99, sz = Math.max((forte ? 26 : fraco ? 20 : 22)*hs, (forte ? 21 : 18)*DPR/SC);   // número de dano: laranja quando o golpe é forte contra ele, cinza quando ele resiste
     ctx.globalAlpha = 1 - cl((k - .55)/.45); const y = f.y - 26*ease(cl(k/.6)), sc = forte ? 1 + .25*Math.sin(Math.PI*cl(k/.25)) : 1;
     ctx.translate(f.x, y); ctx.scale(sc, sc); dtxt(fmtK(Math.max(1, Math.round(f.v))), 0, 0, sz, { align:'center', fill: forte ? '#ffb43a' : fraco ? '#c9c3bb' : '#fff3d6' })   /* Lilita com contorno grosso: lê sobre pedra clara também */; }
+  if (f.kind === 'jogada') {   // boa jogada: o nome em verde (deu certo) e, se ainda paga, o cristal; sobe devagar e some
+    const k = f.t, hs = HUD.s, pop = 1 + .25*Math.sin(cl(k/.25)*Math.PI); ctx.globalAlpha = 1 - cl((k - 1.3)/.4);
+    ctx.font = `400 28px ${FD}`; const m = (ctx.measureText(f.txt).width/2 + 10)*hs, x = Math.min(Math.max(f.x, VR[0] + m), VR[2] - m);   /* nunca sai da parte visível do mapa */
+    ctx.translate(x, Math.max(f.y, VR[1] + 70*hs) - 30*hs*ease(cl(k/1.2))); ctx.scale(hs*pop, hs*pop);
+    const forte = (t, tx, ty, sz, cor, al) => { ctx.font = `400 ${sz}px ${FD}`; ctx.textAlign = al; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = sz*.22; ctx.strokeStyle = '#1b1030'; ctx.strokeText(t, tx, ty); ctx.fillStyle = cor; ctx.fillText(t, tx, ty); };   /* contorno grosso: lê sobre a grama */
+    forte(f.txt, 0, 0, 28, '#7dff8a', 'center'); if (f.paga) { gem(-14, 30, 12); forte('+1', 2, 30, 24, '#8fe0ff', 'left'); } ctx.restore(); return; }
   if (f.kind === 'gold') {   // ouro que cai: cresce com o HUD (no celular o mapa encolhe), dá um pulo ao aparecer e sobe sumindo
     const k = f.t, hs = HUD.s, pop = 1 + .3*Math.sin(cl(k/.22)*Math.PI); ctx.globalAlpha = 1 - cl((k - .6)/.4);
     ctx.translate(f.x, f.y - 34*hs*ease(cl(k/.8))); ctx.scale(hs*pop, hs*pop); imgC('moeda', -16, 0, 34); dtxt('+' + fmtK(f.v), 2, 0, 28, { fill:'#ffd23f' }); }
@@ -2544,7 +2558,8 @@ function drawScreen() {
     const tips = [['ic_fogo', 'Mago acerta forte. Fogo queima vários.'],
                   ['ic_gelo', 'Gelo deixa lento. Mira acerta longe.'],
                   ['up', 'Toque na torre: melhorar ou destruir.'],
-                  ['coracao', 'As ondas não param. Aguente o máximo!']];
+                  ['coracao', 'As ondas não param. Aguente o máximo!'],
+                  ['ui_diamante', 'Boas jogadas dão cristais.']];
     const IH = 64, tip = ([ic, s]) => ({ h:IH, draw: (r, box) => { const ix = r.x + IH/2, iy = r.y + IH/2;
       if (['torre', 'fogo', 'gelo', 'mira'].includes(ic)) { const im = IM[ic === 'torre' ? 'torre' : ic + '3'], w = IH*im.width/im.height; ctx.drawImage(im, ix - w/2, r.y, w, IH); }
       else if (ic === 'up') { ctx.save(); ctx.translate(ix, iy); ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(22, 0); ctx.lineTo(9, 0); ctx.lineTo(9, 22); ctx.lineTo(-9, 22); ctx.lineTo(-9, 0); ctx.lineTo(-22, 0); ctx.closePath();
@@ -3172,7 +3187,10 @@ function drawEnd() { const E = S.end; if (E && E.t < 0 && !E.won && S.gateFall >
     : E.des ? [[`Vencer as ${ondasDes()} ondas`, E.est3[0]], [E.des.fase && E.chances ? 'Portão firme · perdido com a chance' : `Portão firme · perdeu ${Math.round(S.danoPortao)} (máx. ${PROG.FIRME})`, E.est3[1]], [E.des.meta.txt, E.est3[2]], E.primeira && ['Primeira vitória neste desafio', `+${E.primeira} cristais`]].filter(Boolean)   /* desafio: uma linha por estrela */
     : [['Recorde anterior', E.antes ? String(E.antes) : '–'], E.marco && [`Marco da onda ${E.marco}`, `+${CRISTAL.marco} cristais`]].filter(Boolean);
   if (E.miss) { if (!E.des && LIN.length > 1) LIN.shift();   /* com marco, o recorde anterior sai (o troféu do canto já mostra): o placar cabe no 568 */
-    LIN.push([`Missão: ${E.miss.txt}`, E.miss.ok ? 'Completa!' : `${E.miss.n}/${E.miss.max}`, E.miss.ok]); }   /* a missão aparece só aqui (o HUD da partida não mostra) */   /* uma linha só: recorde e, se houver, o marco ao lado */
+    LIN.push([`Missão: ${E.miss.txt}`, E.miss.ok ? 'Completa!' : `${E.miss.n}/${E.miss.max}`, E.miss.ok]); }
+  if (E.jogN) { const M = E.des ? 5 : 2;   /* passo 6: boas jogadas. A tela tem lugar para M linhas (2 no sem fim, que tem as melhorias embaixo) */
+    if (!E.des && LIN.length >= M && LIN[0][0] === 'Recorde anterior') LIN.shift();   /* o troféu do canto já mostra o recorde */
+    if (LIN.length < M) LIN.push([`Boas jogadas · ${E.jogN}${E.jogN > JOG.max ? ` (máx. ${JOG.max})` : ''}`, E.jogCr ? `+${E.jogCr} cristais` : '–']); }   /* sem lugar: os cristais entram no total (e cada jogada apareceu na hora) */   /* a missão aparece só aqui (o HUD da partida não mostra) */   /* uma linha só: recorde e, se houver, o marco ao lado */
   const cell = (i, r, box) => { if (!LIN[i]) return; const [k, v, ok] = LIN[i]; ctx.save(); ctx.globalAlpha *= cl((t - Tm.line - i*Tm.lineGap)/.25);
     label(k, R(r.x, r.y, r.w*(ok === undefined ? .62 : .78), r.h), 24, { align:'left', box }); if (v && v.vidas !== undefined) { const vw = PROG.VIDAS*32 - 6, vx = r.x + r.w - vw; vidasFds(vx, r.y + r.h/2, v.vidas, 26); reg('img', R(vx, r.y + r.h/2 - 13, vw, 26), { box, label:'vidas' }); ctx.restore(); return; }   /* a missão tem texto longo e valor curto */ if (typeof v === 'boolean') { const sx = r.x + r.w - 16, sy = r.y + r.h/2; ctx.save(); if (!v) ctx.globalAlpha *= .22; starC(sx, sy, 15); ctx.restore(); reg('img', R(sx - 16, sy - 16, 32, 32), { box, label:'estrela' }); }   /* estrela ganha cheia; a que faltou, apagada */
     else label(v, R(r.x + r.w*.64, r.y, r.w*.36, r.h), 26, v[0] === '+' ? { align:'right', fill:'#8fe0ff', stroke:'#1b1030', box } : ok ? { align:'right', fill:'#7dff8a', stroke:'#1b1030', box } : { align:'right', fill:'#ffffff', box });   /* cristais em ciano, como na faixa de baixo */ ctx.restore(); };   /* neutro: o destaque é da onda alcançada */
@@ -3273,7 +3291,7 @@ function draw() { UIB = []; AUD = []; SUPS = []; EIXO = null; C = UI.screen === 
   for (const s of S.shots) drawShot(s);
   drawTrail(); for (const b of S.fire) drawFire(b);
   drawCeuSeres();
-  for (const f of S.fx) drawFx(f);
+  for (const f of S.fx) if (f.kind !== 'jogada') drawFx(f);
   drawClima();
   drawHabMundo();
   WT = base;
@@ -3281,6 +3299,7 @@ function draw() { UIB = []; AUD = []; SUPS = []; EIXO = null; C = UI.screen === 
   if (S.hurt > 0) { ctx.save(); ctx.setTransform(WT); const g = ctx.createRadialGradient(W/2, H/2, H*.35, W/2, H/2, H*.85); g.addColorStop(0, 'rgba(200,0,0,0)'); g.addColorStop(1, `rgba(200,20,20,${.3*S.hurt/.5})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore(); }
   drawHUD();
   drawBanner();
+  for (const f of S.fx) if (f.kind === 'jogada') drawFx(f);   /* boas jogadas por cima do cartão de apresentação */
   drawDica();   // balão do floco/lua: a última camada
   drawEnd(); drawChance();
   drawPause();
@@ -3303,6 +3322,7 @@ cv.addEventListener('pointerdown', e => {
   if (hit(BTN.pause)) { S.paused = true; SFX.play('toque'); return; }
   if (hit(BTN.speed)) { S.speed = S.speed === 1 ? 2 : 1; SFX.play('toque'); return; }
   if (S.mode === 'build' && hit(BTN.wave)) { const b = chamarBonus();   // chamou antes da hora: ganha ouro
+    if (b >= JOG.cedo) jogada('cedo', BTN.wave.x - 30, BTN.wave.y - BTN.wave.r - 120);
     if (b > 0) { S.gold += b; S.coinBump = .35; SFX.play('moedas', { delay:.1 }); S.fx.push({ kind:'gold', x:BTN.wave.x - 20, y:BTN.wave.y - BTN.wave.r - 20, t:0, v:b }); }
     startWave(); return; }
   if (S.portaoSel) { const m = portaoBtn(); if (hit(m)) { if (S.gold < m.cost) { SFX.play('sem_ouro'); return; }
@@ -3327,7 +3347,7 @@ cv.addEventListener('pointerdown', e => {
         S.gold -= m.cost; S.coinBump = .3; }
       if (m.clear) { S.fechada.delete(i); S.limpos++; SFX.play('construir'); SFX.play('confirma', { delay:.1 });
         S.fx.push({ kind:'boom', x:SPOTS[i][0], y:SPOTS[i][1] - 10, t:0 }, { kind:'poeira', x:SPOTS[i][0], y:SPOTS[i][1], t:0 }); return; }   // continua selecionado: já mostra as torres
-      if (m.fix) { t.obra = t.obraMax = obraT(consertoT(t)); t.conserto = true; t.gasto = m.cost; SFX.play('construir'); S.fx.push({ kind:'poeira', x:SPOTS[i][0], y:SPOTS[i][1], t:0 }); return; }
+      if (m.fix) { if (!t.ruina && (t.hp ?? TORRE_HP) < TORRE_HP*JOG.conserto) jogada('conserto', SPOTS[i][0], SPOTS[i][1] - 110 - 85*HUD.s); t.obra = t.obraMax = obraT(consertoT(t)); t.conserto = true; t.gasto = m.cost; SFX.play('construir'); S.fx.push({ kind:'poeira', x:SPOTS[i][0], y:SPOTS[i][1], t:0 }); return; }
       if (t) { PROG.ev('melhorias'); if (!m.fix) S.melhorou = true; t.sobe = true; t.obra = t.obraMax = obraT(m.n5 ? NIVEL5.obra : m.runa ? RUNA_OBRA : OBRA[t.lvl + 1]); if (m.runa) t.runaNova = m.runa; if (m.n5) t.n5Nova = true; if (m.vira) t.tipoNovo = m.vira; t.gasto = m.cost; SFX.play('construir'); SFX.play('melhorar', { delay:.12 }); }
       else { PROG.ev('torres'); bestTorre(m.build); if (!TT[m.build].arma) { if (m.build !== 'fogo') S.soFogo = false; S.maxTorres = Math.max(S.maxTorres, 1 + S.towers.filter(x => x && !TT[x.type].arma).length); S.construidas++; S.porTipo[m.build] = (S.porTipo[m.build] || 0) + 1; } S.towers[i] = { spot:i, type:m.build, lvl:0, lvlT:0, hp:TORRE_HP, obra:obraT(OBRA[0]), obraMax:obraT(OBRA[0]), gasto: pacto ? 0 : m.cost, cd:.3, atk:null, face:1, arm:0, glow:0, bob:0, lift:0 }; SFX.play('construir'); SFX.play('confirma', { delay:.12 }); S.sel = null; }
       S.fx.push({ kind:'boom', x:SPOTS[i][0], y:SPOTS[i][1] - 30, t:0 }); S.torresMax = Math.max(S.torresMax, nTorres());
