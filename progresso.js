@@ -1,35 +1,115 @@
 // Progresso fora da partida (frente menu-inicial): missões do dia, trilha do mago, desafio do dia e presentes.
 // Só lógica e dados; o desenho fica no index.html (saguão, telas 'missoes', 'trilha' e 'presente').
 // O jogo roda dentro de uma função fechada: index.html cria o PROG passando o que ele usa (criarProgresso({...})).
-function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cristais } = J, jogo = () => J.S();
+function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cristais } = J, jogo = () => J.S();   // J.tipos() = { todos, faltam } e J.nomeTipo(k): para os desafios de torre
   const hoje = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+  // missões iguais para todos: o dia vira à meia-noite de Brasília (UTC-3) em qualquer fuso, e a data é a semente do sorteio
+  const BR = () => new Date(Date.now() - 3*36e5), diaBR = () => { const d = BR(); return `${d.getUTCFullYear()}-${d.getUTCMonth() + 1}-${d.getUTCDate()}`; };
+  const dataBR = () => { const d = BR(); return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 12); };   // data local com o dia de Brasília (meio-dia, longe da virada)
+  const msVirada = () => { const d = BR(); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1) - d.getTime(); };
   // sorteio com semente: o mesmo dia dá as mesmas missões e o mesmo desafio
   const rnd = s => { let h = 1779033703; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 3432918353); h = h << 13 | h >>> 19;
     return () => { h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return ((h ^= h >>> 16) >>> 0)/4294967296; }; };
   const pick = (r, a) => a[Math.floor(r()*a.length)];
 
-  // ---- missões do dia: 3 por dia, o progresso soma entre as partidas do dia ----
+  // ---- missões do dia: uma fácil, uma média e uma difícil por dia, mais uma da semana; o progresso soma entre as partidas ----
+  // Cada missão diz em que nível entra (f fácil, m média, d difícil, s da semana) e quanto pede em cada um.
+  // arte: mon = retrato do monstro, ic = ícone (torre, poder ou HUD). tipo 'marca': o progresso é a onda alcançada cumprindo o limite.
+  // ok: só entra no sorteio o que o jogador já pode cumprir (torre comprada, poder liberado, monstro já visto, onda já alcançada).
+  const PREMIO = { f:{ d:10, xp:5 }, m:{ d:20, xp:10 }, d:{ d:35, xp:20 }, s:{ d:60, xp:0, presente:true } };
+  const torre = k => () => J.torresOk().includes(k), hab = k => () => HAB_LIBERADAS.includes(k), viu = k => () => J.visto(k), onda = n => () => J.ondaMax() >= n - 2;
+  const e = (...f) => () => f.every(g => g());
   const POOL = [
-    { id:'mortes',    ic:'espadas',  txt:n => `Derrote ${n} monstros`,                   n:[40, 60, 90], premio:[10, 15, 20] },
-    { id:'fogo',      ic:'ic_fogo',  txt:n => `Derrote ${n} monstros queimando`,         n:[15, 25],     premio:[15, 20] },
-    { id:'ondas',     ic:'bandeira', txt:n => `Vença ${n} ondas`,                        n:[8, 12, 16],  premio:[10, 15, 20] },
-    { id:'perfeitas', ic:'coracao',  txt:n => `Vença ${n} ondas sem o portão apanhar`,   n:[3, 5],       premio:[15, 20] },
-    { id:'magias',    ic:'ic_raio',  txt:n => `Use ${n} magias`,                         n:[3, 5],       premio:[10, 15], ok:() => HAB_LIBERADAS.length > 0 },
-    { id:'torres',    ic:'ic_obra',  txt:n => `Construa ${n} torres`,                    n:[6, 10],      premio:[10, 15] },
-    { id:'melhorias', ic:'ic_mago',  txt:n => `Melhore torres ${n} vezes`,               n:[4, 8],       premio:[10, 15] },
-    { id:'desafio',   ic:'lua',      txt:() => 'Jogue o desafio do dia',                 n:[1],          premio:[15] } ];
-  function missoes() { let m = SAVE.get('missoes', null);
-    if (!m || m.dia !== hoje()) { const r = rnd('m' + hoje()), pool = POOL.filter(p => !p.ok || p.ok()), lista = [];
-      while (lista.length < 3 && pool.length) { const p = pool.splice(Math.floor(r()*pool.length), 1)[0], i = Math.floor(r()*p.n.length);
-        lista.push({ id:p.id, max:p.n[i], premio:p.premio[i], n:0, pega:false }); }
-      m = { dia:hoje(), lista }; SAVE.set('missoes', m); }
-    return m.lista.map(x => { const p = POOL.find(q => q.id === x.id); return { ...x, ic:p.ic, txt:p.txt(x.max) }; }); }
-  function ev(id, k = 1) { const m = SAVE.get('missoes', null); if (!m || m.dia !== hoje()) { missoes(); return ev.call(null, id, k); }
-    let mudou = false; for (const x of m.lista) if (x.id === id && !x.pega && x.n < x.max) { x.n = Math.min(x.max, x.n + k); mudou = true; }
-    if (mudou) SAVE.set('missoes', m); }
+    // as de sempre: viram as fáceis (e as médias/difíceis quando falta opção no começo do jogo)
+    { id:'mortes',    ic:'espadas',  txt:n => `Derrote ${n} monstros`,                 n:{ f:40, m:60, d:90 } },
+    { id:'ondas',     ic:'bandeira', txt:n => `Vença ${n} ondas`,                      n:{ f:8, m:12, d:16 } },
+    { id:'fogo',      ic:'ic_fogo',  txt:n => `Derrote ${n} monstros queimando`,       n:{ f:15, m:25 } },
+    { id:'magias',    ic:'ic_raio',  txt:n => `Use ${n} magias`,                       n:{ f:3, m:5 }, ok:() => HAB_LIBERADAS.length > 0 },
+    { id:'torres',    ic:'ic_obra',  txt:n => `Construa ${n} torres`,                  n:{ f:6, m:10 } },
+    { id:'melhorias', ic:'ic_mago',  txt:n => `Melhore torres ${n} vezes`,             n:{ f:4, m:8 } },
+    { id:'desafio',   ic:'lua',      txt:() => 'Jogue o desafio do dia',               n:{ f:1 } },
+    { id:'perfeitas', ic:'coracao',  txt:n => `Vença ${n} ondas sem o portão apanhar`, n:{ d:5 } },
+    // monstro + torre ou efeito
+    { id:'aranhasFogo',  mon:'aranha',  ic:'ic_fogo',   txt:n => `Queime ${n} aranhas`,                     n:{ f:5 },  ok:viu('aranha') },
+    { id:'curandeiros',  mon:'cura',                    txt:n => `Derrote ${n} curandeiros`,                n:{ f:4 },  ok:viu('cura') },
+    { id:'trollsGelo',   mon:'troll',   ic:'ic_gelo',   txt:n => `Derrote ${n} trolls congelados`,          n:{ m:3 },  ok:torre('gelo') },
+    { id:'gnomosRaiz',   mon:'gnomo',   ic:'ic_druida', txt:n => `Derrote ${n} gnomos presos na raiz`,      n:{ m:8 },  ok:e(torre('druida'), viu('gnomo')) },
+    { id:'jabutiEscudo', mon:'jabuti',  ic:'ic_lanca',  txt:n => `Quebre ${n} escudos de jabuti`,           n:{ m:4 },  ok:viu('jabuti') },
+    { id:'sacis',        mon:'saci',    ic:'ic_mira',   txt:n => `Pegue ${n} sacis antes de sumirem`,       n:{ m:3 },  ok:viu('saci') },
+    { id:'dragaoVeneno', mon:'dragao',  ic:'ic_alqui',  txt:() => 'Derrube o dragão envenenado',            n:{ d:1 },  ok:e(torre('alqui'), viu('dragao')) },
+    { id:'dragoesMira',  mon:'dragao',  ic:'ic_mira',   txt:n => `Derrube ${n} dragões com a Mira`,         n:{ d:2 },  ok:e(torre('mira'), viu('dragao')) },
+    { id:'mulaGelo',     mon:'mula',    ic:'ic_gelo',   txt:() => 'Derrote a Mula sem cabeça congelada',    n:{ d:1 },  ok:e(torre('gelo'), viu('mula')) },
+    { id:'boitata',      mon:'boitata',                 txt:() => 'Derrote o Boitatá sem perder nenhuma torre', n:{ s:1 }, ok:viu('boitata') },
+    // com limite: vale a onda alcançada cumprindo a regra
+    { id:'poucasTorres', ic:'ic_obra',  tipo:'marca', txt:n => `Chegue à onda ${n} com no máximo 4 torres`,   n:{ d:8 },  ok:onda(8) },
+    { id:'semMagia',     ic:'ic_raio',  tipo:'marca', apaga:true, txt:n => `Chegue à onda ${n} sem usar magias`, n:{ m:6 }, ok:e(onda(6), () => HAB_LIBERADAS.length > 0) },
+    { id:'soFogo',       ic:'ic_fogo',  tipo:'marca', txt:n => `Chegue à onda ${n} só com torres de Fogo`,    n:{ d:8 },  ok:onda(8) },
+    { id:'semMelhorar',  ic:'ic_mago',  tipo:'marca', txt:n => `Chegue à onda ${n} sem melhorar nenhuma torre`, n:{ m:6 }, ok:onda(6) },
+    { id:'portao10',     ic:'coracao',  tipo:'marca', txt:n => `Chegue à onda ${n} sem dano no portão`,     n:{ s:10 }, ok:onda(10) },
+    // tempo e poderes
+    { id:'raio3',       ic:'ic_raio',    txt:() => 'Acerte 3 monstros com um Raio só',          n:{ m:1 }, ok:hab('raio') },
+    { id:'meteoro4',    ic:'ic_meteoro', txt:() => 'Derrote 4 monstros com uma Chuva de fogo',  n:{ d:1 }, ok:hab('meteoro') },
+    { id:'tempo6',      ic:'ic_tempo',   txt:n => `Segure ${n} monstros com a Ampulheta`,       n:{ f:6 }, ok:hab('tempo') },
+    { id:'escudoSalva', ic:'ic_escudo',  txt:() => 'Salve uma torre quase caindo com o Escudo', n:{ m:1 }, ok:hab('escudo') },
+    { id:'rapida',      ic:'relogio',    txt:() => 'Vença uma onda em menos de 25 segundos',    n:{ m:1 } },
+    { id:'combo',       ic:'espadas',    txt:() => 'Derrote 5 monstros em 3 segundos',          n:{ m:1 } } ];
+  const NIVEIS = ['f', 'm', 'd'];
+  const semanaChave = () => { const d = BR(), j = Date.UTC(d.getUTCFullYear(), 0, 1), dj = new Date(j).getUTCDay(); return `${d.getUTCFullYear()}-s${Math.floor(((d - j)/864e5 + dj)/7)}`; };
+  const pode = p => !p.ok || p.ok();
+  // sorteia uma missão do nível nv que ainda não está na lista; sem opção, usa uma das de sempre com o número do nível
+  const nova1 = p => Object.keys(p.n).length === 1 && p.id !== 'desafio' && p.id !== 'perfeitas';   /* as missões novas valem só num nível */
+  function sorteia(r, nv, usados, todos) { let L = POOL.filter(p => p.n[nv] && (todos || pode(p)) && !usados.includes(p.id));
+    if (nv !== 'f' && L.some(nova1)) L = L.filter(p => nova1(p) || p.id === 'perfeitas');   /* média e difícil: as de sempre só entram quando ainda não há nenhuma nova liberada */
+    const pesos = L.map(p => nova1(p) ? 3 : 1);   /* as novas saem mais */
+    if (!L.length) return null; let u = r()*pesos.reduce((a, c) => a + c, 0), i = 0; while ((u -= pesos[i]) > 0 && i < L.length - 1) i++;
+    const p = L[i]; return { id:p.id, nv, max:p.n[nv], n:0, pega:false }; }
+  // a missão do dia é a mesma para todos: sorteada pela data no catálogo inteiro. Quem ainda não liberou aquele conteúdo
+  // recebe no lugar uma que já pode cumprir, do mesmo nível (sorteio próprio, também pela data); "de" guarda a de todos
+  const daVez = (nv, usados) => sorteia(rnd('m' + diaBR() + nv), nv, usados, true);
+  function nova() { const lista = [];
+    for (const nv of NIVEIS) { const usados = lista.map(y => y.id), g = daVez(nv, usados);
+      let x = g && pode(POOL.find(p => p.id === g.id)) ? g : sorteia(rnd('t' + diaBR() + nv), nv, usados) || sorteia(rnd('t' + diaBR() + nv), 'f', usados);
+      if (x) { if (g && x !== g) x.de = g.id; x.nv = nv; if (!POOL.find(p => p.id === x.id).n[nv]) x.max = POOL.find(p => p.id === x.id).n.f; lista.push(x); } }
+    return lista; }
+  function dados() { let m = SAVE.get('missoes', null);
+    if (!m || m.v !== 2 || m.dia !== diaBR()) { m = { v:2, dia:diaBR(), lista:nova(), trocou:false, sem:m && m.v === 2 ? m.sem : null }; SAVE.set('missoes', m); }
+    if (!m.sem || m.sem.chave !== semanaChave()) { const g = sorteia(rnd('s' + semanaChave()), 's', [], true), x = g && pode(POOL.find(p => p.id === g.id)) ? g : null;   /* a da semana também é a mesma para todos; quem não liberou fica sem */ m.sem = x ? { ...x, chave:semanaChave() } : { chave:semanaChave(), id:null }; SAVE.set('missoes', m); }
+    return m; }
+  const comTexto = x => { const p = POOL.find(q => q.id === x.id); return { ...x, ic:p.ic, mon:p.mon, tipo:p.tipo, txt:p.txt(x.max), premio:PREMIO[x.nv].d, xp:PREMIO[x.nv].xp, presente:!!PREMIO[x.nv].presente }; };
+  // as três do dia e, por último, a da semana (quando há uma que o jogador já pode cumprir)
+  function missoes() { const m = dados(), L = m.lista.map(comTexto); if (m.sem && m.sem.id) L.push({ ...comTexto(m.sem), semana:true }); return L; }
+  const todas = m => m.sem && m.sem.id ? [...m.lista, m.sem] : m.lista;
+  function soma(id, f) { const m = dados(); let feita = null;
+    for (const x of todas(m)) if (x.id === id && !x.pega && x.n < x.max) { const n0 = x.n; x.n = Math.min(x.max, f(x.n)); if (x.n !== n0) { if (x.n >= x.max) feita = x; ultimo = { id, t:Date.now() }; if (J.progrediu) J.progrediu(id); } }
+    SAVE.set('missoes', m); if (feita && J.completou) J.completou(comTexto(feita)); }
+  let ultimo = null;
+  const ev = (id, k = 1) => soma(id, n => n + k);
+  const marca = (id, v) => soma(id, n => Math.max(n, v));               // missão com limite: guarda a maior onda alcançada cumprindo a regra
+  // um monstro caiu: o jogo diz como ele estava (queimando, lento, preso, envenenado) e quem deu o golpe
+  function morte(o) { const k = o.kind;
+    if (k === 'aranha' && o.burn) ev('aranhasFogo');
+    if (k === 'cura') ev('curandeiros');
+    if (k === 'troll' && o.lento) ev('trollsGelo');
+    if (k === 'gnomo' && o.preso) ev('gnomosRaiz');
+    if (k === 'saci') ev('sacis');
+    if (k === 'dragao' && o.ven) ev('dragaoVeneno');
+    if (k === 'dragao' && o.src === 'mira') ev('dragoesMira');
+    if (k === 'mula' && o.lento) ev('mulaGelo');
+    if (k === 'boitata' && !o.torreCaiu) ev('boitata'); }
+  // a missão do dia que está mais perto de acabar (para o canto da partida)
+  function emAndamento() { const L = missoes().filter(x => !x.pega && x.n < x.max); if (!L.length) return null;
+    const rec = ultimo && Date.now() - ultimo.t < 6000 && L.find(x => x.id === ultimo.id); return rec || L.sort((a, b) => b.n/b.max - a.n/a.max)[0]; }
   const missProntas = () => missoes().filter(x => !x.pega && x.n >= x.max).length;
-  function pegarMissao(i) { const m = SAVE.get('missoes', null), x = m && m.lista[i]; if (!x || x.pega || x.n < x.max) return 0;
-    x.pega = true; SAVE.set('missoes', m); SAVE.set('cristais', cristais() + x.premio); return x.premio; }
+  // pega o prêmio: diamantes, XP da trilha e, na da semana, um presente
+  function pegarMissao(i) { const m = dados(), L = todas(m), x = L[i]; if (!x || x.pega || x.n < x.max) return null;
+    x.pega = true; SAVE.set('missoes', m); const P = PREMIO[x.nv]; SAVE.set('cristais', cristais() + P.d);
+    const niveis = P.xp ? ganharXp(P.xp) : 0; if (P.presente) SAVE.set('presentes', SAVE.get('presentes', 0) + 1);
+    return { d:P.d, xp:P.xp, presente:!!P.presente, niveis }; }
+  // troca grátis, uma por dia: sai uma missão ainda não pega e entra outra do mesmo nível
+  const podeTrocar = () => !dados().trocou;
+  function trocar(i) { const m = dados(), x = m.lista[i]; if (m.trocou || !x || x.pega) return false;
+    const r = rnd('t' + diaBR() + i), y = sorteia(r, x.nv, m.lista.map(z => z.id)); if (!y) return false;
+    m.lista[i] = y; m.trocou = true; SAVE.set('missoes', m); return true; }
 
   // ---- trilha do mago: XP de cada partida sobe o nível; cada nível tem um prêmio para pegar ----
   const precisa = n => 10 + 5*(n - 1);                           // XP do nível n para o n+1
@@ -45,26 +125,78 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
     return p; }
   function ganharXp(v) { const t = SAVE.get('trilha', { xp:0, pegos:[] }), antes = trilha().nivel; t.xp += v; SAVE.set('trilha', t); return trilha().nivel - antes; }
 
-  // ---- desafio do dia: uma regra que muda a cada dia e paga o dobro de diamantes ----
+  // ---- desafio do dia: partida curta (8 ondas) com uma regra que muda a cada dia; 3 estrelas e o dobro de cristais ----
+  // estrelas: vencer as 8 ondas, portão firme (no máximo 25 de dano dos monstros) e a meta de cada desafio
+  // rodízio: a semana embaralha o catálogo com semente; cada dia pega um, sem repetir na mesma semana
+  const ONDAS_DESAFIO = 8, FIRME = 25, PRIMEIRA = 20, PACTO = 10, MULT = 2;
+  const nT = S => S.towers.filter(t => t && !t.arma && !t.ruina).length;
   const DESAFIOS = [
-    { id:'noite',   nome:'Noite eterna',        regra:'Todas as ondas são à noite',    ic:'lua' },
-    { id:'inverno', nome:'Inverno sem fim',     regra:'Neve sem parar: fogo fraco', ic:'lua' },
-    { id:'pressa',  nome:'Monstros apressados', regra:'Todos andam 25% mais rápido',   ic:'lua' },
-    { id:'pobre',   nome:'Cofre vazio',         regra:'Começa com metade do ouro',     ic:'lua' },
-    { id:'fragil',  nome:'Portão velho',        regra:'O portão tem metade da vida',   ic:'lua' } ];
-  const MULT = 2;
-  const desafio = () => pick(rnd('d' + hoje()), !TEMPO_ON ? DESAFIOS.filter(d => d.id !== 'noite' && d.id !== 'inverno') : DESAFIOS);
-  const ativo = () => { const S = jogo(); return S && S.desafio ? DESAFIOS.find(d => d.id === S.desafio) : null; };
-  function aplicar() { const d = desafio(), S = jogo(); S.desafio = d.id;   // chamado logo depois de reset()
-    if (d.id === 'pobre') S.gold = Math.round(S.gold/2);
+    { id:'noite',     nome:'Noite eterna',        regra:'Todas as ondas são à noite', tempo:true,           meta:{ txt:'Use no máximo 5 torres',         ok:S => S.torresMax <= 5 } },
+    { id:'inverno',   nome:'Inverno sem fim',     regra:'Neve sem parar: fogo fraco', tempo:true,           meta:{ txt:'Vença sem torre de fogo',        ok:S => !S.porTipo.fogo } },
+    { id:'pressa',    nome:'Monstros apressados', regra:'Todos andam 25% mais rápido',                      meta:{ txt:'Vença sem usar magias',          ok:S => S.magias === 0 } },
+    { id:'pobre',     nome:'Cofre vazio',         regra:'Começa com pouco ouro',                        meta:{ txt:'Use no máximo 4 torres',         ok:S => S.torresMax <= 4 } },
+    { id:'fragil',    nome:'Portão velho',        regra:'O portão tem metade da vida',                      meta:{ txt:'Não conserte o portão',          ok:S => S.reparos === 0 } },
+    { id:'so',        nome:'Só {t}',              regra:'Só dá para construir torres de {t}',               meta:{ txt:'Leve uma torre ao nível 3',      ok:S => S.towers.some(t => t && t.lvl >= 2) } },
+    { id:'meteoros',  nome:'Chuva de meteoros',   regra:'Um meteoro cai a cada 15 segundos',                meta:{ txt:'Não perca nenhuma torre',        ok:S => S.ruinas === 0 } },
+    { id:'contado',   nome:'Ouro contado',        regra:'Monstros não dão ouro; o prêmio da onda dobra',    meta:{ txt:'Termine com 300 de ouro',        ok:S => S.gold >= 300 } },
+    { id:'descanso',  nome:'Sem descanso',        regra:'A próxima onda vem 3 segundos depois',             meta:{ txt:'Termine com 5 torres de pé',     ok:S => nT(S) >= 5 } },
+    { id:'neblina',   nome:'Neblina',             regra:'Você não vê o que vem na próxima onda',            meta:{ txt:'Termine com 150 de ouro',        ok:S => S.gold >= 150 } },
+    { id:'magia',     nome:'Magia à vontade',     regra:'As 4 magias liberadas e mais rápidas; só 3 torres', meta:{ txt:'Use 8 magias',                  ok:S => S.magias >= 8 } },
+    { id:'emprestada',nome:'Torre emprestada',    regra:'Torre de {t} liberada só hoje',                    meta:{ txt:'Construa 2 torres de {t}',       ok:S => (S.porTipo[S.desafioD.tipo] || 0) >= 2 }, ok:() => J.tipos().faltam.length > 0 },
+    { id:'enxame',    nome:'Enxame',              regra:'Só aranhas e sacis, e o dobro deles',              meta:{ txt:'Vença sem usar magias',          ok:S => S.magias === 0 } },
+    { id:'pacto',     nome:'Pacto',               regra:`Torres não custam ouro: custam ${PACTO} de vida`,  meta:{ txt:'Construa 6 torres',              ok:S => S.construidas >= 6 } },
+    { id:'relampago', nome:'Chefão relâmpago',    regra:'Um chefão a cada 3 ondas',                         meta:{ txt:'Use no máximo 2 magias',         ok:S => S.magias <= 2 } } ];
+  const dataKey = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  function semana(agora = dataBR()) {   /* o desafio vira à meia-noite de Brasília, junto com as missões */ const dow = (agora.getDay() + 6) % 7, seg = new Date(agora); seg.setDate(agora.getDate() - dow);   // segunda = 0
+    const r = rnd('s' + dataKey(seg)), L = DESAFIOS.filter(x => TEMPO_ON || !x.tempo);
+    for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(r()*(i + 1)); [L[i], L[j]] = [L[j], L[i]]; }
+    return { L, dow }; }
+  function personaliza(x) { if (x.id !== 'so' && x.id !== 'emprestada') return x;   // o tipo de torre do dia sai por sorteio com semente
+    const T = J.tipos(), lista = x.id === 'so' ? T.todos : T.faltam, tipo = pick(rnd('t' + diaBR()), lista), nome = J.nomeTipo(tipo).toLowerCase(), f = s => s.replace('{t}', nome);
+    return { ...x, tipo, nome:f(x.nome), regra:f(x.regra), meta:{ ...x.meta, txt:f(x.meta.txt) } }; }
+  let FORCA = null; const forcar = id => { FORCA = id; };   // só para testes: fixa o desafio do dia
+  function desafio() { if (FORCA) return personaliza(DESAFIOS.find(d => d.id === FORCA)); const { L, dow } = semana(); let x = null;
+    for (let i = dow; i < L.length && !x; i++) if (!L[i].ok || L[i].ok()) x = L[i];   // se o do dia não serve (ex.: nada para emprestar), pega o próximo da fila
+    return personaliza(x || L[0]); }
+  const ativo = () => { const S = jogo(); return S && S.desafio ? S.desafioD : null; };
+  const regra = id => { const d = ativo(); return d && d.id === id ? d : null; };
+  function aplicar(d = desafio()) { const S = jogo(); S.desafio = d.id; S.desafioD = d;   // chamado logo depois de reset(); a fase passa a regra do seu traço
+    if (d.id === 'pobre') S.gold = Math.round(S.gold*.6);   /* 60%: com 130 de ouro inicial, a metade (65) não pagava nem um mago (70) */
     if (d.id === 'fragil') S.lives = S.livesMax = Math.round(S.livesMax/2);
     return d; }
+  // estrelas da partida de desafio (todas pedem a vitória) e o melhor do dia
+  function estrelas(S, won) { const d = S.desafioD, firme = S.danoPortao <= FIRME && !(d.fase && S.chances), meta = d.meta.ok(S);   /* na fase, a "mais uma chance" custa a estrela do portão */
+    return [won, won && firme, won && meta]; }
+  const melhorHoje = () => { const m = SAVE.get('desafioEst', null), d = desafio(); return m && m.dia === diaBR() && m.id === d.id ? m.est : 0; };
+  function guardar(n) { const d = ativo(); if (n > melhorHoje()) SAVE.set('desafioEst', { dia:diaBR(), id:d.id, est:n });
+    const v = SAVE.get('desafiosVencidos', []); if (n > 0 && !v.includes(d.id)) { v.push(d.id); SAVE.set('desafiosVencidos', v); return PRIMEIRA; } return 0; }   // 1ª vitória em cada desafio: cristais extras
+  const novo = () => !SAVE.get('desafiosVencidos', []).includes(desafio().id);
   function fase(f) { const d = ativo(); if (!d) return f;   // o ciclo do tempo pergunta aqui
     if (d.id === 'noite') return { ...f, noite:true };
     if (d.id === 'inverno') return { ...f, est:'inverno', E:ESTACAO.inverno };
     return f; }
   const vel = () => { const d = ativo(); return d && d.id === 'pressa' ? 1.25 : 1; };
-  const mult = () => ativo() ? MULT : 1;
+  const mult = () => ativo() && !ativo().fase ? MULT*(regra('descanso') ? 1.5 : 1) : 1;   // sem descanso: 50% a mais (a fase paga por estrela, não em dobro)
+
+  // ---- fases: geradas com semente (o número da fase), iguais para todo mundo; 3 estrelas cada ----
+  // ondas: 5 nas fases 1 a 5, 6 até a 10 e 8 depois. Traço: um de 8, sem repetir duas fases seguidas. Capítulos de 10 fases, o 10º com chefão.
+  // Vencer abre a próxima; os capítulos abrem com estrelas (20 para o 2º, 50 para o 3º, +30 por capítulo). Cada estrela nova paga 3 cristais; a cada 15 estrelas, um presente.
+  const TRACOS = ['pressa', 'noite', 'enxame', 'pobre', 'inverno', 'neblina', 'meteoros', 'descanso'], CR_ESTRELA = 3, PRESENTE_EST = 15, FASES_CAP = 10;
+  const NOME_TRACO = { enxame:'Ninho de aranhas', pobre:'Ouro curto' };   /* o resto usa o nome do desafio */
+  const estCap = c => c <= 1 ? 0 : 20 + 30*(c - 2), ondasFase = n => n <= 5 ? 5 : n <= 10 ? 6 : 8, FT = ['pressa', 'pobre'];   /* as 2 primeiras são fixas e mansas; daí em diante, sorteio */
+  function tracoFase(n) { for (let k = FT.length + 1; k <= n; k++) { const L = TRACOS.filter(id => (TEMPO_ON || !DESAFIOS.find(d => d.id === id).tempo) && id !== FT[k - 2]); FT.push(pick(rnd('f' + k), L)); } return FT[n - 1]; }
+  function infoFase(n) { const d = DESAFIOS.find(x => x.id === tracoFase(n));
+    return { ...d, nome:NOME_TRACO[d.id] || d.nome, fase:n, cap:Math.ceil(n/FASES_CAP), ondas:ondasFase(n), chefe:n % FASES_CAP === 0, forca:1 + .01*(n - 1) }; }
+  const estFases = () => SAVE.get('fases', {}), estFase = n => estFases()[n] || 0, totalEst = () => Object.values(estFases()).reduce((a, b) => a + b, 0);
+  const capAberto = c => totalEst() >= estCap(c);
+  const faseAberta = n => n === 1 || (estFase(n - 1) > 0 && capAberto(Math.ceil(n/FASES_CAP)));
+  const faseAtual = () => { let n = 1; while (faseAberta(n + 1)) n++; return n; };   /* a mais alta aberta */
+  const faseD = () => { const d = ativo(); return d && d.fase ? d : null; };
+  const forca = w => { const d = faseD(); return d ? 1 + (d.forca - 1)*Math.min(1, w/Math.max(1, d.ondas - 1)) : 1; };   // vida dos monstros: até +1% por fase, subindo da 1ª onda (normal) à última (simulador 24/12: 4% e já na 1ª onda travavam a economia)
+  function aplicarFase(n) { return aplicar(infoFase(n)); }
+  function guardarFase(n, est) { const F = estFases(), antes = F[n] || 0, t0 = totalEst(); if (est <= antes) return { novas:0, cr:0, presente:false };
+    F[n] = est; SAVE.set('fases', F); const novas = est - antes, presente = Math.floor((t0 + novas)/PRESENTE_EST) > Math.floor(t0/PRESENTE_EST);
+    if (presente) SAVE.set('presentes', SAVE.get('presentes', 0) + 1); return { novas, cr:CR_ESTRELA*novas, presente }; }
 
   // ---- presentes: 1 por partida de 4 ondas ou mais, e dos níveis da trilha ----
   const PRESENTE_ONDAS = 4;
@@ -75,9 +207,10 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
     const p = sortearPresente(); if (p.tipo === 'diamante') SAVE.set('cristais', cristais() + p.v); else ganharXp(p.v); return p; }
 
   // fim da partida: XP na trilha, presente e a missão do desafio
-  function fim(ondas, estrelas) { const xp = Math.round(xpPartida(ondas, estrelas)*(ativo() ? 1.5 : 1)), niveis = ganharXp(xp);
+  function fim(ondas, estrelas) { const des = ativo() && !ativo().fase, xp = Math.round(xpPartida(ondas, estrelas)*(des ? 1.5 : 1)), niveis = ganharXp(xp);
     const presente = ondas >= PRESENTE_ONDAS; if (presente) SAVE.set('presentes', SAVE.get('presentes', 0) + 1);
-    if (ativo()) ev('desafio'); return { xp, niveis, presente }; }
+    if (des) ev('desafio'); if (ondas > SAVE.get('ondaMax', 0)) SAVE.set('ondaMax', ondas); return { xp, niveis, presente }; }
 
-  return { hoje, missoes, ev, missProntas, pegarMissao, trilha, trilhaProntos, pegarNivel, premioNivel, precisa, desafio, aplicar, fase, vel, mult, MULT,
+  return { hoje, diaBR, msVirada, missoes, ev, marca, morte, emAndamento, missProntas, pegarMissao, podeTrocar, trocar, PREMIO, trilha, trilhaProntos, pegarNivel, premioNivel, precisa, desafio, aplicar, fase, vel, mult, MULT, regra, estrelas, guardar, forcar, melhorHoje, novo, semana, DESAFIOS, ONDAS_DESAFIO, FIRME, PRIMEIRA, PACTO,
+           infoFase, estFase, totalEst, estCap, capAberto, faseAberta, faseAtual, faseD, forca, aplicarFase, guardarFase, FASES_CAP, CR_ESTRELA,
            presentes:() => SAVE.get('presentes', 0), abrirPresente, fim, PRESENTE_ONDAS }; }
