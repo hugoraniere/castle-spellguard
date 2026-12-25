@@ -193,7 +193,7 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
   const estCap = c => c <= 1 ? 0 : 20 + 30*(c - 2), ondasFase = n => n <= 5 ? 5 : n <= 10 ? 6 : 8, FT = ['pressa', 'pobre'];   /* as 2 primeiras são fixas e mansas; daí em diante, sorteio */
   function tracoFase(n) { for (let k = FT.length + 1; k <= n; k++) { const L = TRACOS.filter(id => (TEMPO_ON || !DESAFIOS.find(d => d.id === id).tempo) && id !== FT[k - 2]); FT.push(pick(rnd('f' + k), L)); } return FT[n - 1]; }
   function infoFase(n) { const d = DESAFIOS.find(x => x.id === tracoFase(n));
-    return { ...d, nome:d.nomeFase || NOME_TRACO[d.id] || d.nome, fase:n, cap:Math.ceil(n/FASES_CAP), ondas:ondasFase(n), chefe:n % FASES_CAP === 0, forca:1 + .01*(n - 1) }; }
+    return { ...d, nome:NOME_TRACO[d.id] || d.nome, fase:n, cap:Math.ceil(n/FASES_CAP), ondas:ondasFase(n), chefe:n % FASES_CAP === 0, forca:1 + .01*(n - 1) }; }
   const estFases = () => SAVE.get('fases', {}), estFase = n => estFases()[n] || 0, totalEst = () => Object.values(estFases()).reduce((a, b) => a + b, 0);
   const capAberto = c => totalEst() >= estCap(c);
   const faseAberta = n => n === 1 || (estFase(n - 1) > 0 && capAberto(Math.ceil(n/FASES_CAP)));
