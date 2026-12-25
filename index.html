@@ -542,7 +542,8 @@ function go(s) { UI.screen = s; UI.t = 0; }
 // configurações do jogador (ficam salvas no aparelho): som fica no SFX; o cenário animado pode ser desligado para deixar o jogo mais leve
 const AJUSTE = { cenario: SAVE.get('cenario', true), volta: 'menu' };
 function ajustes(de) { AJUSTE.volta = de; go('ajustes'); }
-function newGame() { lojaSync(); reset(); go('game'); if (UI.played) S.banner = { text:'', t:0 }; UI.played = true; }
+function newGame() { lojaSync(); reset(); S.missIni = Object.fromEntries(PROG.missoes().map(x => [x.id, x.n]));   /* quanto cada missão tinha no começo (o placar do fim mostra o que andou) */
+  go('game'); if (UI.played) S.banner = { text:'', t:0 }; UI.played = true; }
 // desafio do dia: partida nova com a regra do dia (aviso grande no começo)
 function jogarDesafio() { newGame(); const d = PROG.aplicar(); if (d.id === 'magia') { HAB_LIBERADAS.length = 0; HAB_LIBERADAS.push(...HAB_ORDEM); }
   avisar({ tipo:'desafio', text:`${d.nome} · ${PROG.ONDAS_DESAFIO} ondas`, sub:`${d.regra}.`, meta:`Meta: ${d.meta.txt.toLowerCase()}` }); }
@@ -552,6 +553,10 @@ function jogarFase(n) { if (!PROG.faseAberta(n)) { abrirFases(n); return; } newG
   avisar({ tipo:'desafio', text:`Fase ${n} · ${f.nome}`, sub:`${f.ondas} ondas${f.chefe ? ' e chefão no fim' : ''} · ${f.regra}`, meta:`Meta: ${f.meta.txt.toLowerCase()}` }); }
 function abrirFases(n = PROG.faseAtual()) { UI.faseSel = n; UI.faseCap = Math.ceil(n/PROG.FASES_CAP); go('fases'); }
 // o jogo não tem fim: termina quando o portão cai. A partida entra sozinha no placar (as 5 maiores pontuações).
+// a missão do placar do fim: a que andou nesta partida (completa primeiro, depois a mais adiantada); sem nenhuma, a mais perto de acabar
+function missaoFim() { const ini = S.missIni || {}, L = PROG.missoes(), k = x => x.n/x.max;
+  const andou = L.filter(x => x.n > (ini[x.id] ?? 0)).sort((a, b) => (b.n >= b.max) - (a.n >= a.max) || k(b) - k(a))[0], m = andou || PROG.emAndamento(); if (!m) return null;
+  return { txt:m.txt, n:Math.min(m.n, m.max), max:m.max, ok:m.n >= m.max, andou:!!andou }; }
 function finish(won) {
   S.mode = won ? 'won' : 'lost'; S.speed = 1; S.sel = null; SFX.play(won ? 'vitoria' : 'derrota', { vary:0 });
   const des = S.desafio ? S.desafioD : null, onda = S.wave + (won ? 0 : 1), best = SAVE.get('melhor', {}), antes = best.onda || 0, recorde = !des && antes > 0 && onda > antes;   /* a 1ª partida não conta como recorde */
@@ -564,8 +569,8 @@ function finish(won) {
   const prog = PROG.fim(S.wave, estr);   // XP da trilha e presente
   SAVE.set('cristais', cristais() + cr + primeira);
   let lugar = 0; if (!des) { SAVE.set('melhor', { onda: Math.max(onda, antes), est: Math.max(estr, best.est || 0) }); lugar = salvaPlacar(onda, S.chances); }   /* guarda as estrelas também: a meta do saguão lia NaN */
-  S.mira = null; S.end = { won, onda, antes, recorde, lugar, cristais:cr + S.marcoCr + primeira, marco:S.marcoUlt, chances:S.chances, prog, des, est3, nEst, primeira, gf, sug:sugestoes(), t: won ? -1.2 : CENA.fim - CENA.painel, coin:false, compra:null };
-  S.banner = { text:'', t:0 }; S.fila = [];
+  S.mira = null; S.end = { won, onda, antes, recorde, lugar, cristais:cr + S.marcoCr + primeira, marco:S.marcoUlt, chances:S.chances, prog, des, est3, nEst, primeira, gf, sug:sugestoes(), miss:missaoFim(), t: won ? -1.2 : CENA.fim - CENA.painel, coin:false, compra:null };
+  S.banner = { text:'', t:0 }; S.fila = []; S.missaoOk = null;   /* missão completa no último lance: quem conta é o placar do fim */
 }
 // melhorias sugeridas no fim da partida: até 3 itens da loja ainda não no máximo; primeiro os que o saldo já paga, depois os mais baratos
 function sugestoes() { const preco = it => it.preco[lojaLv(it.id)], d = cristais();
@@ -3060,10 +3065,12 @@ function drawEnd() { const E = S.end; if (E && E.t < 0 && !E.won && S.gateFall >
   const title = E.des ? (E.won ? (E.des.fase ? `Fase ${E.des.fase} vencida!` : 'Desafio vencido!') : `O portão caiu na onda ${E.onda}!`) : E.won ? `Você venceu ${S.wave} ondas!` : `O portão caiu na onda ${E.onda}!`;
   // linhas: o que a partida conquistou (recorde, marco, chances); embaixo, grande, a onda alcançada
   const LIN = E.des ? [[`Vencer as ${ondasDes()} ondas`, E.est3[0]], [E.des.fase && E.chances ? 'Portão firme · perdido com a chance' : `Portão firme · perdeu ${Math.round(S.danoPortao)} (máx. ${PROG.FIRME})`, E.est3[1]], [E.des.meta.txt, E.est3[2]], E.primeira && ['Primeira vitória neste desafio', `+${E.primeira} cristais`]].filter(Boolean)   /* desafio: uma linha por estrela */
-    : [['Recorde anterior', E.antes ? String(E.antes) : '–'], E.marco && [`Marco da onda ${E.marco}`, `+${CRISTAL.marco} cristais`]].filter(Boolean);   /* uma linha só: recorde e, se houver, o marco ao lado */
-  const cell = (i, r, box) => { if (!LIN[i]) return; const [k, v] = LIN[i]; ctx.save(); ctx.globalAlpha *= cl((t - Tm.line - i*Tm.lineGap)/.25);
-    label(k, R(r.x, r.y, r.w*.62, r.h), 24, { align:'left', box }); if (typeof v === 'boolean') { const sx = r.x + r.w - 16, sy = r.y + r.h/2; ctx.save(); if (!v) ctx.globalAlpha *= .22; starC(sx, sy, 15); ctx.restore(); reg('img', R(sx - 16, sy - 16, 32, 32), { box, label:'estrela' }); }   /* estrela ganha cheia; a que faltou, apagada */
-    else label(v, R(r.x + r.w*.64, r.y, r.w*.36, r.h), 26, v[0] === '+' ? { align:'right', fill:'#8fe0ff', stroke:'#1b1030', box } : { align:'right', fill:'#ffffff', box });   /* cristais em ciano, como na faixa de baixo */ ctx.restore(); };   /* neutro: o destaque é da onda alcançada */
+    : [['Recorde anterior', E.antes ? String(E.antes) : '–'], E.marco && [`Marco da onda ${E.marco}`, `+${CRISTAL.marco} cristais`]].filter(Boolean);
+  if (E.miss) { if (!E.des && LIN.length > 1) LIN.shift();   /* com marco, o recorde anterior sai (o troféu do canto já mostra): o placar cabe no 568 */
+    LIN.push([`Missão: ${E.miss.txt}`, E.miss.ok ? 'Completa!' : `${E.miss.n}/${E.miss.max}`, E.miss.ok]); }   /* a missão aparece só aqui (o HUD da partida não mostra) */   /* uma linha só: recorde e, se houver, o marco ao lado */
+  const cell = (i, r, box) => { if (!LIN[i]) return; const [k, v, ok] = LIN[i]; ctx.save(); ctx.globalAlpha *= cl((t - Tm.line - i*Tm.lineGap)/.25);
+    label(k, R(r.x, r.y, r.w*(ok === undefined ? .62 : .78), r.h), 24, { align:'left', box });   /* a missão tem texto longo e valor curto */ if (typeof v === 'boolean') { const sx = r.x + r.w - 16, sy = r.y + r.h/2; ctx.save(); if (!v) ctx.globalAlpha *= .22; starC(sx, sy, 15); ctx.restore(); reg('img', R(sx - 16, sy - 16, 32, 32), { box, label:'estrela' }); }   /* estrela ganha cheia; a que faltou, apagada */
+    else label(v, R(r.x + r.w*.64, r.y, r.w*.36, r.h), 26, v[0] === '+' ? { align:'right', fill:'#8fe0ff', stroke:'#1b1030', box } : ok ? { align:'right', fill:'#7dff8a', stroke:'#1b1030', box } : { align:'right', fill:'#ffffff', box });   /* cristais em ciano, como na faixa de baixo */ ctx.restore(); };   /* neutro: o destaque é da onda alcançada */
   const total = { h:48, draw: (r, box) => { ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(r.x, r.y, r.w, 3); if (t < Tm.total) return; const v = Math.round((E.des ? E.nEst : E.onda)*ease(cl((t - Tm.total)/Tm.count)));
     label(E.des ? (E.chances ? 'Estrelas · 1 chance' : 'Estrelas') : E.chances ? `Onda alcançada · ${E.chances > 1 ? E.chances + ' chances' : '1 chance'}` : 'Onda alcançada', R(r.x, r.y + 4, r.w*.6, r.h - 4), 28, { align:'left', box }); if (E.gf && E.gf.novas && !E.chances) label(`+${E.gf.novas} ${E.gf.novas > 1 ? 'novas' : 'nova'}`, R(r.x + 126, r.y + 4, r.w*.3, r.h - 4), 24, { align:'left', weight:700, fill:'#ffd23f', stroke:'#1b1030', box });   /* estrelas novas em dourado, ao lado do total */
     label(E.des ? `${v} de 3` : String(v), R(r.x + r.w*.6, r.y + 2, r.w*.4, r.h), 40, { align:'right', fill:INK2, box }); } };
