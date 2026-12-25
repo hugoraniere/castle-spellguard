@@ -157,13 +157,16 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
     const r = rnd('s' + dataKey(seg)), L = DESAFIOS.filter(x => TEMPO_ON || !x.tempo);
     for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(r()*(i + 1)); [L[i], L[j]] = [L[j], L[i]]; }
     return { L, dow }; }
-  function personaliza(x) { if (x.id !== 'so' && x.id !== 'emprestada') return x;   // o tipo de torre do dia sai por sorteio com semente
-    const T = J.tipos(), lista = x.id === 'so' ? T.todos : T.faltam, tipo = pick(rnd('t' + diaBR()), lista), nome = J.nomeTipo(tipo).toLowerCase(), f = s => s.replace('{t}', nome);
+  function personaliza(x, dia = diaBR()) { if (x.id !== 'so' && x.id !== 'emprestada') return x;   // o tipo de torre do dia sai por sorteio com semente
+    const T = J.tipos(), lista = x.id === 'so' ? T.todos : T.faltam, tipo = pick(rnd('t' + dia), lista), nome = J.nomeTipo(tipo).toLowerCase(), f = s => s.replace('{t}', nome);
     return { ...x, tipo, nome:f(x.nome), regra:f(x.regra), meta:{ ...x.meta, txt:f(x.meta.txt) } }; }
   let FORCA = null; const forcar = id => { FORCA = id; };   // só para testes: fixa o desafio do dia
   function desafio() { if (FORCA) return personaliza(DESAFIOS.find(d => d.id === FORCA)); const { L, dow } = semana(); let x = null;
     for (let i = dow; i < L.length && !x; i++) if (!L[i].ok || L[i].ok()) x = L[i];   // se o do dia não serve (ex.: nada para emprestar), pega o próximo da fila
     return personaliza(x || L[0]); }
+  function desafioAmanha() { const a = dataBR(); a.setDate(a.getDate() + 1); const { L, dow } = semana(a); let x = null;   // o que abre à meia-noite (a tela de modos mostra trancado)
+    for (let i = dow; i < L.length && !x; i++) if (!L[i].ok || L[i].ok()) x = L[i];
+    return personaliza(x || L[0], dataKey(a)); }
   const ativo = () => { const S = jogo(); return S && S.desafio ? S.desafioD : null; };
   const tem = (d, id) => !!d && (d.id === id || !!(d.ids && d.ids.includes(id)));   /* o torneio do fim de semana junta duas regras (d.ids) */
   const regra = id => { const d = ativo(); return tem(d, id) ? d : null; };
@@ -227,7 +230,7 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
   function fds() { const j = janela(); let e = SAVE.get('fds', null);
     if (!e || e.chave !== j.chave || e.tipo !== j.tipo) e = { chave:j.chave, tipo:j.tipo, vit:0, vidas:VIDAS, nivel:0 };
     const fim = e.tipo === 'torneio' ? e.vit >= TORNEIO_PREMIO.length : e.nivel >= NIVEIS_CERCO.length;
-    return { ...j, ...e, chefe:j.chefe, nomeChefe:NOME_CHEFE[j.chefe], art:ART(j.chefe), nomeEvento: e.tipo === 'cerco' ? nomeCerco(j.chefe) : 'Torneio da escola', proxNome: e.tipo === 'cerco' ? 'Torneio da escola' : nomeCerco(j.proxChefe), acabou: fim || e.vidas <= 0, completo: fim }; }
+    return { ...j, ...e, chefe:j.chefe, nomeChefe:NOME_CHEFE[j.chefe], art:ART(j.chefe), nomeEvento: e.tipo === 'cerco' ? nomeCerco(j.chefe) : 'Torneio da escola', proxNome: e.tipo === 'cerco' ? 'Torneio da escola' : nomeCerco(j.proxChefe), proxNomeChefe:NOME_CHEFE[j.proxChefe], proxArt:ART(j.proxChefe), acabou: fim || e.vidas <= 0, completo: fim }; }
   const premioTorneio = i => { const v = TORNEIO_PREMIO[i]; return v === 'p' ? { tipo:'presente' } : { tipo:'diamante', v }; };
   function regrasTorneio(e) { const r = rnd('tor' + e.chave + '-' + (e.vit + VIDAS - e.vidas)), L = TORNEIO_REGRAS.filter(id => TEMPO_ON || !DESAFIOS.find(d => d.id === id).tempo);
     const a = pick(r, L), M = L.filter(id => id !== a && !BRIGAM.some(([x, y]) => (x === a && y === id) || (y === a && x === id)));
@@ -267,7 +270,7 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
     const presente = ondas >= PRESENTE_ONDAS; if (presente) SAVE.set('presentes', SAVE.get('presentes', 0) + 1);
     if (des) ev('desafio'); if (ondas > SAVE.get('ondaMax', 0)) SAVE.set('ondaMax', ondas); return { xp, niveis, presente }; }
 
-  return { hoje, diaBR, msVirada, missoes, ev, marca, morte, emAndamento, missProntas, pegarMissao, podeTrocar, trocar, PREMIO, trilha, trilhaProntos, pegarNivel, premioNivel, precisa, desafio, aplicar, fase, vel, mult, MULT, regra, estrelas, guardar, forcar, melhorHoje, novo, semana, DESAFIOS, ONDAS_DESAFIO, FIRME, PRIMEIRA, PACTO,
+  return { hoje, diaBR, msVirada, missoes, ev, marca, morte, emAndamento, missProntas, pegarMissao, podeTrocar, trocar, PREMIO, trilha, trilhaProntos, pegarNivel, premioNivel, precisa, desafio, desafioAmanha, aplicar, fase, vel, mult, MULT, regra, estrelas, guardar, forcar, melhorHoje, novo, semana, DESAFIOS, ONDAS_DESAFIO, FIRME, PRIMEIRA, PACTO,
            fds, infoFds, fdsD, aplicarFds, guardarFds, forcarFds, janela, fdsHist, NIVEIS_CERCO, TORNEIO_PREMIO, VIDAS,
            infoFase, estFase, estFases, totalEst, estCap, capAberto, faseAberta, faseAtual, faseD, forca, aplicarFase, guardarFase, FASES_CAP, CR_ESTRELA,
            presentes:() => SAVE.get('presentes', 0), abrirPresente, fim, PRESENTE_ONDAS }; }
