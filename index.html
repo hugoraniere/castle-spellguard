@@ -543,6 +543,10 @@ function go(s) { UI.screen = s; UI.t = 0; }
 // configurações do jogador (ficam salvas no aparelho): som fica no SFX; o cenário animado pode ser desligado para deixar o jogo mais leve
 const AJUSTE = { cenario: SAVE.get('cenario', true), volta: 'menu' };
 function ajustes(de) { AJUSTE.volta = de; go('ajustes'); }
+// política de privacidade: no site abre em outra aba; no app (Capacitor) abre o navegador do aparelho
+const PRIVACIDADE = 'https://hugoraniere.github.io/castle-spellguard/privacidade.html';
+function abrirPrivacidade() { if (window.Capacitor?.isNativePlatform?.()) { location.href = PRIVACIDADE; return; }
+  const w = window.open('privacidade.html', '_blank'); if (w) w.opener = null; else location.href = 'privacidade.html'; }   /* sem 'noopener': com ele o open devolve null mesmo quando abre */
 function newGame() { lojaSync(); reset(); S.missIni = Object.fromEntries(PROG.missoes().map(x => [x.id, x.n]));   /* quanto cada missão tinha no começo (o placar do fim mostra o que andou) */
   go('game'); if (UI.played) S.banner = { text:'', t:0 }; UI.played = true; }
 // desafio do dia: partida nova com a regra do dia (aviso grande no começo)
@@ -2556,7 +2560,11 @@ function drawScreen() {
     panel = Scroll(BS ? 680 : 820, [opcao('Música', SFX.musicaOn, () => { SFX.setMusica(!SFX.musicaOn); chave(SFX.musicaOn); }),
       opcao('Efeitos', SFX.efeitosOn, () => { SFX.setEfeitos(!SFX.efeitosOn); chave(SFX.efeitosOn); }),
       opcao('Cenário animado', AJUSTE.cenario, () => { AJUSTE.cenario = Ambiente.on = !AJUSTE.cenario; SAVE.set('cenario', AJUSTE.cenario); chave(AJUSTE.cenario); }),
-      T('Desligue o cenário para o jogo ficar mais leve.', 24, BS ? { fill:'rgba(255,255,255,.78)', align:'left' } : { fill:'#7a4a22' })], SP.md);
+      { h:Math.round(24*1.3) - SP.sm, draw: (r, box) => label('Desligue o cenário para o jogo ficar mais leve.', R(r.x, r.y - SP.sm, r.w, r.h + SP.sm), 24, { box, ...(BS ? { fill:'rgba(255,255,255,.78)', align:'left' } : { fill:'#7a4a22' }) }) },   /* a dica sobe e cola no Cenário */
+      { h:0, draw: () => {} },   /* vão dobrado: Privacidade é outro assunto */
+      { h:BH, draw: (r, box) => { const bw = 220;   /* política de privacidade: as lojas exigem o link dentro do jogo */
+        label('Privacidade', R(r.x, r.y, r.w - bw - SP.md, BH), 32, { align:'left', box });
+        btn('Ler', R(r.x + r.w - bw, r.y, bw, BH), abrirPrivacidade, { group:'privacidade', box, cor: BS ? ['#6e6a77', '#5d5966', '#46434d'] : BT.cinza }); } }], SP.md);
   } else {
     const tab = SAVE.get('placar', []);
     const row = (e, i) => ({ h:42, draw: (r, box) => { if (BS && i < 3) { ctx.save(); ctx.beginPath(); ctx.roundRect(r.x - SP.sm, r.y, r.w + 2*SP.sm, r.h, 6); ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fill(); ctx.restore(); }   /* brawl: faixa clara atrás do pódio */
