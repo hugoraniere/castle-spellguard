@@ -1175,7 +1175,7 @@ function drawTower(t) {
   ctx.restore();
   lvlStars(t); lvlFlash(t); if (t.obra > 0) drawObra(t);
 }
-function star(x, y, r, vazia, cor) { if (SUTIL && IM.ui_estrela && !cor) { icUI(vazia ? 'estrela_vazia' : 'estrela', x, y + r*.05, r*2.15); return; } ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + i*Math.PI/5, rr = i % 2 ? r*.45 : r; ctx.lineTo(x + Math.cos(a)*rr, y + Math.sin(a)*rr); } ctx.closePath();
+function star(x, y, r, vazia, cor) { if (IM.ui_estrela && !cor) { icUI(vazia ? 'estrela_vazia' : 'estrela', x, y + r*.05, r*2.15); return; } ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + i*Math.PI/5, rr = i % 2 ? r*.45 : r; ctx.lineTo(x + Math.cos(a)*rr, y + Math.sin(a)*rr); } ctx.closePath();
   ctx.fillStyle = vazia ? '#7d7468' : cor || '#ffd23f'; ctx.strokeStyle = vazia ? '#1b1030' : '#5a3a10'; ctx.lineWidth = vazia ? 2.6 : 2.2; ctx.fill(); ctx.stroke(); }   /* vazia: buraco escuro sólido, nunca transparente */
 
 // derrota: cada monstro pula comemorando e some ao passar pela porta
@@ -1706,7 +1706,7 @@ function button(b, active = true) { ctx.save(); if (!active) ctx.globalAlpha = .
 
 // faixa neutra da tela alta: mesmo cinza dos painéis (o mapa é que tem cor), friso claro virado para o mapa
 // neutro "pedra": cinza quente claro para painéis, pílulas, faixas e botões de utilidade (regra 11 do QUALIDADE.md)
-const TEMA = { painel:['#ddd6ca','#b9b0a1'], pil:'#d2cabd', friso:'#f5f1ea', faixa:['#cfc7b9','#a9a093'], cinza:['#ece6dc','#c4bbad','#8e8577'] };
+const TEMA = { pil:'#d2cabd', friso:'#f5f1ea', faixa:['#cfc7b9','#a9a093'], cinza:['#ece6dc','#c4bbad','#8e8577'] };
 function woodBar(y0, y1, edgeDown) { const x0 = VR[0] - 4, w = VR[2] - VR[0] + 8, h = y1 - y0;
   const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, TEMA.faixa[0]); g.addColorStop(1, TEMA.faixa[1]); ctx.fillStyle = g; ctx.fillRect(x0, y0, w, h);
   const e = edgeDown ? y1 : y0; ctx.fillStyle = '#1b1030'; ctx.fillRect(x0, e - (edgeDown ? 10 : 0), w, 10); ctx.fillStyle = TEMA.friso; ctx.fillRect(x0, e - (edgeDown ? 10 : -4), w, 4);
@@ -1714,9 +1714,7 @@ function woodBar(y0, y1, edgeDown) { const x0 = VR[0] - 4, w = VR[2] - VR[0] + 8
   ctx.fillStyle = sg; ctx.fillRect(x0, edgeDown ? e : e - 18, w, 18); }
 // texto de destaque num ponto (Lilita com contorno e sombra), para o HUD e os menus no mapa
 function dtxt(s, x, y, size, o = {}) { if (C) { const al = o.align || 'left'; return dlabelC(s, R(al === 'center' ? x - 400 : al === 'right' ? x - 800 : x - size*.12, y - size, 800, 2*size), size, { align:al, fill:o.fill }); } ctx.save(); ctx.font = `400 ${size}px ${FD}`; ctx.textAlign = o.align || 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-  if (SUTIL) { ctx.globalAlpha = .45; ctx.fillStyle = '#2a1a22'; ctx.fillText(s, x, y + size*.06); ctx.globalAlpha = 1; ctx.lineWidth = Math.max(1.6, size*.08); ctx.strokeStyle = '#2a1a22'; ctx.strokeText(s, x, y); ctx.fillStyle = o.fill || '#ffffff'; ctx.fillText(s, x, y); ctx.restore(); return; }
-  ctx.lineWidth = size*.24; ctx.strokeStyle = '#1b1030'; ctx.fillStyle = '#1b1030'; ctx.strokeText(s, x, y + size*.1); ctx.fillText(s, x, y + size*.1);
-  ctx.strokeText(s, x, y); ctx.fillStyle = o.fill || '#ffffff'; ctx.fillText(s, x, y); ctx.restore(); }
+  ctx.globalAlpha = .45; ctx.fillStyle = '#2a1a22'; ctx.fillText(s, x, y + size*.06); ctx.globalAlpha = 1; ctx.lineWidth = Math.max(1.6, size*.08); ctx.strokeStyle = '#2a1a22'; ctx.strokeText(s, x, y); ctx.fillStyle = o.fill || '#ffffff'; ctx.fillText(s, x, y); ctx.restore(); }
 // pílula escura com contorno (saldo, preço, aviso)
 function pilulaD(x, y, w, h, claro) { BTN_TX = false; if (C) { if (C.saldo === 'pilula' && C.pil) { ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, h, C.pilR ?? h/2); ctx.fillStyle = C.pil.f; ctx.fill(); if (C.pil.bc) { ctx.lineWidth = 2; ctx.strokeStyle = C.pil.bc; ctx.stroke(); } ctx.restore(); } return; } ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, h, h/2); ctx.fillStyle = TEMA.pil; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.stroke();
   if (claro) { ctx.beginPath(); ctx.roundRect(x + 2.5, y + 2.5, w - 5, h - 5, h/2 - 2.5); ctx.lineWidth = 2; ctx.strokeStyle = TEMA.friso; ctx.stroke(); } ctx.restore(); }   /* claro: friso, para não sumir sobre a faixa */
@@ -2156,7 +2154,7 @@ const stackH = (items, gap) => items.filter(Boolean).reduce((a, it) => a + it.h,
 function fitSize(s, max, w, weight = 800) { ctx.font = `${weight} ${max}px ${FT}`; const m = ctx.measureText(s).width; return m <= w ? max : Math.floor(max*w/m*10)/10; }
 function ptxt(s, x, y, size, align = 'left', fill = INK, weight = 800) { ctx.font = `${weight} ${size}px ${FT}`; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillStyle = fill; ctx.fillText(s, x, y); }
 // texto numa linha: encolhe até caber na largura do retângulo
-const TELA_BS = () => BS && ['howto', 'scores', 'ajustes', 'missoes'].includes(UI.screen);
+const TELA_BS = () => ['howto', 'scores', 'ajustes', 'missoes'].includes(UI.screen);
 function labelBS(s, r, size, o) {   /* brawl, nas telas de menu: texto claro sobre o painel escuro; Signika até 28, Lilita acima (com contorno fino) */
   const escuro = !o.fill || [INK, INK2, INK3, '#7a4a22', '#4a2c10'].includes(o.fill), leve = size <= 28 && !o.stroke, fill = escuro ? (o.fill === '#7a4a22' ? 'rgba(255,255,255,.78)' : '#ffffff') : o.fill;
   const fnt = z => leve ? `${o.weight && o.weight < 700 ? 600 : 700} ${z}px ${FT}` : `400 ${z}px ${FD}`; let z = size; ctx.save(); ctx.font = fnt(z); while (z > 22 && ctx.measureText(s).width > r.w) { z -= 1; ctx.font = fnt(z); } ctx.restore();
@@ -2187,18 +2185,11 @@ function btn(s, r, fn, o = {}) { const f = btn3d(r, o.cor || BT.madeira, fn, { b
 const Row = (labels, w, gap, group, box) => ({ h: BH, draw: r => { const tot = labels.length*w + gap*(labels.length - 1); let x = r.x + (r.w - tot)/2;
   for (const [s, fn, cor] of labels) { btn(s, R(x, r.y, w, BH), fn, { group, box, cor }); x += w + gap; } } });
 // painel azul escuro com conteúdo (substitui o pergaminho): a altura sai do conteúdo, com 24 de folga em volta
-function painelBS(r) { torto(r, () => { ctx.save(); ctx.beginPath(); ctx.roundRect(r.x, r.y + 4, r.w, r.h, 6); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fill();
+function painel(r) { torto(r, () => { ctx.save(); ctx.beginPath(); ctx.roundRect(r.x, r.y + 4, r.w, r.h, 6); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fill();
     const g = ctx.createLinearGradient(0, r.y, 0, r.y + r.h); g.addColorStop(0, 'rgba(30,28,35,.88)'); g.addColorStop(1, 'rgba(22,20,26,.88)'); ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 6); ctx.fillStyle = g; ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(r.x + 4, r.y + 1, r.w - 8, 2); ctx.restore(); }); sup(r, '#000', false); }
-function painel(r) { if (BS) return painelBS(r); ctx.save(); ctx.beginPath(); ctx.roundRect(r.x, r.y + (SUTIL ? 4 : 6), r.w, r.h, 20); ctx.fillStyle = SUTIL ? 'rgba(20,10,30,.18)' : 'rgba(10,5,25,.45)'; ctx.fill();
-  const g = ctx.createLinearGradient(0, r.y, 0, r.y + r.h); g.addColorStop(0, TEMA.painel[0]); g.addColorStop(1, TEMA.painel[1]);
-  ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 20); ctx.fillStyle = g; ctx.fill(); ctx.save(); ctx.clip(); const hl = ctx.createLinearGradient(0, r.y, 0, r.y + Math.min(90, r.h*.4)); hl.addColorStop(0, 'rgba(255,255,255,.2)'); hl.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = hl; ctx.fillRect(r.x, r.y, r.w, r.h);
-  ctx.restore();
-  ctx.lineWidth = NOVO ? 2.2 : 4; ctx.strokeStyle = SUTIL ? 'rgba(0,0,0,0)' : NOVO ? '#3b3129' : '#1b1030'; ctx.stroke();
-  if (NOVO) { ctx.save(); ctx.beginPath(); ctx.roundRect(r.x + 2, r.y + 2, r.w - 4, r.h - 4, 18); ctx.clip(); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(r.x, r.y, r.w, 4); ctx.restore(); }   /* borda de cima clara: a pedra não fica suja */
-  sup(r, '#4a4136', true); ctx.restore(); }
 const Scroll = (w, items, gap, minH = 0, pad = SP.lg) => { const ch = stackH(items, gap); return { h: Math.max(minH, ch + 2*pad), draw: r => {
-  const pw = Math.min(w, r.w), pr = R(BS && ['ajustes', 'howto', 'scores'].includes(UI.screen) ? r.x : r.x + (r.w - pw)/2, r.y, pw, r.h);   /* brawl: painel alinhado à esquerda com o voltar, como na loja */ painel(pr); const ib = R(pr.x + pad, pr.y + pad, pr.w - 2*pad, pr.h - 2*pad);
+  const pw = Math.min(w, r.w), pr = R(['ajustes', 'howto', 'scores'].includes(UI.screen) ? r.x : r.x + (r.w - pw)/2, r.y, pw, r.h);   /* brawl: painel alinhado à esquerda com o voltar, como na loja */ painel(pr); const ib = R(pr.x + pad, pr.y + pad, pr.w - 2*pad, pr.h - 2*pad);
   items.forEach(it => { const d = it.draw; it.draw = rr => d(rr, ib); }); ESCURO++; vstack(ib, items, gap); ESCURO--; } }; };
 
 function addHit(x, y, w, h, fn) { const m = ctx.getTransform(), c = m.transformPoint(new DOMPoint(x, y)), k = Math.hypot(m.a, m.b); UIB.push({ x:c.x, y:c.y, w:w*k, h:h*k, fn }); }
@@ -2254,9 +2245,6 @@ function sparks(t) { ctx.save(); ctx.globalCompositeOperation = 'lighter';
     const g = ctx.createRadialGradient(x, y, 0, x, y, r*3); g.addColorStop(0, `rgba(255,240,180,${.8*Math.sin(ph*Math.PI)})`); g.addColorStop(1, 'rgba(255,200,120,0)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r*3, 0, 7); ctx.fill(); } ctx.restore(); }
 const backOut = k => 1 + 2.70158*(k - 1)**3 + 1.70158*(k - 1)**2;
-function fsIcon() { const on = FS.on(), a = on ? 5 : 13, b = on ? 13 : 5; ctx.lineCap = ctx.lineJoin = 'round';
-  for (const [c, w] of [['#1b1030', 9], ['#fff8e6', 4]]) { ctx.strokeStyle = c; ctx.lineWidth = w;
-  for (const [sx, sy] of [[-1,-1],[1,-1],[-1,1],[1,1]]) { ctx.beginPath(); ctx.moveTo(sx*a, sy*b); ctx.lineTo(sx*(on ? 5 : 13), sy*(on ? 5 : 13)); ctx.lineTo(sx*b, sy*a); ctx.stroke(); } } }   /* contorno escuro: lê em botão claro */
 function soundIcon() { ctx.lineCap = ctx.lineJoin = 'round';
   for (const [c, w] of [['#1b1030', 8.5], ['#fff8e6', 3.5]]) { ctx.fillStyle = ctx.strokeStyle = c; ctx.lineWidth = w;
   ctx.beginPath(); ctx.moveTo(-15, -6); ctx.lineTo(-8, -6); ctx.lineTo(1, -14); ctx.lineTo(1, 14); ctx.lineTo(-8, 6); ctx.lineTo(-15, 6); ctx.closePath(); if (w > 4) ctx.stroke(); ctx.fill();
@@ -2266,27 +2254,19 @@ function soundIcon() { ctx.lineCap = ctx.lineJoin = 'round';
 function screenBox() { const x0 = Math.max(SP.md, UV[0] + UI.inL + SP.md), y0 = Math.max(SP.md, UV[1] + UI.inT + SP.md);
   const x1 = Math.min(UW - SP.md, UV[2] - UI.inR - SP.md), y1 = Math.min(UH - SP.md, UV[3] - UI.inB - SP.md); return R(x0, y0, x1 - x0, y1 - y0); }
 // som e tela cheia: só no menu principal, como botões 3D quadrados no canto direito
-function cornerBtns() { if (VIBR) return cornerBtnsV(); const x1 = UV[2] - UI.inR - SP.md, y = UV[1] + UI.inT + SP.md;
-  const um = (x, icon, fn, on) => { if (SUTIL) { const nm = icon === soundIcon ? (SFX.on ? quadro('som', quadro('som_1', 'som_0', .9, .3), 6, .9, 1) : 'som_off') : icon === fsIcon ? (FS.on() ? 'tela_sair' : 'tela_cheia') : 'engrenagem';   /* sutil: o ícone solto, sem botão atrás; o toque vale no quadrado */
-      ctx.save(); ctx.beginPath(); ctx.arc(x + TB/2, y + TB/2, TB*.44, 0, 7); ctx.fillStyle = 'rgba(246,241,233,.82)'; ctx.fill(); icUI(nm, x + TB/2, y + TB/2, TB*.68, nm.startsWith('som') ? 'som' : null); ctx.restore();   /* disco claro leve: a arte do castelo atrás é carregada */
-      reg('btn', R(x, y, TB, TB), { group:'canto', hit:true, label:'botão de canto' }); addHit(x + TB/2, y + TB/2, TB, TB, fn); return; }
-    const f = btn3d(R(x, y, TB, TB), BT.cinza, fn, { group:'canto', label:'botão de canto' }); ctx.save(); ctx.translate(f.x + f.w/2, f.y + f.h/2); icon(); ctx.restore(); };
-  um(x1 - TB, soundIcon, () => SFX.toggle(), SFX.on); if (FS.can) um(x1 - 2*TB - SP.sm, fsIcon, () => FS.pedir(), true);
-  um(x1 - (FS.can ? 3 : 2)*TB - (FS.can ? 2 : 1)*SP.sm, gearIcon, () => ajustes(UI.screen), true); }   // engrenagem: configurações
-function gearIcon() { ctx.fillStyle = '#ffffff'; ctx.beginPath();
-  for (let i = 0; i < 16; i++) { const a = i*Math.PI/8 - Math.PI/16, r = i % 2 ? 11 : 15; ctx.lineTo(Math.cos(a)*r, Math.sin(a)*r); ctx.lineTo(Math.cos(a + Math.PI/8)*r, Math.sin(a + Math.PI/8)*r); }
-  ctx.closePath(); ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = '#1b1030'; ctx.stroke(); ctx.fill(); ctx.fillStyle = TEMA.cinza[1]; ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, 7); ctx.fill(); }   /* miolo na cor do botão cinza */
 
-// ---- versão vibrante do saguão (?estilo=4): vidro violeta, sem contorno, números menores ----
-function saldoV(b, x, dir, mais) { ctx.font = `400 28px ${FD}`; const num = String(saldoVisto()),   /* conta para cima quando os diamantes de uma missão chegam */ nw = BS ? Math.max(ctx.measureText(num).width, ctx.measureText('0000').width) : ctx.measureText(num).width, h = BS ? 40 : 42, pw = 14 + 30 + 8 + nw + 16, px = dir ? x - pw : x, py = b.y + (TB - h)/2;
-  vidro(px, py, pw, h, h/2); gem(px + 14 + 15, py + h/2, 14); txtV(num, px + 14 + 30 + 8, py + h/2 + 1, 28, { box:b });
+// ---- saguão no visual atual: caixas pretas, sem contorno, números menores ----
+function saldoV(b, x, dir, mais) { ctx.font = `400 28px ${FD}`; const num = String(saldoVisto()),   /* conta para cima quando os diamantes de uma missão chegam */ nw = Math.max(ctx.measureText(num).width, ctx.measureText('0000').width), h = 40, pw = 14 + 30 + 8 + nw + 16, px = dir ? x - pw : x, py = b.y + (TB - h)/2;
+  caixaPreta(px, py, pw, h); gem(px + 14 + 15, py + h/2, 14); txtV(num, px + 14 + 30 + 8, py + h/2 + 1, 28, { box:b });
   if (mais) { const hr = R(px, b.y, pw, TB); reg('btn', hr, { box:b, hit:true, label:'saldo (comprar diamantes)' }); addHit(hr.x + hr.w/2, hr.y + hr.h/2, hr.w, hr.h, () => { UI.aba = 'diamantes'; UI.modal = null; if (UI.screen !== 'loja') go('loja'); }); }
   else reg('img', R(px, py, pw, h), { box:b, label:'saldo' }); UI.saldoPos = [px + 29, py + h/2]; return pw; }
-function marcaV(x, y, s, b, k = 1) { const rr = (s.length > 1 ? 17 : 14)*k, p = 1 + .04*Math.sin(UI.t*6); ctx.save(); ctx.translate(x, y); ctx.scale(p, p);
+// marca verde no canto de um botão: "!" ou a quantidade de prêmios para pegar
+function marca(x, y, s, b, k = 1) { const rr = (s.length > 1 ? 17 : 14)*k, p = 1 + .04*Math.sin(UI.t*6); ctx.save(); ctx.translate(x, y); ctx.scale(p, p);
   ctx.beginPath(); ctx.arc(0, 1.5, rr, 0, 7); ctx.fillStyle = 'rgba(10,40,20,.3)'; ctx.fill(); const g = ctx.createLinearGradient(0, -rr, 0, rr); g.addColorStop(0, '#5cf07a'); g.addColorStop(1, '#22b245');
   ctx.beginPath(); ctx.arc(0, 0, rr, 0, 7); ctx.fillStyle = g; ctx.fill(); ctx.restore(); txtV(s, x, y + 1, 22*k, { align:'center', box:b, sombra:'rgba(8,60,20,.45)' }); }
-function trilhaPillV(x, y, w, b) { const h = 42, py = y - 6 + (TB - h)/2, T = PROG.trilha(), prontos = PROG.trilhaProntos(), cyy = py + h/2;
-  vidro(x + 18, py, w - 18, h, h/2); star(x + 22, cyy, 23);
+// pílula da trilha do mago (topo do saguão): estrela com o nível, barra de XP e o próximo prêmio; leva à tela da trilha
+function trilhaPill(x, y, w, b) { const h = 42, py = y - 6 + (TB - h)/2, T = PROG.trilha(), prontos = PROG.trilhaProntos(), cyy = py + h/2;
+  caixaPreta(x + 18, py, w - 18, h); star(x + 22, cyy, 23);
   ctx.save(); ctx.font = `400 ${T.nivel > 9 ? 22 : 24}px ${FD}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#7a3e00'; ctx.fillText(String(T.nivel), x + 22, cyy + 2); ctx.restore();
   reg('text', R(x + 10, cyy - 14, 24, 28), { box:b, font:T.nivel > 9 ? 22 : 24, label:'nível', parent:true });
   const txt = `${T.xp}/${T.xpMax}`; ctx.font = `700 22px ${FT}`; const tw = ctx.measureText(txt).width, pr = x + w - 12 - 26, tx = pr - 10 - tw, bx = x + 52, bw = Math.max(20, tx - 10 - bx);
@@ -2300,38 +2280,31 @@ function altoFalante(cx, cy, s, mudo) { ctx.save(); ctx.fillStyle = '#fff'; ctx.
   const x = cx - s*.55; ctx.beginPath(); ctx.moveTo(x - s*.45, cy - s*.32); ctx.lineTo(x - s*.05, cy - s*.32); ctx.lineTo(x + s*.45, cy - s*.75); ctx.lineTo(x + s*.45, cy + s*.75); ctx.lineTo(x - s*.05, cy + s*.32); ctx.lineTo(x - s*.45, cy + s*.32); ctx.closePath(); ctx.fill();
   ctx.lineWidth = s*.16; if (mudo) { const m = x + s*1.05; ctx.beginPath(); ctx.moveTo(m, cy - s*.38); ctx.lineTo(m + s*.76, cy + s*.38); ctx.moveTo(m + s*.76, cy - s*.38); ctx.lineTo(m, cy + s*.38); ctx.stroke(); }
   else [.55, .95].forEach(k => { ctx.beginPath(); ctx.arc(x + s*.55, cy, s*k, -.85, .85); ctx.stroke(); }); ctx.restore(); }
-function cornerBtnsV() { const x1 = BS && UI.screen === 'menu' && UI.saguaoB ? UI.saguaoB.x + UI.saguaoB.w : UV[2] - UI.inR - SP.md, y = UV[1] + UI.inT + SP.md + (BS ? 6 : 0);
-  const um = (x, nm, fn) => { ctx.save(); const cx = x + TB/2 + (BS && UI.screen === 'menu' ? TB*.1 : 0), cy = y + TB/2, rr = TB*.4; ctx.beginPath(); if (!BS) { ctx.arc(cx, cy + 2.5, rr, 0, 7); ctx.fillStyle = 'rgba(20,8,44,.32)'; ctx.fill(); } const g = ctx.createLinearGradient(0, cy - rr, 0, cy + rr); ctx.beginPath(); if (BS) { ctx.save(); ctx.translate(cx, cy); ctx.transform(1, 0, TORTO, 1, 0, 0); ctx.translate(-cx, -cy); ctx.roundRect(cx - rr, cy - rr, 2*rr, 2*rr, 6); ctx.fillStyle = PRETO; ctx.fill(); ctx.restore(); } else { ctx.arc(cx, cy, rr, 0, 7); ctx.fillStyle = VIO.vidro; ctx.fill(); } if (!BS) { ctx.lineWidth = 1.5; ctx.strokeStyle = VIO.borda; ctx.stroke(); } const hl = ctx.createRadialGradient(cx, cy, 1, cx, cy, rr*.85); hl.addColorStop(0, 'rgba(190,240,255,.42)'); hl.addColorStop(1, 'rgba(255,240,210,0)'); if (!BS) { ctx.fillStyle = hl; ctx.fill(); } if (BS && nm.startsWith('som')) { altoFalante(cx, cy, TB*.26, nm === 'som_off'); ctx.restore(); reg('btn', R(x, y, TB, TB), { group:'canto', hit:true, label:'botão de canto' }); addHit(x + TB/2, y + TB/2, TB, TB, fn); return; } if (BS) ctx.filter = 'grayscale(1) brightness(1.75) contrast(1.1)'; icUI(nm, cx, cy, TB*(BS ? .5 : .54)*(nm.startsWith('som') ? (BS ? 1.08 : .84) : nm.startsWith('tela') ? 1.06 : 1), nm.startsWith('som') ? 'som' : null); ctx.restore();
+function cornerBtns() { const x1 = UI.screen === 'menu' && UI.saguaoB ? UI.saguaoB.x + UI.saguaoB.w : UV[2] - UI.inR - SP.md, y = UV[1] + UI.inT + SP.md + 6;
+  const um = (x, nm, fn) => { ctx.save(); const cx = x + TB/2 + (UI.screen === 'menu' ? TB*.1 : 0), cy = y + TB/2, rr = TB*.4; ctx.beginPath(); ctx.save(); ctx.translate(cx, cy); ctx.transform(1, 0, TORTO, 1, 0, 0); ctx.translate(-cx, -cy); ctx.roundRect(cx - rr, cy - rr, 2*rr, 2*rr, 6); ctx.fillStyle = PRETO; ctx.fill(); ctx.restore(); if (nm.startsWith('som')) { altoFalante(cx, cy, TB*.26, nm === 'som_off'); ctx.restore(); reg('btn', R(x, y, TB, TB), { group:'canto', hit:true, label:'botão de canto' }); addHit(x + TB/2, y + TB/2, TB, TB, fn); return; } ctx.filter = 'grayscale(1) brightness(1.75) contrast(1.1)'; icUI(nm, cx, cy, TB*.5*(nm.startsWith('tela') ? 1.06 : 1)); ctx.restore();
     reg('btn', R(x, y, TB, TB), { group:'canto', hit:true, label:'botão de canto' }); addHit(x + TB/2, y + TB/2, TB, TB, fn); };
-  if (BS && UI.screen === 'menu') { um(x1 - TB, 'engrenagem', () => ajustes(UI.screen)); return; }   /* pedido do Hugo: na home só Configurações; o jogo é sempre tela cheia e o som fica nas Configurações */
+  if (UI.screen === 'menu') { um(x1 - TB, 'engrenagem', () => ajustes(UI.screen)); return; }   /* pedido do Hugo: na home só Configurações; o jogo é sempre tela cheia e o som fica nas Configurações */
   um(x1 - TB, SFX.on ? quadro('som', quadro('som_1', 'som_0', .9, .3), 6, .9, 1) : 'som_off', () => SFX.toggle()); if (FS.can) um(x1 - 2*TB - SP.sm, FS.on() ? 'tela_sair' : 'tela_cheia', () => FS.pedir());
   um(x1 - (FS.can ? 3 : 2)*TB - (FS.can ? 2 : 1)*SP.sm, 'engrenagem', () => ajustes(UI.screen)); }
-function quadBtnBS(r, icon, nome, fn, b, aviso, grupo) { torto(r, () => { ctx.save(); ctx.beginPath(); ctx.roundRect(r.x, r.y + 4, r.w, r.h, 6); ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fill();
+function quadBtn(r, icon, nome, fn, b, aviso, grupo = 'atalho') { torto(r, () => { ctx.save(); ctx.beginPath(); ctx.roundRect(r.x, r.y + 4, r.w, r.h, 6); ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fill();
     const g = ctx.createLinearGradient(0, r.y, 0, r.y + r.h); g.addColorStop(0, 'rgba(28,26,32,.84)'); g.addColorStop(1, 'rgba(22,20,26,.84)'); ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 6); ctx.fillStyle = g; ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fillRect(r.x + 3, r.y + 1, r.w - 6, 2); ctx.restore(); }); sup(r, '#2a1660', false);
   ctx.save(); ctx.translate(r.x + r.w/2, r.y + r.h*.34); icon(r.h*.48); ctx.restore();
   txtV(nome, r.x + r.w/2, r.y + r.h - 18, 22, { align:'center', box:b });
   reg('btn', r, { box:b, group:grupo, hit:true, label:`botão ${nome}` }); addHit(r.x + r.w/2, r.y + r.h/2, r.w, r.h, fn);
   if (aviso) marca(r.x + r.w - 6, r.y + 6, aviso === true ? '!' : String(aviso), b); }
-function quadBtnV(r, icon, nome, fn, b, aviso, grupo) { if (BS) return quadBtnBS(r, icon, nome, fn, b, aviso, grupo); ctx.save(); ctx.beginPath(); ctx.roundRect(r.x, r.y + 3, r.w, r.h, 18); ctx.fillStyle = 'rgba(20,8,44,.32)'; ctx.fill();
-  const g = ctx.createLinearGradient(0, r.y, 0, r.y + r.h); g.addColorStop(0, VIO.tile[0]); g.addColorStop(1, VIO.tile[1]); ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 18); ctx.fillStyle = g; ctx.fill();
-  ctx.save(); ctx.clip(); ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(r.x, r.y, r.w, 1.5); ctx.restore(); ctx.restore(); sup(r, '#2a1660', false);
-  ctx.save(); ctx.translate(r.x + r.w/2, r.y + r.h*.4); const hl = ctx.createRadialGradient(0, 0, 2, 0, 0, r.h*.36); hl.addColorStop(0, 'rgba(255,240,210,.55)'); hl.addColorStop(1, 'rgba(255,240,210,0)'); ctx.fillStyle = hl; ctx.fillRect(-r.h*.4, -r.h*.4, r.h*.8, r.h*.8); icon(r.h*.48); ctx.restore();
-  txtV(nome, r.x + r.w/2, r.y + r.h - 20, 22, { align:'center', leve:true, box:b });
-  reg('btn', r, { box:b, group:grupo, hit:true, label:`botão ${nome}` }); addHit(r.x + r.w/2, r.y + r.h/2, r.w, r.h, fn);
-  if (aviso) marca(r.x + r.w - 8, r.y + 8, aviso === true ? '!' : String(aviso), b); }
 function relogio(x, y, r) { if (IM.ui_relogio) return icUI('relogio', x, y - 1, r*2.9);
   ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = VIO.lil; ctx.fill(); ctx.strokeStyle = '#2a1660'; ctx.lineWidth = Math.max(1.5, r*.2); ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(x, y - r*.6); ctx.lineTo(x, y); ctx.lineTo(x + r*.45, y + r*.2); ctx.stroke(); ctx.restore(); }
 const ARTE_DESAFIO = {}; ['inverno', 'noite', 'pressa', 'pobre', 'fragil', 'magia'].forEach(k => { const im = new Image(); im.src = 'assets/desafio/' + k + '.jpg'; ARTE_DESAFIO[k] = im; });
 // fundo dos cartões do saguão (desafio, fases): cor lisa à esquerda, arte do tema à direita; devolve onde vai o texto
 function fundoCartao(r, nome, id, folga = 40) { const arte = id === null ? null : ARTE_DESAFIO[id] || ARTE_DESAFIO.magia, ok = arte && arte.complete && arte.naturalWidth;
-  const tx = r.x + SP.md + 4, my = r.y + r.h/2, l1 = my - 20, l2 = my + 13, VEU = BS ? '24,22,28' : '26,12,56';
-  ctx.font = `400 ${BS ? 30 : 34}px ${FD}`; let z = BS ? 30 : 34; while (z > 26 && ctx.measureText(nome).width > r.w - 2*SP.md - folga) { z -= 1; ctx.font = `400 ${z}px ${FD}`; }
+  const tx = r.x + SP.md + 4, my = r.y + r.h/2, l1 = my - 20, l2 = my + 13, VEU = '24,22,28';
+  ctx.font = `400 30px ${FD}`; let z = 30; while (z > 26 && ctx.measureText(nome).width > r.w - 2*SP.md - folga) { z -= 1; ctx.font = `400 ${z}px ${FD}`; }
   const fimTxt = tx + Math.max(ctx.measureText(nome).width, 200) + 10;   /* onde o texto acaba: daqui para a direita é só a arte */
-  ctx.save(); if (BS) { const cx = r.x + r.w/2, cy = r.y + r.h/2; ctx.translate(cx, cy); ctx.transform(1, 0, TORTO, 1, 0, 0); ctx.translate(-cx, -cy); } const RD = BS ? 6 : 18; ctx.beginPath(); ctx.roundRect(r.x, r.y + 3, r.w, r.h, RD); ctx.fillStyle = 'rgba(20,8,44,.32)'; ctx.fill();
+  ctx.save(); { const cx = r.x + r.w/2, cy = r.y + r.h/2; ctx.translate(cx, cy); ctx.transform(1, 0, TORTO, 1, 0, 0); ctx.translate(-cx, -cy); } const RD = 6; ctx.beginPath(); ctx.roundRect(r.x, r.y + 3, r.w, r.h, RD); ctx.fillStyle = 'rgba(20,8,44,.32)'; ctx.fill();
   ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, RD); ctx.clip(); ctx.fillStyle = `rgb(${VEU})`; ctx.fillRect(r.x, r.y, r.w, r.h);
-  const x0 = BS ? fimTxt + 12 : Math.min(fimTxt - 30, r.x + r.w*.5);   /* janela da arte: do fim do texto até a borda; o assunto fica à direita da arte */
+  const x0 = fimTxt + 12;   /* janela da arte: do fim do texto até a borda; o assunto fica à direita da arte */
   if (ok) { const k = Math.max((r.x + r.w - x0)/arte.naturalWidth, r.h/arte.naturalHeight), w = arte.naturalWidth*k, h = arte.naturalHeight*k; ctx.drawImage(arte, r.x + r.w - w, r.y + (r.h - h)/2, w, h); }
   const g = ctx.createLinearGradient(r.x, 0, r.x + r.w, 0), a0 = (x0 - r.x)/r.w;
   g.addColorStop(0, `rgba(${VEU},1)`); const s0 = Math.min(.97, Math.max(0, a0)); g.addColorStop(s0, `rgba(${VEU},.96)`); g.addColorStop(Math.max(s0, Math.min(.98, a0 + 60/r.w)), `rgba(${VEU},.15)`);   /* nome comprido em tela pequena: a0 passa de 1 */ g.addColorStop(1, `rgba(${VEU},0)`);
@@ -2347,8 +2320,7 @@ function marcaFds(e, x, y, s, cinza) { ctx.save(); if (e.tipo === 'cerco') { ctx
   else { if (cinza) ctx.filter = 'grayscale(1) brightness(.95)'; iconFit('espadas', x, y, s*.95, 0); } ctx.restore(); }   /* torneio: as espadas (o troféu já é do Placar, ao lado) */
 const tempoCurto = ms => { const h = Math.floor(ms/36e5); return h >= 24 ? `${Math.floor(h/24)}d` : h >= 1 ? `${h}h` : `${Math.max(1, Math.ceil(ms/6e4))}m`; };
 function fdsCard(r, b) { const e = PROG.fds(), nome = nomeFds(e), quando = e.aberto ? (e.acabou ? (e.completo ? 'completo' : 'sem vidas') : `termina em ${tempoTxt(e.ms)}`) : `abre em ${tempoTxt(e.ms)}`;
-  if (!VIBR) { const q = btn3d(r, BT.cinza, abrirFds, { box:b, group:'fds', label:'botão fim de semana' }); dlabel(`${nome} · ${quando}`, R(q.x + SP.md, q.y, q.w - 2*SP.md, q.h), 28, { box:b, parent:true }); return; }
-  const { tx, l1, l2, z } = fundoCartao(r, nome, null, 84), cor = BS ? 'rgba(255,255,255,.78)' : VIO.lil, feito = e.tipo === 'cerco' ? e.nivel : e.vit, N = e.tipo === 'cerco' ? PROG.NIVEIS_CERCO.length : PROG.TORNEIO_PREMIO.length, lw = txtV(!e.aberto ? 'EM BREVE' : `${e.tipo === 'cerco' ? 'NÍVEIS' : 'VITÓRIAS'} ${feito}/${N}`, tx, l1, 22, { leve:true, peso:700, esp:1, box:b, fill:cor, sombra:false });   /* aberto: o progresso e as vidas já no cartão */   /* folga: o retrato (ou troféu) fica à direita */
+  const { tx, l1, l2, z } = fundoCartao(r, nome, null, 84), cor = 'rgba(255,255,255,.78)', feito = e.tipo === 'cerco' ? e.nivel : e.vit, N = e.tipo === 'cerco' ? PROG.NIVEIS_CERCO.length : PROG.TORNEIO_PREMIO.length, lw = txtV(!e.aberto ? 'EM BREVE' : `${e.tipo === 'cerco' ? 'NÍVEIS' : 'VITÓRIAS'} ${feito}/${N}`, tx, l1, 22, { leve:true, peso:700, esp:1, box:b, fill:cor, sombra:false });   /* aberto: o progresso e as vidas já no cartão */   /* folga: o retrato (ou troféu) fica à direita */
   const vivo = e.aberto && !e.acabou; if (vivo) { const hx = tx + lw + SP.sm; imgC('coracao', hx + 10, l1, 20); reg('img', R(hx, l1 - 10, 20, 20), { box:b, label:'vidas do evento', parent:true }); txtV(String(e.vidas), hx + 24, l1, 22, { leve:true, peso:700, box:b, fill:'#ffffff', sombra:false }); }   /* um coração e o número: três corações não cabiam antes do ícone */
   const st = e.acabou ? (e.completo ? 'Completo' : 'Sem vidas') : e.aberto ? `Termina em ${tempoTxt(e.ms)}` : `Abre em ${tempoTxt(e.ms)}`;   /* o tempo vai num selo na borda de cima, como o +20 do desafio */
   ctx.font = `400 22px ${FD}`; const ic = !e.acabou, sw = (ic ? 26 : 0) + ctx.measureText(st).width + 2*SP.sm + 4, sx = r.x + r.w - SP.md - sw, sy = r.y - 6; seloDesafio(sx, sy, sw);   /* a mesma pílula escura do +20 (selo() era outra função: a pílula não aparecia) */
@@ -2399,14 +2371,14 @@ function drawFds(b) { const e = PROG.fds(), cerco = e.tipo === 'cerco', d = PROG
   else if (!e.aberto) { const q = btn3d(br, BT.cinza, null, { box:b }); dlabel('Abre sexta às 18h', R(q.x + SP.sm, q.y, q.w - 2*SP.sm, q.h), 24, { box:b, parent:true }); } }   /* evento acabado: sem botão (o painel já diz o que houve e quando volta) */
 // cartão das fases no saguão: a próxima fase a jogar e as estrelas do capítulo; toque abre o mapa de fases
 function faseCard(r, b) { const n = PROG.faseAtual(), f = PROG.infoFase(n), nome = f.nome;   /* o número da fase vai na linha de cima: o nome inteiro cabe no cartão a 568 */
-  if (!VIBR) { const q = btn3d(r, BT.cinza, () => abrirFases(n), { box:b, group:'fases', label:'botão fases' }); dlabel(`Fase ${n} · ${nome}`, R(q.x + SP.md, q.y, q.w - 2*SP.md, q.h), 28, { box:b, parent:true }); return; }
-  const { tx, l1, l2, z } = fundoCartao(r, nome, f.id), lw = txtV(`FASE ${n}`, tx, l1, 22, { leve:true, peso:700, esp:1, box:b, fill:BS ? "rgba(255,255,255,.78)" : VIO.lil, sombra:false });
-  txtV(`· Capítulo ${f.cap}`, tx + lw + 8, l1, 22, { leve:true, peso:600, box:b, fill:BS ? "rgba(255,255,255,.78)" : VIO.lil, sombra:false });
+  const { tx, l1, l2, z } = fundoCartao(r, nome, f.id), lw = txtV(`FASE ${n}`, tx, l1, 22, { leve:true, peso:700, esp:1, box:b, fill:"rgba(255,255,255,.78)", sombra:false });
+  txtV(`· Capítulo ${f.cap}`, tx + lw + 8, l1, 22, { leve:true, peso:600, box:b, fill:"rgba(255,255,255,.78)", sombra:false });
   txtV(nome, tx, l2, z, { box:b, sombra:'rgba(6,2,16,.7)' });
   reg('btn', r, { box:b, group:'fases', hit:true, label:'botão fases' }); addHit(r.x + r.w/2, r.y + r.h/2, r.w, r.h, () => abrirFases(n)); }
-function desafioCardV(r, b) { const d = PROG.desafio(), { tx, l1, l2, z } = fundoCartao(r, d.nome, d.id);
-  const lw = txtV('DESAFIO', tx, l1, 22, { leve:true, peso:700, esp:1, box:b, fill:BS ? "rgba(255,255,255,.78)" : VIO.lil, sombra:false });
-  const hx = tx + lw + 12; relogio(hx + 9, l1, 9); const hw = txtV(`${horasFim()}h`, hx + 24, l1, 22, { leve:true, peso:600, box:b, fill:BS ? "rgba(255,255,255,.78)" : VIO.lil, sombra:false });
+// cartão do desafio do dia (em cima do Jogar): toque joga com a regra do dia
+function desafioCard(r, b) { const d = PROG.desafio(), { tx, l1, l2, z } = fundoCartao(r, d.nome, d.id);
+  const lw = txtV('DESAFIO', tx, l1, 22, { leve:true, peso:700, esp:1, box:b, fill:"rgba(255,255,255,.78)", sombra:false });
+  const hx = tx + lw + 12; relogio(hx + 9, l1, 9); const hw = txtV(`${horasFim()}h`, hx + 24, l1, 22, { leve:true, peso:600, box:b, fill:"rgba(255,255,255,.78)", sombra:false });
   const pw = 46, ph = 26, px = hx + 24 + hw + 10, py = l1 - ph/2; ctx.save(); ctx.beginPath(); ctx.roundRect(px, py, pw, ph, ph/2); const gy = ctx.createLinearGradient(0, py, 0, py + ph); gy.addColorStop(0, '#ffe75c'); gy.addColorStop(1, '#ffb61f'); ctx.fillStyle = gy; ctx.fill(); ctx.restore();
   txtV(`x${PROG.MULT}`, px + pw/2, l1 + 1, 22, { align:'center', box:b, fill:'#5b3a0c', sombra:false });
   txtV(d.nome, tx, l2, z, { box:b, sombra:'rgba(6,2,16,.7)' });
@@ -2421,13 +2393,13 @@ function estrelasDesafio(xd, y, b) { const n = PROG.melhorHoje();
     gem(x + 11, y, 10); reg('img', R(x, y - 11, 22, 22), { box:b, label:'cristal da 1ª vitória', parent:true });
     txtV(s, x + 22 + SP.xs, y + 1, 22, { box:b, fill:'#8fe0ff', sombra:false }); return; }
   const w = 3*22 + 2*6, x = xd - w; seloDesafio(x - 8, y, w + 16);
-  for (let i = 0; i < 3; i++) { ctx.save(); if (i >= n) ctx.globalAlpha *= .3; starC(x + 11 + i*28, y, 10); ctx.restore(); }
+  for (let i = 0; i < 3; i++) { ctx.save(); if (i >= n) ctx.globalAlpha *= .3; star(x + 11 + i*28, y, 10); ctx.restore(); }
   reg('img', R(x, y - 13, w, 26), { box:b, label:'estrelas do desafio', parent:true }); }
 
 // ---- saguão (menu principal) no estilo Brawl Stars: cena viva, trilha do mago, missões, desafio do dia e presentes ----
 // a lógica fica em progresso.js (PROG); aqui só o desenho e os toques
 // ponto da imagem de abertura (1280×720) na tela, com o mesmo enquadramento de drawCover
-/* fundo novo do saguão (?estilo=5, ?fundo=patio|muralha|sala): pintado no Gemini, com movimento leve no código */
+/* fundo novo do saguão (?fundo=patio|muralha|sala): pintado no Gemini, com movimento leve no código */
 const FUNDOS = { patio:{ ponta:[787, 351], roda:[671, 627, 184, 40], cor:'255,226,150' }, muralha:{ fy:.64, ponta:[823, 226], lua:[973, 138, 64], tochas:[[868, 458], [894, 452], [920, 445], [944, 440], [826, 488]], cor:'150,215,255' }, sala:{ ponta:[804, 316], roda:[671, 673, 214, 50], cor:'160,230,255', velas:[[64, 452], [366, 434], [400, 470], [1291, 180], [1257, 476]] } };
 function fundoVida(t, zoom) { const F = FUNDOS[FUNDO], P = (u, v) => coverPt(u, v, zoom); ctx.save(); ctx.globalCompositeOperation = 'lighter';
   const glow = (x, y, r, a, cor) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${cor},${a})`); g.addColorStop(1, `rgba(${cor},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
@@ -2469,41 +2441,15 @@ function menuVida(t, zoom) { const q = (t/MENU_P) % 1, [mx, my] = coverPt(MAGO_P
     if (nf > .05) { ctx.save(); ctx.translate(hx, hy); ctx.scale(nf, nf); ctx.translate(-hx, -hy); nuvem(); ctx.lineWidth = 8; ctx.strokeStyle = '#1b1030'; ctx.stroke(); nuvem(); ctx.fillStyle = '#efeae2'; ctx.fill(); ctx.restore(); }   /* a nuvem inteira encolhe até sumir: sem transparência, sem anéis */   /* contorno só por fora: uma nuvem, não bolhas */
     ctx.restore(); } }
 // meta da próxima estrela (as estrelas saem de 4, 8 e 12 ondas)
-// meta do saguão: o próximo marco (a cada 5 ondas) depois do recorde
-function proxMarco() { return (Math.floor(Math.max(0, recorde() - 1)/MARCO) + 1)*MARCO; }
 const temAfford = () => LOJA.filter(it => lojaLv(it.id) < it.preco.length && cristais() >= it.preco[lojaLv(it.id)]).length;   // itens que dá para comprar agora
 const jogarAgora = () => { const going = UI.played && !S.end && S.mode !== 'won' && S.mode !== 'lost'; going ? go('game') : newGame(); };
-// marca verde no canto de um botão: "!" ou a quantidade de prêmios para pegar
-function marca(x, y, s, b, k = 1) { if (VIBR) return marcaV(x, y, s, b, k); const p = 1 + (SUTIL ? .04 : .08)*Math.sin(UI.t*6), rr = (s.length > 1 ? 19 : 15)*k*(SUTIL ? .9 : 1); ctx.save(); ctx.translate(x, y); ctx.scale(p, p);
-  if (SUTIL) { ctx.beginPath(); ctx.arc(0, 2, rr, 0, 7); ctx.fillStyle = 'rgba(20,40,10,.25)'; ctx.fill(); }
-  ctx.beginPath(); ctx.arc(0, 0, rr, 0, 7); ctx.fillStyle = SUTIL ? '#4fae3c' : '#33b324'; ctx.fill(); if (!SUTIL) { ctx.lineWidth = (NOVO ? 2.2 : 3.5)*k; ctx.strokeStyle = tintaDe('#1d7a16'); ctx.stroke(); } ctx.restore(); sup(R(x - rr*p, y - rr*p, 2*rr*p, 2*rr*p), tintaDe('#1d7a16'), false);
-  dlabel(s, R(x - rr + 3*k, y - 14*k, 2*rr - 6*k, 28*k), 24*k, { box:b, parent:true }); }
-// botão quadrado de madeira com ícone e nome embaixo
-function quadBtn(r, icon, nome, fn, b, aviso, grupo = 'atalho') { if (VIBR) return quadBtnV(r, icon, nome, fn, b, aviso, grupo); const f = btn3d(r, BT.madeira, fn, { box:b, group:grupo, label:`botão ${nome}` });
-  ctx.save(); ctx.translate(f.x + f.w/2, f.y + f.h*(SUTIL ? .4 : .42)); icon(f.h*(SUTIL ? .56 : .5)); ctx.restore();
-  dlabel(nome, R(f.x + 4, f.y + f.h - (SUTIL ? 28 : 30), f.w - 8, 26), 22, { box:b, parent:true, fill:SUTIL ? '#fff8ec' : undefined });
-  if (aviso) marca(r.x + r.w - 6, r.y + 6, aviso === true ? '!' : String(aviso), b); }
-// contorno escuro grosso por baixo do desenho: mesmo peso em todos os ícones do saguão
-function gemC(x, y, r) { if (SUTIL) return gem(x, y, r); ctx.save(); ctx.beginPath(); [[-r, -r*.25], [-r*.5, -r*.8], [r*.5, -r*.8], [r, -r*.25], [0, r]].forEach(([a, b], i) => ctx[i ? 'lineTo' : 'moveTo'](x + a, y + b)); ctx.closePath();
-  ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(5, r*.3); ctx.strokeStyle = '#1b1030'; ctx.stroke(); ctx.restore(); gem(x, y, r); }
-function starC(x, y, r) { if (SUTIL) return star(x, y, r); ctx.save(); ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + i*Math.PI/5, rr = i % 2 ? r*.45 : r; ctx.lineTo(x + Math.cos(a)*rr, y + Math.sin(a)*rr); } ctx.closePath();
-  ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(5, r*.26); ctx.strokeStyle = '#1b1030'; ctx.stroke(); ctx.restore(); star(x, y, r, false); }
-const icPlacarV = s => { for (const [dx, dy, r] of [[-s*.36, s*.12, s*.28], [s*.36, s*.12, s*.28], [0, -s*.1, s*.42]]) starC(dx, dy, r); };
-const icAjudaV = s => { ctx.font = `400 ${s*1.05}px ${FD}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = s*.22; ctx.strokeStyle = '#1b1030'; ctx.strokeText('?', 0, s*.06); ctx.fillStyle = '#ffffff'; ctx.fillText('?', 0, s*.06); };
-const icMissoesV = s => { ctx.save(); ctx.lineJoin = 'round';   /* prancheta com ✓ */
-  ctx.beginPath(); ctx.roundRect(-s*.36, -s*.44, s*.72, s*.88, s*.1); ctx.fillStyle = '#fff3c4'; ctx.fill(); ctx.lineWidth = s*.1; ctx.strokeStyle = '#1b1030'; ctx.stroke();
-  ctx.beginPath(); ctx.roundRect(-s*.18, -s*.54, s*.36, s*.18, s*.05); ctx.fillStyle = '#a8692f'; ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(-s*.2, s*.02); ctx.lineTo(-s*.04, s*.18); ctx.lineTo(s*.22, -s*.16); ctx.lineWidth = s*.12; ctx.strokeStyle = '#33b324'; ctx.lineCap = 'round'; ctx.stroke(); ctx.restore(); };
-const icLuaV = s => { ctx.save(); ctx.lineJoin = 'round'; const r = s*.42, a = Math.acos(.55);   /* lua crescente: desafio do dia */
-  ctx.beginPath(); ctx.arc(0, 0, r, -Math.PI/2 - .2, Math.PI/2 + .2, true); ctx.arc(r*.55, -r*.08, r*.86, Math.PI/2 + a*.35, -Math.PI/2 - a*.35, false); ctx.closePath();
-  ctx.fillStyle = '#ffe27a'; ctx.fill(); ctx.lineWidth = s*.09; ctx.strokeStyle = '#1b1030'; ctx.stroke(); ctx.restore(); };
-const icPlacar = s => { if (!SUTIL) return icPlacarV(s); icUI(quadro('trofeu', 'trofeu_brilho', 4.2, .45, 2.1), 0, 0, s*1.05, 'trofeu'); faisca(s*.3, -s*.3, s*.28, ((UI.t + 2.1) % 4.2)/.45); },
-  icAjuda = s => SUTIL ? icUI(quadro('ajuda', 'ajuda_aberto', 7, .9, 3.3), 0, 0, s*1.05, 'ajuda') : icAjudaV(s),   /* o livro abre de vez em quando */
-  icMissoes = s => SUTIL ? icUI(PROG.missProntas() ? 'missoes' : 'missoes_vazia', 0, 0, s*1.05, 'missoes') : icMissoesV(s),   /* o ✓ só aparece com missão pronta para pegar */
-  icLua = s => { if (!SUTIL) return icLuaV(s); ctx.save(); ctx.rotate(.06*Math.sin(UI.t*1.6)); icUI('lua', 0, 0, s*1.05); ctx.restore(); },
-  icLoja = s => { if (!SUTIL) return gemC(0, 0, s*.5); icUI(quadro('diamante', 'diamante_brilho', 3.6, .45), 0, 0, s*1.05, 'diamante'); faisca(-s*.26, -s*.24, s*.3, (UI.t % 3.6)/.45); };   /* brilho rápido no diamante */
+const icPlacar = s => { icUI(quadro('trofeu', 'trofeu_brilho', 4.2, .45, 2.1), 0, 0, s*1.05, 'trofeu'); faisca(s*.3, -s*.3, s*.28, ((UI.t + 2.1) % 4.2)/.45); },
+  icAjuda = s => icUI(quadro('ajuda', 'ajuda_aberto', 7, .9, 3.3), 0, 0, s*1.05, 'ajuda'),   /* o livro abre de vez em quando */
+  icMissoes = s => icUI(PROG.missProntas() ? 'missoes' : 'missoes_vazia', 0, 0, s*1.05, 'missoes'),   /* o ✓ só aparece com missão pronta para pegar */
+  icLua = s => { ctx.save(); ctx.rotate(.06*Math.sin(UI.t*1.6)); icUI('lua', 0, 0, s*1.05); ctx.restore(); },
+  icLoja = s => { icUI(quadro('diamante', 'diamante_brilho', 3.6, .45), 0, 0, s*1.05, 'diamante'); faisca(-s*.26, -s*.24, s*.3, (UI.t % 3.6)/.45); };   /* brilho rápido no diamante */
 // caixa de presente desenhada (roxa com fita amarela)
-function presente(x, y, r, q) { if (SUTIL && IM.ui_presente) { icUI(q || 'presente', x, y - r*.25, r*2.5, 'presente'); return; } ctx.save(); ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, r*.14); ctx.strokeStyle = '#1b1030';
+function presente(x, y, r, q) { if (IM.ui_presente) { icUI(q || 'presente', x, y - r*.25, r*2.5, 'presente'); return; } ctx.save(); ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, r*.14); ctx.strokeStyle = '#1b1030';
   ctx.beginPath(); ctx.roundRect(x - r, y - r*.5, r*2, r*1.4, r*.2); ctx.fillStyle = '#c77bff'; ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#ffd23f'; ctx.fillRect(x - r*.18, y - r*.5, r*.36, r*1.4); ctx.beginPath(); ctx.roundRect(x - r, y - r*.5, r*2, r*1.4, r*.2); ctx.stroke();
   ctx.beginPath(); ctx.roundRect(x - r*1.15, y - r*.85, r*2.3, r*.5, r*.15); ctx.fillStyle = '#d99bff'; ctx.fill(); ctx.stroke();
@@ -2516,103 +2462,58 @@ function presente(x, y, r, q) { if (SUTIL && IM.ui_presente) { icUI(q || 'presen
   ctx.beginPath(); ctx.ellipse(x, y - r*.9, r*.16, r*.13, 0, 0, 7); ctx.fillStyle = '#ffb51e'; ctx.fill(); ctx.stroke();   /* nó */
   ctx.restore(); }
 // botão Jogar grande (amarelo) com a meta da próxima estrela
-function jogarBtn(r, b, sub) { if (VIBR) sub = null; const going = UI.played && !S.end && S.mode !== 'won' && S.mode !== 'lost';
+function jogarBtn(r, b) { const going = UI.played && !S.end && S.mode !== 'won' && S.mode !== 'lost';
   const p = 1 + .025*Math.sin(UI.t*3.2); ctx.save(); ctx.translate(r.x + r.w/2, r.y + r.h/2); ctx.scale(p, p); ctx.translate(-r.x - r.w/2, -r.y - r.h/2);
   const f = btn3d(r, BT.amarelo, jogarAgora, { box:b, group:'jogar', label:'botão Jogar' });
-  if (SUTIL) { const tj = { box:b, parent:true, fill:'#5b3a0c', ink:'#ffefb0' };   /* sutil: letra marrom no amarelo, friso claro embaixo; sem contorno */
-    const sj = (t, rr, z, c) => { ctx.save(); ctx.font = z <= 26 ? `700 ${z}px ${FT}` : `400 ${z}px ${FD}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const cx = rr.x + rr.w/2, cy = rr.y + rr.h/2;
-      ctx.fillStyle = 'rgba(255,248,215,.7)'; ctx.fillText(t, cx, cy + 2); ctx.fillStyle = c; ctx.fillText(t, cx, cy); ctx.restore(); reg('text', R(rr.x, cy - z*.62, rr.w, z*1.24), { box:b, font:z, label:`texto "${t}"`, parent:true }); };
-    if (sub && !going) { sj('Jogar', R(f.x, f.y + 8, f.w, f.h*.54), 46, '#5b3a0c'); sj(sub, R(f.x + 12, f.y + f.h*.6, f.w - 24, f.h*.32), 22, '#8a5a12'); }
-    else sj(going ? 'Continuar' : 'Jogar', R(f.x, f.y, f.w, f.h), BS ? 40 : 50, BS ? '#2a1a0e' : '#5b3a0c'); }
-  else if (sub && !going) { dlabel('Jogar', R(f.x, f.y + 6, f.w, f.h*.56), 48, { box:b, parent:true }); dlabel(sub, R(f.x + 12, f.y + f.h*.58, f.w - 24, f.h*.36), 24, { box:b, parent:true, fill:'#fff3c4' }); }
-  else dlabel(going ? 'Continuar' : 'Jogar', R(f.x, f.y, f.w, f.h), 52, { box:b, parent:true });
+  const sj = (t, rr, z, c) => { ctx.save(); ctx.font = z <= 26 ? `700 ${z}px ${FT}` : `400 ${z}px ${FD}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const cx = rr.x + rr.w/2, cy = rr.y + rr.h/2;
+    ctx.fillStyle = 'rgba(255,248,215,.7)'; ctx.fillText(t, cx, cy + 2); ctx.fillStyle = c; ctx.fillText(t, cx, cy); ctx.restore(); reg('text', R(rr.x, cy - z*.62, rr.w, z*1.24), { box:b, font:z, label:`texto "${t}"`, parent:true }); };
+  sj(going ? 'Continuar' : 'Jogar', R(f.x, f.y, f.w, f.h), 40, '#2a1a0e');   /* letra escura no amarelo, friso claro embaixo; sem contorno */
   ctx.restore(); }
 function menuLogo(b, cx, y, h) { const w = h*IM.logo.width/IM.logo.height, p = 1 + .012*Math.sin(UI.t*2.2);
   ctx.save(); ctx.translate(cx, y + h/2); ctx.scale(p, p); ctx.drawImage(IM.logo, -w/2, -h/2, w, h); ctx.restore(); reg('img', R(cx - w/2, y, w, h), { box:b, label:'logo' }); }
 // barra amarela de progresso num trilho cinza, com o texto no meio
-function barraProg(r, k, b, s, verde, pil) { if (BS) { ctx.save(); { const cx = r.x + r.w/2, cy = r.y + r.h/2; ctx.translate(cx, cy); ctx.transform(1, 0, TORTO, 1, 0, 0); ctx.translate(-cx, -cy); } ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 6); ctx.fillStyle = 'rgba(14,12,18,.78)'; ctx.fill();
-    if (k > 0) { ctx.beginPath(); ctx.roundRect(r.x, r.y, Math.max(12, r.w*Math.min(1, k)), r.h, 6); ctx.fillStyle = verde ? '#3fbf4f' : '#ffc928'; ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(r.x + 3, r.y + 2, Math.max(6, r.w*Math.min(1, k)) - 6, 3); }
-    ctx.restore(); sup(r, '#000', false); if (s) { const z = Math.max(22, Math.min(24, r.h - 2));
-      if (pil) { ctx.save(); ctx.font = `400 ${z}px ${FD}`; const pw = ctx.measureText(s).width + 18; ctx.beginPath(); ctx.roundRect(r.x + r.w/2 - pw/2, r.y + 2, pw, r.h - 4, (r.h - 4)/2); ctx.fillStyle = 'rgba(14,12,18,.82)'; ctx.fill(); ctx.restore(); }   /* número numa pílula escura: lê igual no amarelo e no trilho */ txtV(s, r.x + r.w/2, r.y + r.h/2 + 1, z, { align:'center', ol:true, olw:.26, sombra:false, box:b }); } return; }   /* contorno escuro: o texto fica legível em cima do amarelo e do trilho escuro */
-  if (SUTIL) { ctx.save(); ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, r.h/2); ctx.fillStyle = 'rgba(74,60,44,.2)'; ctx.fill();   /* sutil: trilho afundado, sem contorno */
-    if (k > 0) { ctx.beginPath(); ctx.roundRect(r.x, r.y, Math.max(r.h, r.w*Math.min(1, k)), r.h, r.h/2); ctx.fillStyle = verde ? '#6cb653' : '#f2b93b'; ctx.fill(); }
-    ctx.restore(); sup(r, '#3b3129', true); if (s) dlabel(s, r, Math.max(22, Math.min(24, r.h - 2)), { box:b, parent:true, ink:'#3b3129' }); return; }
-  ctx.save(); ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, r.h/2.6); ctx.fillStyle = TEMA.cinza[2]; ctx.fill();
-  if (k > 0) { ctx.beginPath(); ctx.roundRect(r.x, r.y, Math.max(r.h, r.w*Math.min(1, k)), r.h, r.h/2.6); const g = ctx.createLinearGradient(0, r.y, 0, r.y + r.h);
-    g.addColorStop(0, verde ? '#8ef05a' : '#ffeb6b'); g.addColorStop(1, verde ? '#33b324' : '#ffb51e'); ctx.fillStyle = g; ctx.fill(); }
-  ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, r.h/2.6); ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.stroke(); ctx.restore();
-  if (s) dlabel(s, r, Math.min(24, r.h - 4), { box:b, parent:true }); }
-// pílula da trilha do mago (topo do saguão): estrela com o nível, barra de XP e o próximo prêmio; leva à tela da trilha
-function trilhaPill(x, y, w, b) { if (VIBR) return trilhaPillV(x, y, w, b); const h = TB - 12, T = PROG.trilha(), prontos = PROG.trilhaProntos(); sup(R(x, y, w, h), '#4a4136', true);
-  if (SUTIL) { ctx.save(); ctx.beginPath(); ctx.roundRect(x + 20, y + 4, w - 20, h - 8, (h - 8)/2); ctx.fillStyle = 'rgba(246,241,233,.9)'; ctx.fill(); ctx.restore();   /* sutil: uma pílula clara só; a estrela fica por cima da ponta */
-    barraProg(R(x + 54, y + h/2 - 12, w - 54 - 50, 24), T.xp/T.xpMax, b, `${T.xp}/${T.xpMax}`);
-    star(x + 26, y + h/2, 27); const nv = String(T.nivel); ctx.save(); ctx.font = `400 ${T.nivel > 9 ? 22 : 25}px ${FD}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#7a4a08'; ctx.fillText(nv, x + 26, y + h/2 + 3); ctx.restore();
-    reg('text', R(x + 14, y + h/2 - 14, 24, 28), { box:b, font:T.nivel > 9 ? 22 : 25, label:'nível', parent:true });
-    const pr = PROG.premioNivel(T.nivel + 1), p = 1 + .03*Math.sin(UI.t*4);
-    if (prontos) marca(x + w - 24, y + h/2, String(prontos), b);
-    else { ctx.save(); ctx.translate(x + w - 24, y + h/2); ctx.scale(p, p); if (pr.tipo === 'presente') presente(0, 3, 11); else gem(0, 0, 12); ctx.restore(); }
-    addHit(x + w/2, y + h/2, w, TB, () => go('trilha')); reg('btn', R(x, y + h/2 - TB/2, w, TB), { box:b, hit:true, label:'trilha' }); return; }
-  ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, h, h/2); ctx.fillStyle = TEMA.pil; ctx.fill(); ctx.lineWidth = NOVO ? 2 : 3; ctx.strokeStyle = SUTIL ? 'rgba(0,0,0,0)' : NOVO ? '#3b3129' : BASE_INK; ctx.stroke();  ctx.restore();
-  barraProg(R(x + 46, y + 10, w - 46 - 50, h - 20), T.xp/T.xpMax, b, `${T.xp}/${T.xpMax}`);
-  starC(x + 24, y + h/2, 30); dlabel(String(T.nivel), R(x + 4, y + 8, 40, h - 8), T.nivel > 9 ? 22 : 26, { box:b, parent:true });
-  const pr = PROG.premioNivel(T.nivel + 1), p = 1 + .04*Math.sin(UI.t*4);
-  if (prontos) marca(x + w - 25, y + h/2, String(prontos), b);   /* há prêmio para pegar: a marca verde toma o lugar do próximo prêmio */
-  else { ctx.save(); ctx.translate(x + w - 25, y + h/2); ctx.beginPath(); ctx.arc(0, 0, 19, 0, 7); ctx.fillStyle = '#e9e2d6'; ctx.fill(); ctx.lineWidth = NOVO ? 2 : 3.5; ctx.strokeStyle = SUTIL ? 'rgba(0,0,0,0)' : NOVO ? '#3b3129' : BASE_INK; ctx.stroke();   /* próximo prêmio num círculo de pedra */
-    ctx.scale(p, p); if (pr.tipo === 'presente') presente(0, 3, 10); else gemC(0, 1, 11); ctx.restore(); }
-  addHit(x + w/2, y + h/2, w, TB, () => go('trilha')); reg('btn', R(x, y + h/2 - TB/2, w, TB), { box:b, hit:true, label:'trilha' }); }
+function barraProg(r, k, b, s, verde, pil) { ctx.save(); { const cx = r.x + r.w/2, cy = r.y + r.h/2; ctx.translate(cx, cy); ctx.transform(1, 0, TORTO, 1, 0, 0); ctx.translate(-cx, -cy); } ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 6); ctx.fillStyle = 'rgba(14,12,18,.78)'; ctx.fill();
+  if (k > 0) { ctx.beginPath(); ctx.roundRect(r.x, r.y, Math.max(12, r.w*Math.min(1, k)), r.h, 6); ctx.fillStyle = verde ? '#3fbf4f' : '#ffc928'; ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(r.x + 3, r.y + 2, Math.max(6, r.w*Math.min(1, k)) - 6, 3); }
+  ctx.restore(); sup(r, '#000', false); if (s) { const z = Math.max(22, Math.min(24, r.h - 2));
+    if (pil) { ctx.save(); ctx.font = `400 ${z}px ${FD}`; const pw = ctx.measureText(s).width + 18; ctx.beginPath(); ctx.roundRect(r.x + r.w/2 - pw/2, r.y + 2, pw, r.h - 4, (r.h - 4)/2); ctx.fillStyle = 'rgba(14,12,18,.82)'; ctx.fill(); ctx.restore(); }   /* número numa pílula escura: lê igual no amarelo e no trilho */ txtV(s, r.x + r.w/2, r.y + r.h/2 + 1, z, { align:'center', ol:true, olw:.26, sombra:false, box:b }); } }   /* contorno escuro: o texto fica legível em cima do amarelo e do trilho escuro */
 // cartão do mapa (à esquerda do Jogar, como o modo no Brawl Stars): aparece quando o pântano abre; o toque troca de mapa e recarrega a página
 const mapasVistos = () => SAVE.get('mapasVistos', null) || (SAVE.get('pantano_visto', false) ? ['campo', 'pantano'] : ['campo']);
 // cartão do mapa no saguão: mostra o mapa da vez; tocar passa para o próximo mapa aberto (recarrega e volta direto ao saguão)
 function miniCorte(id, M) { const c = MAPAS[id].miniCorte || [0, 0, 1, 1]; return [M.width*c[0], M.height*c[1], M.width*c[2], M.height*c[3]]; }   // pedaço da miniatura que lê bem pequeno
 function mapaCard(r, b) { const lib = mapasLiberados(); if (lib.length < 2 || (UI.played && !S.end && S.mode !== 'won' && S.mode !== 'lost')) return; const prox = lib[(lib.indexOf(MAPA) + 1) % lib.length];
   const troca = () => { SAVE.set('mapa', prox); SAVE.set('mapasVistos', [...new Set([...mapasVistos(), ...lib])]); try { sessionStorage.setItem('spellguard-saguao', '1'); } catch (e) {} location.reload(); };
-  if (VIBR) { const iw = Math.round((r.h - 2*SP.sm)*.9), { tx, l1, l2, z } = fundoCartao(r, MP.nome, null, iw + SP.md), im = IM['mini_' + MAPA];   /* o mesmo cartão de Fase e Desafio: rótulo em maiúsculas em cima, nome embaixo, miniatura à direita (revisor, 24/12) */
-    if (im) { const [sx, sy, sw, sh] = miniCorte(MAPA, im), ih = r.h - 2*SP.sm, x = r.x + r.w - SP.sm - iw, dw = ih*sw/sh; ctx.save(); ctx.beginPath(); ctx.roundRect(x, r.y + SP.sm, iw, ih, 6); ctx.clip(); ctx.filter = MP.miniFiltro || 'none'; ctx.drawImage(im, sx, sy, sw, sh, x + (iw - dw)/2, r.y + SP.sm, dw, ih); ctx.restore(); reg('img', R(x, r.y + SP.sm, iw, ih), { box:b, parent:true, label:'miniatura do mapa' }); }
-    txtV('MAPA', tx, l1, 22, { leve:true, peso:700, esp:1, box:b, fill:BS ? "rgba(255,255,255,.78)" : VIO.lil, sombra:false }); txtV(MP.nome, tx, l2, z, { box:b, sombra:'rgba(6,2,16,.7)' });
-    reg('btn', r, { box:b, group:'mapa', hit:true, label:'botão mapa' }); addHit(r.x + r.w/2, r.y + r.h/2, r.w, r.h, troca);
-    if (lib.some(id => !mapasVistos().includes(id))) marca(r.x + r.w - 8, r.y + 8, '!', b); return; }
-  const f = btn3d(r, BT.cinza, () => { SAVE.set('mapa', prox); SAVE.set('mapasVistos', [...new Set([...mapasVistos(), ...lib])]); try { sessionStorage.setItem('spellguard-saguao', '1'); } catch (e) {} location.reload(); }, { box:b, group:'mapa', label:'botão mapa' });
-  const im = IM['mini_' + MAPA], ih = f.h - 2*SP.sm, iw = ih*1.25; if (im) { const [sx, sy, sw, sh] = miniCorte(MAPA, im), dw = ih*sw/sh; ctx.save(); ctx.beginPath(); ctx.roundRect(f.x + SP.sm, f.y + SP.sm, iw, ih, 6); ctx.clip(); ctx.filter = MP.miniFiltro || 'none'; ctx.drawImage(im, sx, sy, sw, sh, f.x + SP.sm + (iw - dw)/2, f.y + SP.sm, dw, ih); ctx.restore(); }
-  const tx = f.x + SP.sm + iw + SP.sm, tw = f.x + f.w - SP.sm - tx, my = f.y + f.h/2;
-  dlabel('Mapa', R(tx, my - 30, tw, 24), 22, NOVO ? { align:'left', box:b, parent:true, ink:'#857a6b' } : { align:'left', box:b, parent:true, fill:'#ddd3c4' });
-  dlabel(MP.nome, R(tx, my - 4, tw, 34), 30, { align:'left', box:b, parent:true });
-  if (lib.some(id => !mapasVistos().includes(id))) marca(f.x + f.w - 8, f.y + 8, '!', b); }
-// cartão do desafio do dia (em cima do Jogar): toque joga com a regra do dia
-function desafioCard(r, b) { if (VIBR) return desafioCardV(r, b); const d = PROG.desafio(), f = btn3d(r, BT.cinza, jogarDesafio, { box:b, group:'desafio', label:'botão desafio' });
-  ctx.save(); ctx.translate(f.x + 40, f.y + f.h/2); icLua(52); ctx.restore();
-  const cw = 60, tw = f.w - 72 - cw - 2*SP.sm, cx = f.x + f.w - SP.sm - cw;   /* texto | vão de 12 | coluna x2 e horas | 12 de respiro, igual ao da lua */
-  const my = f.y + f.h/2;   /* rótulo pequeno em cima, nome grande embaixo */
-  dlabel('Desafio do dia', R(f.x + 72, my - 34, tw, 26), 22, NOVO ? { align:'left', box:b, parent:true, ink:'#857a6b' } : { align:'left', box:b, parent:true, fill:'#ddd3c4' });   /* rótulo em tom apagado; o nome em destaque */
-  dlabel(d.nome, R(f.x + 72, my - 6, tw, 40), 34, { align:'left', box:b, parent:true });
-  dlabel(`x${PROG.MULT}`, R(cx, my - 32, cw, 38), 34, SUTIL ? { box:b, parent:true, ink:'#b06f12' } : { box:b, parent:true, fill:'#ffd23f' });
-  dlabel(`${horasFim()}h`, R(cx, my + 8, cw, 24), 22, { box:b, parent:true }); }
+  const iw = Math.round((r.h - 2*SP.sm)*.9), { tx, l1, l2, z } = fundoCartao(r, MP.nome, null, iw + SP.md), im = IM['mini_' + MAPA];   /* o mesmo cartão de Fase e Desafio: rótulo em maiúsculas em cima, nome embaixo, miniatura à direita (revisor, 24/12) */
+  if (im) { const [sx, sy, sw, sh] = miniCorte(MAPA, im), ih = r.h - 2*SP.sm, x = r.x + r.w - SP.sm - iw, dw = ih*sw/sh; ctx.save(); ctx.beginPath(); ctx.roundRect(x, r.y + SP.sm, iw, ih, 6); ctx.clip(); ctx.filter = MP.miniFiltro || 'none'; ctx.drawImage(im, sx, sy, sw, sh, x + (iw - dw)/2, r.y + SP.sm, dw, ih); ctx.restore(); reg('img', R(x, r.y + SP.sm, iw, ih), { box:b, parent:true, label:'miniatura do mapa' }); }
+  txtV('MAPA', tx, l1, 22, { leve:true, peso:700, esp:1, box:b, fill:"rgba(255,255,255,.78)", sombra:false }); txtV(MP.nome, tx, l2, z, { box:b, sombra:'rgba(6,2,16,.7)' });
+  reg('btn', r, { box:b, group:'mapa', hit:true, label:'botão mapa' }); addHit(r.x + r.w/2, r.y + r.h/2, r.w, r.h, troca);
+  if (lib.some(id => !mapasVistos().includes(id))) marca(r.x + r.w - 8, r.y + 8, '!', b); }
 const horasFim = () => Math.max(1, Math.ceil(PROG.msVirada()/36e5));   /* missões e desafio viram juntos, à meia-noite de Brasília */
 // presentes esperando: botão verde preso em cima do cartão do desafio, com a caixa pulando; toque abre
 function presenteBtn(r, b) { const n = PROG.presentes(); if (!n) return; const f = btn3d(r, BT.verde, abrirPresente, { box:b, group:'presente', label:'botão presente' }), t = UI.t;
-  const pulo = Math.abs(Math.sin(t*3))*5; ctx.save(); ctx.translate(f.x + 40, f.y + f.h/2 + 2 - pulo); ctx.rotate(.08*Math.sin(t*6)); if (VIBR && IM.ui_presente_vermelho) icUI('presente_vermelho', 0, 0, 34); else presente(0, 0, SUTIL ? 15 : 19); ctx.restore();
-  if (VIBR) txtV(n > 1 ? `Abrir ${n} presentes` : 'Abrir presente', f.x + 70, f.y + f.h/2 + 1, BS ? 25 : 28, { box:b, sombra:'rgba(6,50,20,.6)' }); else dlabel(n > 1 ? `Abrir ${n} presentes` : 'Abrir presente', R(f.x + 70, f.y, f.w - 70 - SP.md, f.h), 28, { align:'left', box:b, parent:true });
+  const pulo = Math.abs(Math.sin(t*3))*5; ctx.save(); ctx.translate(f.x + 40, f.y + f.h/2 + 2 - pulo); ctx.rotate(.08*Math.sin(t*6)); if (IM.ui_presente_vermelho) icUI('presente_vermelho', 0, 0, 34); else presente(0, 0, 15); ctx.restore();
+  txtV(n > 1 ? `Abrir ${n} presentes` : 'Abrir presente', f.x + 70, f.y + f.h/2 + 1, 25, { box:b, sombra:'rgba(6,50,20,.6)' });
 }
 function abrirPresente() { UI.pres = { p:null, t:0 }; go('presente'); }
 
-function drawSaguao(b) { const t = UI.t, zoom = 1.03 + .02*Math.sin(t*.35), Q = BS ? 92 : 104, gap = BS ? SP.md : SP.sm, AH = BS ? 86 : 104;
+function drawSaguao(b) { const t = UI.t, zoom = 1.03 + .02*Math.sin(t*.35), Q = 92, gap = SP.md, AH = 86;
   if (FUNDO && IM[FUNDO_K]) fundoVida(t, zoom); else menuVida(t, zoom);
   const v = ctx.createLinearGradient(0, UV[1], 0, UV[3]); v.addColorStop(0, 'rgba(14,10,30,.35)'); v.addColorStop(.22, 'rgba(14,10,30,0)'); v.addColorStop(.7, 'rgba(14,10,30,0)'); v.addColorStop(1, 'rgba(14,10,30,.5)');
   ctx.fillStyle = v; ctx.fillRect(UV[0], UV[1], UV[2] - UV[0], UV[3] - UV[1]);   /* sem o véu escuro: só sombra em cima e embaixo */
   UI.saguaoB = b; const pw = saldo(b, b.x, false, true); debugDiam(b, b.x, pw, false); cornerBtns();
-  const tx = b.x + pw + SP.md; trilhaPill(tx, b.y + 6, Math.min(300, b.x + b.w - (BS ? 1 : 3)*TB - 3*SP.sm - SP.md - tx), b);
+  const tx = b.x + pw + SP.md; trilhaPill(tx, b.y + 6, Math.min(300, b.x + b.w - TB - 3*SP.sm - SP.md - tx), b);
   const LOGO0 = IM.logo; if (IM.logo_curto) IM.logo = IM.logo_curto;   /* saguão: logo curto (placa + CASTELO), lê melhor na faixa de 56 */
   if (FUNDO_K && IM[FUNDO_K]) { const tw = Math.min(300, b.x + b.w - TB - 3*SP.sm - SP.md - tx), l0 = tx + tw + SP.md, l1 = b.x + b.w - TB - SP.md, h = Math.min(56, (l1 - l0)/(IM.logo.width/IM.logo.height));
     if (h >= 34) { const lx = (l0 + l1)/2, ly = b.y + TB/2, lw = h*IM.logo.width/IM.logo.height; ctx.save(); ctx.translate(lx, ly); ctx.scale(lw*.62, h*.62); const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, 'rgba(14,10,20,.62)'); g.addColorStop(.6, 'rgba(14,10,20,.42)'); g.addColorStop(1, 'rgba(14,10,20,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.fill(); ctx.restore();   /* sombra macia atrás do logo, para ler sobre a torre clara */
       menuLogo(b, lx, b.y + (TB - h)/2, h); } }   /* fundo novo: o mago fica no centro, então o logo sobe para a faixa de cima */
   else menuLogo(b, b.x + b.w/2 + 40, b.y + TB + SP.sm, Math.min(118, b.h*.22));
   IM.logo = LOGO0;
-  const col = [[icLoja, 'Loja', () => { UI.aba = 'ofertas'; UI.modal = null; go('loja'); }, temAfford()], [icMissoes, 'Missões', () => go('missoes'), PROG.missProntas()], [icPlacar, 'Placar', () => go('scores')], BS ? [icAjuda, 'Catálogo', () => typeof abrirBestiario === 'function' ? abrirBestiario('menu') : go('howto')] : [icAjuda, 'Ajuda', () => go('howto')]]   /* brawl: o grimório vira o Bestiário, e o Como jogar passa a ser uma aba dentro dele (ao juntar com o mvp) */;
+  const col = [[icLoja, 'Loja', () => { UI.aba = 'ofertas'; UI.modal = null; go('loja'); }, temAfford()], [icMissoes, 'Missões', () => go('missoes'), PROG.missProntas()], [icPlacar, 'Placar', () => go('scores')], [icAjuda, 'Catálogo', () => typeof abrirBestiario === 'function' ? abrirBestiario('menu') : go('howto')]]   /* brawl: o grimório vira o Bestiário, e o Como jogar passa a ser uma aba dentro dele (ao juntar com o mvp) */;
   col.forEach(([ic, n, fn, av], i) => quadBtn(R(b.x + (i % 2)*(Q + gap), b.y + b.h - (2 - Math.floor(i/2))*Q - (1 - Math.floor(i/2))*gap, Q, Q), ic, n, fn, b, av, 'atalho' + Math.floor(i/2)));   /* grade 2×2 embaixo à esquerda (um grupo por linha) */
-  const jw = BS ? 300 : 330, jr = R(b.x + b.w - jw, b.y + b.h - AH, jw, AH), est = proxMarco(), dr = R(jr.x, jr.y - SP.md - AH, jw, AH);   /* mesma altura dos atalhos: topos das duas colunas alinhados */
+  const jw = 300, jr = R(b.x + b.w - jw, b.y + b.h - AH, jw, AH), dr = R(jr.x, jr.y - SP.md - AH, jw, AH);   /* mesma altura dos atalhos: topos das duas colunas alinhados */
   const fr = R(jr.x, dr.y - SP.md - 14 - AH, jw, AH), er = R(jr.x, fr.y - SP.md - 14 - AH, jw, AH)   /* mesmo vão de fases → desafio: a coluna mantém o ritmo (revisor, 24/12) */, py = er.y - SP.md - 14 - 64 + 6;   /* +14: o selo do tempo fica sobre a borda de cima do cartão */   /* fim de semana em cima das fases */   /* presente → fases: o mesmo vão que sobra entre fases e o selo do desafio */   /* fases em cima do desafio */
-  fdsCard(er, b); faseCard(fr, b); desafioCard(dr, b);   /* vão maior entre os dois: o selo de estrelas do desafio fica sobre a borda de cima dele */ jogarBtn(jr, b, `Meta: onda ${est}`);
-  presenteBtn(py >= b.y + TB + SP.sm ? R(er.x, py, jw, 64) : R(b.x, b.y + b.h - 2*Q - gap - (BS ? SP.md : SP.sm) - 64, 2*Q + gap, 64), b);   /* tela baixa: o presente vai para cima dos atalhos */
-  { const baixo = !(py >= b.y + TB + SP.sm) && PROG.presentes(), my = b.y + b.h - 2*Q - gap - (BS ? SP.md : SP.sm) - 64 - (baixo ? 64 + (BS ? SP.md : SP.sm) : 0); montarBtn(R(b.x, my, 2*Q + gap, 64), b);   /* 64: 44 px de toque no celular pequeno */
+  fdsCard(er, b); faseCard(fr, b); desafioCard(dr, b);   /* vão maior entre os dois: o selo de estrelas do desafio fica sobre a borda de cima dele */ jogarBtn(jr, b);
+  presenteBtn(py >= b.y + TB + SP.sm ? R(er.x, py, jw, 64) : R(b.x, b.y + b.h - 2*Q - gap - SP.md - 64, 2*Q + gap, 64), b);   /* tela baixa: o presente vai para cima dos atalhos */
+  { const baixo = !(py >= b.y + TB + SP.sm) && PROG.presentes(), my = b.y + b.h - 2*Q - gap - SP.md - 64 - (baixo ? 64 + SP.md : 0); montarBtn(R(b.x, my, 2*Q + gap, 64), b);   /* 64: 44 px de toque no celular pequeno */
     if (mapasLiberados().length > 1) { const ym = (podeMontar() ? my : baixo ? my + 64 : b.y + b.h - 2*Q - gap) - SP.md - AH; mapaCard(R(b.x, Math.max(b.y + TB + SP.sm, ym), 2*Q + gap, AH), b); } } }   /* mapa (com o pântano aberto): na coluna da esquerda, em cima do botão de poderes (ou dos atalhos) */   /* build: botão em cima dos atalhos, só quando há mais de 4 torres ou de 3 poderes */
 
 // ---- mapa de fases: 10 por capítulo num caminho; a escolhida mostra o traço, as ondas e a meta embaixo, com o botão de jogar ----
@@ -2628,7 +2529,7 @@ function moedasV(x, y, s) { const r = s*.44; ctx.save(); ctx.lineWidth = Math.ma
   ctx.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI/2 + k*Math.PI/5, q = k % 2 ? r*.3 : r*.68; ctx.lineTo(x + Math.cos(a)*q, y + Math.sin(a)*q); } ctx.closePath(); ctx.fillStyle = '#7a4a08'; ctx.fill();   /* estrela cunhada no miolo */
   ctx.beginPath(); ctx.arc(x, y, r*.8, Math.PI*1.1, Math.PI*1.45); ctx.strokeStyle = '#fff6c8'; ctx.lineWidth = Math.max(1.5, s*.05); ctx.stroke(); ctx.restore(); }
 function retratoChefe(cap, x, y, s, ab) { ctx.save(); if (!ab) ctx.filter = 'grayscale(1) brightness(.95)'; artMissao({ mon:CHEFE[(cap - 1) % 3] }, x, y, s); ctx.restore(); }   /* trancado: cinza claro, igual em todo capítulo e no painel */
-function setaCap(x, y, dir, fn, b) { const AW = TB, sx = x + AW/2; ctx.save(); ctx.translate(sx, y); if (BS) ctx.transform(1, 0, TORTO, 1, 0, 0); ctx.beginPath(); ctx.roundRect(-AW*.4, -AW*.4, AW*.8, AW*.8, 6); ctx.fillStyle = PRETO; ctx.fill(); ctx.restore();
+function setaCap(x, y, dir, fn, b) { const AW = TB, sx = x + AW/2; ctx.save(); ctx.translate(sx, y); ctx.transform(1, 0, TORTO, 1, 0, 0); ctx.beginPath(); ctx.roundRect(-AW*.4, -AW*.4, AW*.8, AW*.8, 6); ctx.fillStyle = PRETO; ctx.fill(); ctx.restore();
   ctx.save(); ctx.translate(sx, y); ctx.scale(dir, 1); ctx.beginPath(); ctx.moveTo(-6, -11); ctx.lineTo(8, 0); ctx.lineTo(-6, 11); ctx.closePath(); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.restore();
   reg('btn', R(x, y - AW/2, AW, AW), { box:b, group:'seta', hit:true, label:'botão seta' }); addHit(sx, y, AW, AW, fn); }
 function drawFases(b) { const N = PROG.FASES_CAP, c = UI.faseCap || 1, n0 = (c - 1)*N, aberto = PROG.capAberto(c), capMax = Math.ceil(PROG.faseAtual()/N) + 1;
@@ -2636,7 +2537,7 @@ function drawFases(b) { const N = PROG.FASES_CAP, c = UI.faseCap || 1, n0 = (c -
   ctx.save(); ctx.fillStyle = 'rgba(14,10,30,.74)'; ctx.fillRect(UV[0], UV[1], UV[2] - UV[0], UV[3] - UV[1]); ctx.restore();   /* véu escuro: o caminho e as fases leem por cima do castelo */
   topo(b, `Capítulo ${c}`, () => go('menu'));
   const ec = Array.from({ length:N }, (_, i) => PROG.estFase(n0 + i + 1)).reduce((a, x) => a + x, 0), es = `${ec} de ${3*N}`;   /* estrelas do capítulo, no canto do topo */
-  ctx.font = `400 30px ${FD}`; const ew = ctx.measureText(es).width, ex = b.x + b.w - SP.md - ew; starC(ex - 22, b.y + TB/2, 14); reg('img', R(ex - 37, b.y + TB/2 - 15, 30, 30), { box:b, label:'estrela do capítulo' });
+  ctx.font = `400 30px ${FD}`; const ew = ctx.measureText(es).width, ex = b.x + b.w - SP.md - ew; star(ex - 22, b.y + TB/2, 14); reg('img', R(ex - 37, b.y + TB/2 - 15, 30, 30), { box:b, label:'estrela do capítulo' });
   dlabel(es, R(ex, b.y, ew + 4, TB), 30, { align:'left', box:b });
   const PH = 132, py = b.y + b.h - PH, AW = TB, x0 = b.x + AW + 2*SP.md, x1 = b.x + b.w - AW - 2*SP.md, ya = b.y + TB + SP.md + 48, yb = py - SP.md - 66, ym = (ya + yb)/2;
   const P = Array.from({ length:N }, (_, i) => [x0 + (x1 - x0)*(i + .5)/N, i % 2 ? ya : yb]);   /* zigue-zague: as fases sobem e descem pelo caminho */
@@ -2650,7 +2551,7 @@ function drawFases(b) { const N = PROG.FASES_CAP, c = UI.faseCap || 1, n0 = (c -
     else dlabel(String(n), R(x - rr, y - rr, 2*rr, 2*rr), 30, ab ? (est ? { box:b, parent:true } : { box:b, parent:true, fill:'#5b3a0c', stroke:'#ffe9a0' }) : { box:b, parent:true, fill:'#b9b4c6', stroke:'#15131b' });
     if (ab && !f.chefe) icTraco(f.id, i % 2 ? x + rr + 9 : x + rr + 35, i % 2 ? y - rr - 9 : y, 30);   /* selo solto do disco e do anel de escolha (rr + 7) nas duas fileiras */   /* embaixo, as linhas sobem dos dois lados: o selo vai ao lado */
     if (ab && est) { ctx.save(); ctx.beginPath(); ctx.roundRect(x - 33, y + rr + 10, 66, 22, 11);   /* estrelas só nas vencidas: a atual não parece "vencida com zero" */ ctx.fillStyle = 'rgba(14,10,30,.9)'; ctx.fill(); ctx.restore();
-      for (let k = 0; k < 3; k++) { ctx.save(); if (k >= est) ctx.globalAlpha *= .4; starC(x - 19 + 19*k, y + rr + 21, 9); ctx.restore(); } }
+      for (let k = 0; k < 3; k++) { ctx.save(); if (k >= est) ctx.globalAlpha *= .4; star(x - 19 + 19*k, y + rr + 21, 9); ctx.restore(); } }
     else if (!ab) { ctx.save(); ctx.translate(f.chefe ? x + rr + 22 : x, f.chefe ? y : i % 2 ? y - rr - 24 : y + rr + 27);   /* folga para o anel de escolha (rr + 7) */ ctx.scale(1.3, 1.3); cadeado(0, 2); ctx.restore(); }   /* trancada (chefão também): cadeado do lado sem linhas (em cima na fileira de cima), fora do anel de escolha */   /* trancada: cadeado embaixo, onde ficariam as estrelas */
     reg('btn', R(x - rr, y - rr, 2*rr, 2*rr), { box:b, hit:true, label:'botão fase' }); addHit(x, y, 2*rr + 8, 2*rr + 8, () => { UI.faseSel = n; SFX.play('toque'); }); });
   // painel da fase escolhida
@@ -2820,14 +2721,12 @@ function drawMissoes(b) { topo(b, 'Missões do dia'); const L = PROG.missoes(), 
 function drawTrilha(b) { topo(b, 'Trilha do mago', () => { UI.trOff = 0; go('menu'); }); const T = PROG.trilha(), top = b.y + TB + SP.md, prontos = PROG.trilhaProntos();
   if (prontos > 1) { const r = R(b.x + b.w - 250, b.y, 250, TB), f = btn3d(r, BT.verde, () => { for (let n = 2; n <= PROG.trilha().nivel; n++) PROG.pegarNivel(n); SFX.play('moedas'); }, { box:b, label:'botão pegar tudo' });
     dlabel(`Pegar tudo (${prontos})`, R(f.x + SP.sm, f.y, f.w - 2*SP.sm, f.h), 26, { box:b, parent:true }); }
-  const bw = BS ? Math.min(4*210 + 3*SP.md, (b.w - 2*(TB + SP.md) - 3*SP.md)/4*4 + 3*SP.md) : Math.min(520, b.w - 2*SP.lg); barraProg(R(b.x + (b.w - bw)/2, top, bw, 40), T.xp/T.xpMax, b, `Nível ${T.nivel} · ${T.xp}/${T.xpMax} XP`);
+  const bw = Math.min(4*210 + 3*SP.md, (b.w - 2*(TB + SP.md) - 3*SP.md)/4*4 + 3*SP.md); barraProg(R(b.x + (b.w - bw)/2, top, bw, 40), T.xp/T.xpMax, b, `Nível ${T.nivel} · ${T.xp}/${T.xpMax} XP`);
   let n0 = 2; while (n0 < T.nivel && T.pegos.includes(n0)) n0++; n0 = Math.max(2, Math.min(n0, T.nivel) + (UI.trOff || 0));
   const N = 4, cy = top + 40 + SP.lg, h = Math.min(280, b.y + b.h - cy), AW = TB, cw = Math.min(210, (b.w - 2*(AW + SP.md) - (N - 1)*SP.md)/N), x0 = b.x + (b.w - N*cw - (N - 1)*SP.md)/2;
-  const seta = (x, dir, fn) => { if (BS) { const sx = x + AW/2, sy = cy + h/2, rr = AW*.4; ctx.save(); ctx.translate(sx, sy); ctx.transform(1, 0, TORTO, 1, 0, 0); ctx.beginPath(); ctx.roundRect(-rr, -rr, 2*rr, 2*rr, 6); ctx.fillStyle = PRETO; ctx.fill(); ctx.restore();
-      ctx.save(); ctx.translate(sx, sy); ctx.scale(dir, 1); ctx.beginPath(); ctx.moveTo(-6, -11); ctx.lineTo(8, 0); ctx.lineTo(-6, 11); ctx.closePath(); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.restore();
-      reg('btn', R(x, cy + h/2 - AW/2, AW, AW), { box:b, group:'seta', hit:true, label:'botão seta' }); addHit(sx, sy, AW, AW, fn); return; }
-    const f = btn3d(R(x, cy + h/2 - AW/2, AW, AW), BT.cinza, fn, { box:b, group:'seta', label:'botão seta' }); ctx.save(); ctx.translate(f.x + f.w/2, f.y + f.h/2); ctx.scale(dir, 1);
-    ctx.beginPath(); ctx.moveTo(-8, -14); ctx.lineTo(10, 0); ctx.lineTo(-8, 14); ctx.closePath(); ctx.lineJoin = 'round'; ctx.lineWidth = 9; ctx.strokeStyle = '#1b1030'; ctx.stroke(); ctx.lineWidth = 3.5; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.restore(); };
+  const seta = (x, dir, fn) => { const sx = x + AW/2, sy = cy + h/2, rr = AW*.4; ctx.save(); ctx.translate(sx, sy); ctx.transform(1, 0, TORTO, 1, 0, 0); ctx.beginPath(); ctx.roundRect(-rr, -rr, 2*rr, 2*rr, 6); ctx.fillStyle = PRETO; ctx.fill(); ctx.restore();
+    ctx.save(); ctx.translate(sx, sy); ctx.scale(dir, 1); ctx.beginPath(); ctx.moveTo(-6, -11); ctx.lineTo(8, 0); ctx.lineTo(-6, 11); ctx.closePath(); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.restore();
+    reg('btn', R(x, cy + h/2 - AW/2, AW, AW), { box:b, group:'seta', hit:true, label:'botão seta' }); addHit(sx, sy, AW, AW, fn); };
   if (n0 > 2) seta(x0 - SP.md - AW, -1, () => { UI.trOff = (UI.trOff || 0) - N; });   /* a trilha não acaba: setas para ver os níveis de antes e de depois */
   seta(x0 + N*cw + (N - 1)*SP.md + SP.md, 1, () => { UI.trOff = (UI.trOff || 0) + N; });
   for (let i = 0; i < N; i++) { const n = n0 + i, r = R(x0 + i*(cw + SP.md), cy, cw, h), pr = PROG.premioNivel(n), pego = T.pegos.includes(n), pronto = n <= T.nivel && !pego;
@@ -2835,7 +2734,7 @@ function drawTrilha(b) { topo(b, 'Trilha do mago', () => { UI.trOff = 0; go('men
     const s = Math.min(90, h - 36 - 64 - 4*SP.md), ix = r.x + r.w/2, iy = r.y + SP.md + 36 + SP.md + s/2;
     if (pr.tipo === 'presente') { presente(ix, iy - s*.16, s*.3); reg('img', R(ix - s*.36, iy - s*.48, s*.72, s*.6), { box:b, label:'prêmio' }); dlabel('Presente', R(r.x + SP.sm, iy + s*.18, r.w - 2*SP.sm, 34), 26, { box:b }); }
     else { gem(ix, iy - s*.2, s*.3); reg('img', R(ix - s*.32, iy - s*.52, s*.64, s*.64), { box:b, label:'prêmio' }); dlabel(`+${pr.v}`, R(r.x, iy + s*.18, r.w, 34), 30, { box:b }); }
-    const br = BS ? R(r.x + SP.md, r.y + r.h - 64 - SP.md, r.w - 2*SP.md, 64) : R(r.x + SP.sm, r.y + r.h - 64 - SP.sm, r.w - 2*SP.sm, 64);
+    const br = R(r.x + SP.md, r.y + r.h - 64 - SP.md, r.w - 2*SP.md, 64);
     if (pego) { const f = btn3d(br, BT.roxo); dlabel('Pego ✓', R(f.x, f.y, f.w, f.h), 28, { box:b, parent:true }); }
     else if (pronto) { const f = btn3d(br, BT.verde, () => { const p = PROG.pegarNivel(n); if (p) { SFX.play(p.tipo === 'presente' ? 'brilho' : 'moedas'); } }, { box:b, group:'trilha', label:'botão pegar' }); dlabel('Pegar', R(f.x, f.y, f.w, f.h), 30, { box:b, parent:true }); }
     else { const f = btn3d(br, BT.cinza, null, { box:b }); dlabel(`Faltam ${PROG.precisa(T.nivel) - T.xp + (n - T.nivel - 1 > 0 ? Array.from({ length:n - T.nivel - 1 }, (_, j) => PROG.precisa(T.nivel + 1 + j)).reduce((a, c) => a + c, 0) : 0)} XP`, R(f.x + SP.sm, f.y, f.w - 2*SP.sm, f.h), 24, { box:b, parent:true }); } } }
@@ -2851,13 +2750,13 @@ function drawPresente(b) { const P = UI.pres || (UI.pres = { p:null, t:0 }), t =
     return; }
   const k = t - P.t, a = cl(k/.3);
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(cx, cy); ctx.rotate(k*.4);   /* raios de luz girando */
-  const rg = ctx.createRadialGradient(0, 0, 20, 0, 0, 250); rg.addColorStop(0, `rgba(255,214,120,${(SUTIL ? .28 : .55)*a})`); rg.addColorStop(1, 'rgba(255,170,40,0)');   /* raios dourados que somem nas pontas */
+  const rg = ctx.createRadialGradient(0, 0, 20, 0, 0, 250); rg.addColorStop(0, `rgba(255,214,120,${.28*a})`); rg.addColorStop(1, 'rgba(255,170,40,0)');   /* raios dourados que somem nas pontas */
   for (let i = 0; i < 12; i++) { ctx.rotate(Math.PI/6); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-34, -250); ctx.lineTo(34, -250); ctx.closePath(); ctx.fillStyle = rg; ctx.fill(); } ctx.restore();
-  if (SUTIL) { const ab = 1 - cl((k - .38)/.14); if (ab > 0) { ctx.save(); ctx.translate(cx, cy + 30); ctx.scale(ab, ab); presente(0, 0, 58, k < .14 ? 'presente_tampa' : 'presente_aberto'); ctx.restore(); } }   /* tampa voa, a caixa fica aberta, o prêmio sobe de dentro e a caixa encolhe e some */   /* a caixa abre, o prêmio sobe dela e ela some antes do número aparecer */   /* caixa aberta embaixo do prêmio, encolhe e sai */
-  const k2 = SUTIL ? k - .14 : k, s = k2 > 0 ? backOut(cl(k2/.4)) : 0; ctx.save(); ctx.translate(cx, cy - 20 + (SUTIL ? 50*(1 - cl(k2/.4)) : 0)); ctx.scale(s, s);
+  const ab = 1 - cl((k - .38)/.14); if (ab > 0) { ctx.save(); ctx.translate(cx, cy + 30); ctx.scale(ab, ab); presente(0, 0, 58, k < .14 ? 'presente_tampa' : 'presente_aberto'); ctx.restore(); }   /* tampa voa, a caixa fica aberta, o prêmio sobe de dentro e a caixa encolhe e some */   /* a caixa abre, o prêmio sobe dela e ela some antes do número aparecer */   /* caixa aberta embaixo do prêmio, encolhe e sai */
+  const k2 = k - .14, s = k2 > 0 ? backOut(cl(k2/.4)) : 0; ctx.save(); ctx.translate(cx, cy - 20 + 50*(1 - cl(k2/.4))); ctx.scale(s, s);
   if (P.p.tipo === 'diamante') gem(0, 0, 70); else { star(0, 0, 70, false); } ctx.restore();
   reg('img', R(cx - 75, cy - 95, 150, 150), { box:b, label:'prêmio' });
-  if (k > (SUTIL ? .55 : .3)) { dlabel(P.p.tipo === 'diamante' ? `+${P.p.v}` : `+${P.p.v} XP`, R(b.x, cy + 62, b.w, 76), 68, { box:b, fill:'#ffd23f' });
+  if (k > .55) { dlabel(P.p.tipo === 'diamante' ? `+${P.p.v}` : `+${P.p.v} XP`, R(b.x, cy + 62, b.w, 76), 68, { box:b, fill:'#ffd23f' });
     const rr = R(cx - 180, b.y + b.h - 72, 360, 72), mais = PROG.presentes() > 0;
     const f = btn3d(rr, BT.amarelo, () => { if (mais) UI.pres = { p:null, t:0 }, UI.t = 0; else go('menu'); }, { box:b, group:'presente', label:'botão pegar' });
     dlabel(mais ? `Abrir o próximo (${PROG.presentes()})` : 'Pegar', R(f.x, f.y, f.w, f.h), 32, { box:b, parent:true }); } }
@@ -2896,29 +2795,29 @@ function drawScreen() {
         ctx.lineWidth = 7; ctx.strokeStyle = '#1b1030'; ctx.stroke(); ctx.fillStyle = '#8ef05a'; ctx.fill(); ctx.restore(); }   /* seta de melhorar, sem círculo */
       else iconFit(ic, ix, iy, IH*.9);
       reg('img', R(r.x, r.y, IH, IH), { box, label:'ícone' }); label(s, R(r.x + IH + SP.md, r.y, r.w - IH - SP.md, r.h), 32, { align:'left', box }); } });
-    panel = Scroll(BS ? 680 : 820, tips.map(tip), SP.md);
+    panel = Scroll(680, tips.map(tip), SP.md);
   } else if (UI.screen === 'ajustes') {
     const opcao = (nome, on, fn) => ({ h:BH, draw: (r, box) => { const bw = 220;
       label(nome, R(r.x, r.y, r.w - bw - SP.md, BH), 32, { align:'left', box });
-      btn(on ? 'Ligado' : 'Desligado', R(r.x + r.w - bw, r.y, bw, BH), fn, { group:'ajustes', box, cor: on ? BT.verde : BS ? ['#6e6a77', '#5d5966', '#46434d'] : BT.cinza }); } });
+      btn(on ? 'Ligado' : 'Desligado', R(r.x + r.w - bw, r.y, bw, BH), fn, { group:'ajustes', box, cor: on ? BT.verde : ['#6e6a77', '#5d5966', '#46434d'] }); } });
     const chave = v => { UI.semToque = true; SFX.play(v ? 'liga' : 'desliga'); };   // som de chave no lugar do toque
-    panel = Scroll(BS ? 680 : 820, [opcao('Música', SFX.musicaOn, () => { SFX.setMusica(!SFX.musicaOn); chave(SFX.musicaOn); }),
+    panel = Scroll(680, [opcao('Música', SFX.musicaOn, () => { SFX.setMusica(!SFX.musicaOn); chave(SFX.musicaOn); }),
       opcao('Efeitos', SFX.efeitosOn, () => { SFX.setEfeitos(!SFX.efeitosOn); chave(SFX.efeitosOn); }),
       opcao('Cenário animado', AJUSTE.cenario, () => { AJUSTE.cenario = Ambiente.on = !AJUSTE.cenario; SAVE.set('cenario', AJUSTE.cenario); chave(AJUSTE.cenario); }),
-      { h:Math.round(24*1.3) - SP.sm, draw: (r, box) => label('Desligue o cenário para o jogo ficar mais leve.', R(r.x, r.y - SP.sm, r.w, r.h + SP.sm), 24, { box, ...(BS ? { fill:'rgba(255,255,255,.78)', align:'left' } : { fill:'#7a4a22' }) }) },   /* a dica sobe e cola no Cenário */
+      { h:Math.round(24*1.3) - SP.sm, draw: (r, box) => label('Desligue o cenário para o jogo ficar mais leve.', R(r.x, r.y - SP.sm, r.w, r.h + SP.sm), 24, { box, fill:'rgba(255,255,255,.78)', align:'left' }) },   /* a dica sobe e cola no Cenário */
       { h:0, draw: () => {} },   /* vão dobrado: Privacidade é outro assunto */
       { h:BH, draw: (r, box) => { const bw = 220;   /* política de privacidade: as lojas exigem o link dentro do jogo */
         label('Privacidade', R(r.x, r.y, r.w - bw - SP.md, BH), 32, { align:'left', box });
-        btn('Ler', R(r.x + r.w - bw, r.y, bw, BH), abrirPrivacidade, { group:'privacidade', box, cor: BS ? ['#6e6a77', '#5d5966', '#46434d'] : BT.cinza }); } }], SP.md);
+        btn('Ler', R(r.x + r.w - bw, r.y, bw, BH), abrirPrivacidade, { group:'privacidade', box, cor: ['#6e6a77', '#5d5966', '#46434d'] }); } }], SP.md);
   } else {
     const tab = SAVE.get(KM('placar'), []);
-    const row = (e, i) => ({ h:42, draw: (r, box) => { if (BS && i < 3) { ctx.save(); ctx.beginPath(); ctx.roundRect(r.x - SP.sm, r.y, r.w + 2*SP.sm, r.h, 6); ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fill(); ctx.restore(); }   /* brawl: faixa clara atrás do pódio */
-    label(`${i + 1}.`, R(r.x, r.y, 44, r.h), i < 3 ? (BS ? 34 : 32) : 28, i < 3 ? { align:'left', stroke:'#1b1030', fill:['#ffd23f', BS ? '#cfd8e6' : '#ffffff', '#f0a060'][i], box } : { align:'left', fill:'#7a4a22', box });
+    const row = (e, i) => ({ h:42, draw: (r, box) => { if (i < 3) { ctx.save(); ctx.beginPath(); ctx.roundRect(r.x - SP.sm, r.y, r.w + 2*SP.sm, r.h, 6); ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fill(); ctx.restore(); }   /* brawl: faixa clara atrás do pódio */
+    label(`${i + 1}.`, R(r.x, r.y, 44, r.h), i < 3 ? 34 : 28, i < 3 ? { align:'left', stroke:'#1b1030', fill:['#ffd23f', '#cfd8e6', '#f0a060'][i], box } : { align:'left', fill:'#7a4a22', box });
       label(e.nome, R(r.x + 52, r.y, r.w - 52 - 160 - 130 - 2*SP.md, r.h), 28, { align:'left', box });
       if (e.chances) label(e.chances > 1 ? `${e.chances} chances` : '1 chance', R(r.x + r.w - 160 - SP.md - 130, r.y, 130, r.h), 22, { align:'right', fill:'#7a4a22', box });   /* quem usou mais uma chance fica marcado */
       label(`Onda ${e.onda || 0}`, R(r.x + r.w - 160, r.y, 160, r.h), 30, { align:'right', fill:INK2, box }); } });   /* modo sem fim: até onde chegou */
-    const vazio = (a, b2) => BS ? [T(a, 32, { align:'left' }), T(b2, 24, { fill:'#7a4a22', align:'left' })] : [Para(`${a} ${b2}`, 26, 560)];
-    const faixa = r => { if (!BS) return; ctx.save(); ctx.beginPath(); ctx.roundRect(r.x - SP.sm, r.y, r.w + 2*SP.sm, r.h, 6); ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fill(); ctx.restore(); };   /* a mesma faixa das linhas do sem fim */
+    const vazio = (a, b2) => [T(a, 32, { align:'left' }), T(b2, 24, { fill:'#7a4a22', align:'left' })];
+    const faixa = r => { ctx.save(); ctx.beginPath(); ctx.roundRect(r.x - SP.sm, r.y, r.w + 2*SP.sm, r.h, 6); ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fill(); ctx.restore(); };   /* a mesma faixa das linhas do sem fim */
     const linha = (k, v, o = {}) => ({ h:42, draw: (r, box) => { faixa(r); const kw = r.w*.6;
       if (o.data) { ctx.font = `400 26px ${FD}`; const dw = ctx.measureText('00/00').width + 26*.24 + SP.sm; label(o.data, R(r.x, r.y, dw, r.h), 26, { align:'left', fill:'#a9a3b8', box }); label(k, R(r.x + dw, r.y, kw - dw, r.h), 26, { align:'left', box }); }   /* data apagada: o nome do evento manda */
       else label(k, R(r.x, r.y, kw, r.h), 26, { align:'left', box });
@@ -2937,7 +2836,7 @@ function drawScreen() {
         return H.length ? H.map(h => linha(h.nome, res(h), { data:dia(h.sexta), fill: h.completo ? '#ffd23f' : INK2 })) : vazio('Nenhum evento jogado ainda.', 'O evento abre toda sexta às 18h.'); }
       return tab.length ? tab.map(row) : vazio('Ninguém no placar ainda.', 'Jogue uma partida: ela entra aqui sozinha!'); };
     const altH = k => stackH([abas, ...corpo(k)], SP.sm), sobra = Math.max(...ABAS_P.map(([, k]) => altH(k))) - altH(aba);   /* a caixa tem a altura da aba mais cheia: não pula (nem muda a inclinação) ao trocar de aba */
-    panel = Scroll(BS ? 680 : 820, [abas, ...corpo(aba), sobra > SP.sm && { h:sobra - SP.sm, draw: () => {} }].filter(Boolean), SP.sm);   /* vão no fim (não minH, que centraliza): as abas ficam no mesmo lugar */
+    panel = Scroll(680, [abas, ...corpo(aba), sobra > SP.sm && { h:sobra - SP.sm, draw: () => {} }].filter(Boolean), SP.sm);   /* vão no fim (não minH, que centraliza): as abas ficam no mesmo lugar */
   }
   topo(b, { howto:'Como jogar', ajustes:'Configurações' }[UI.screen] || 'Placar', () => go(UI.screen === 'ajustes' ? AJUSTE.volta : 'menu'));
   panel.draw(R(b.x, b.y + TB + SP.md, b.w, panel.h));   /* mesma caixa nas duas telas: não pula ao trocar */
@@ -2959,25 +2858,16 @@ let CARD_TX = false, CARD_I = 0, BTN_TX = false, CARD_N = 0, BTN_AM = false, EIX
 const ex = y => EIXO ? EIXO.s*(y - EIXO.cy) : 0;   /* cartão inclinado: quanto o meio do cartão anda de lado na altura y (o conteúdo segue a inclinação) */
 const folgaInc = r => C && C.card && C.card.skew ? Math.abs(C.card.skew)*r.h/2 : 0;   /* o canto inclinado come esse tanto de cada lado */   // texto dentro do cartão; índice para a paleta dos cartões
 const FD = '"Lilita One", "Baloo 2", system-ui, sans-serif';   // fonte de destaque: título, nome, número e botão
-// ESTILO DE ACABAMENTO (proposta, ?estilo=N): 0 = atual; 1 = macio; 2 = brawl forte. Muda contorno, sombra e brilho de texto, botões, painéis e pílulas.
-const ESTILOS = [
-  { nome:'atual' },
-  { nome:'medido', tk:.075, tmin:2.2, sk:.07, bo:2.2, ink:true, escuroNoClaro:true, degrauGiro:true, hl:'linha', chao:4 },   /* números medidos no Brawl Stars e no Clash Royale */
-  { nome:'meio', tk:.12, tmin:2.6, sk:.09, bo:3, ink:true, escuroNoClaro:true, degrauGiro:true, hl:'linha', chao:5 },
-  { nome:'sutil', sutil:true, tk:.07, tmin:1.6, sk:.06, bo:0, ink:true, escuroNoClaro:true, degrauGiro:true, chao:3 },
-  { nome:'vibrante', sutil:true, vibr:true, tk:.07, tmin:1.6, sk:.06, bo:0, ink:true, escuroNoClaro:true, degrauGiro:true, chao:3 },
-  { nome:'brawl', sutil:true, vibr:true, bs:true, tk:.07, tmin:1.6, sk:.06, bo:0, ink:true, escuroNoClaro:true, degrauGiro:true, chao:3 } ];   /* pedido do Hugo (24/12): menos contraste, cor e peso; ícones do Gemini; nada de fundo sem necessidade */   /* entre o atual e o medido: mais peso no celular pequeno */
-const EST = ESTILOS[+(new URLSearchParams(location.search).get('estilo') ?? 5)] || ESTILOS[5], NOVO = EST.nome !== 'atual', SUTIL = !!EST.sutil;
-const FUNDO = EST.bs ? (new URLSearchParams(location.search).get('fundo') || 'patio') : null, FUNDO_K = FUNDO && FUNDOS[FUNDO] ? 'fundo_' + FUNDO : null;
-const ICALT = ['diamante', 'missoes', 'trofeu', 'ajuda', 'presente', 'engrenagem', 'som', 'som_off', 'voltar', 'tela_cheia', 'tela_sair', 'relogio'], VIBR = !!EST.vibr, ICSET = new URLSearchParams(location.search).get('ic') || (EST.vibr ? 'c2' : null), ALT = new Set();   /* vibrante: violeta da escola, amarelo e verde vivos, sem contorno; ic=a|b|c troca o jogo de ícones */
-const VIO = { vidro:'rgba(36,16,70,.9)', borda:'rgba(255,255,255,.16)', lil:'#d9d0ea', tile:['#8d62f2', '#6a3fd6', '#4b2aa3'], ouro:'#ffcf3a' };
-const BS = !!EST.bs, PRETO = 'rgba(24,22,28,.8)', TORTO = -.1;   /* brawl (?estilo=5): caixas pretas sem sombra, cantos 6, cartões tortinhos como no Brawl Stars */
-function torto(r, fn) { if (!BS) return fn(); ctx.save(); const cx = r.x + r.w/2, cy = r.y + r.h/2; ctx.translate(cx, cy); ctx.transform(1, 0, TORTO, 1, 0, 0); ctx.translate(-cx, -cy); const v = fn(); ctx.restore(); return v; }
+// ---- acabamento ---- o visual atual do jogo (caixas pretas, cartões tortinhos, cor só com significado, como no Brawl Stars). Os estilos antigos (?estilo=0 a 4) saíram em 25/12.
+const FUNDO = new URLSearchParams(location.search).get('fundo') || 'patio', FUNDO_K = FUNDOS[FUNDO] ? 'fundo_' + FUNDO : null;   /* ?fundo=patio|muralha|sala: fundo do saguão */
+const ICALT = ['diamante', 'missoes', 'trofeu', 'ajuda', 'presente', 'engrenagem', 'som', 'som_off', 'voltar', 'tela_cheia', 'tela_sair', 'relogio'], ICSET = new URLSearchParams(location.search).get('ic') || 'c2', ALT = new Set();   /* ic=a|b|c troca o jogo de ícones */
+const VIO = { lil:'#d9d0ea' };   /* lilás do relógio desenhado (quando falta o ícone) */
+const PRETO = 'rgba(24,22,28,.8)', TORTO = -.1;   /* caixas pretas sem sombra, cantos 6, cartões tortinhos como no Brawl Stars */
+function torto(r, fn) { ctx.save(); const cx = r.x + r.w/2, cy = r.y + r.h/2; ctx.translate(cx, cy); ctx.transform(1, 0, TORTO, 1, 0, 0); ctx.translate(-cx, -cy); const v = fn(); ctx.restore(); return v; }
 function caixaPreta(x, y, w, h) { ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, h, 6); ctx.fillStyle = PRETO; ctx.fill(); ctx.restore(); sup(R(x, y, w, h), '#000', false); }
-function vidro(x, y, w, h, r) { if (BS) return caixaPreta(x, y, w, h); ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fillStyle = VIO.vidro; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = VIO.borda; ctx.stroke(); ctx.restore(); sup(R(x, y, w, h), '#1a0c33', false); }
 function txtV(s, x, y, size, o = {}) { ctx.save(); ctx.font = o.leve ? `${o.peso || 700} ${size}px ${FT}` : `400 ${size}px ${FD}`; if (o.esp) ctx.letterSpacing = o.esp + 'px'; ctx.textAlign = o.align || 'left'; ctx.textBaseline = 'middle';
   if (o.sombra !== false) { ctx.fillStyle = o.sombra || 'rgba(27,16,48,.55)'; ctx.fillText(s, x, y + 2); }
-  if (o.ol || (BS && !o.leve && o.ol !== false)) { ctx.lineWidth = Math.max(1.5, size*(o.olw || .08)); ctx.strokeStyle = '#1b1030'; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y); }
+  if (o.ol || (!o.leve && o.ol !== false)) { ctx.lineWidth = Math.max(1.5, size*(o.olw || .08)); ctx.strokeStyle = '#1b1030'; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y); }
   ctx.fillStyle = o.fill || '#ffffff'; ctx.fillText(s, x, y); const w = ctx.measureText(s).width; ctx.restore();
   const tx = o.align === 'center' ? x - w/2 : o.align === 'right' ? x - w : x; reg('text', R(tx, y - size*.62, w, size*1.24), { box:o.box, font:size, label:`texto "${s}"`, parent:true }); return w; }   /* rótulo pequeno no estilo sutil: Nunito 800, mais leve que a Lilita */
 /* ícone pintado no Gemini (assets/ui), centrado e cabendo num quadrado de lado s */
@@ -2996,33 +2886,24 @@ function hsl(c) { let [r, g, b] = hexRgb(c).map(v => v/255); const mx = Math.max
 function deHsl(h, s, l) { const k = n => (n + h/30) % 12, a = s*Math.min(l, 1 - l), f = n => l - a*Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)); return rgbHex([f(0), f(8), f(4)].map(v => v*255)); }
 /* escuro da própria cor com o matiz girado: amarelo vai para o laranja-avermelhado, verde para o verde-azulado */
 function sombraDe(c, l = .22, giro = -18) { const [h, s] = hsl(c), g = (h > 70 && h < 200) ? -giro : giro; return deHsl((h + g + 360) % 360, Math.min(1, s*.9 + .1), l); }
-const tintaDe = cor => EST.ink ? sombraDe(cor, .2) : BASE_INK;
 let TINTA = BASE_INK, CLARO = false, SUPS = [];   /* superfícies desenhadas neste quadro: o texto usa a tinta da que está embaixo dele */
-function sup(r, ink, claro) { if (NOVO) SUPS.push({ r, ink, claro }); }
+function sup(r, ink, claro) { SUPS.push({ r, ink, claro }); }
 function supEm(x, y) { for (let i = SUPS.length - 1; i >= 0; i--) { const q = SUPS[i].r; if (x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h) return SUPS[i]; } return null; }   /* tinta e claridade da última superfície desenhada: o texto de dentro segue */   /* tinta do último botão: o texto de dentro usa o mesmo tom */
 const LCOR = [['#d9a066', '#8a5530'], ['#ffc93c', '#ef6f1a'], ['#c77bff', '#6a2fd6'], ['#ff8a5a', '#c2381c'], ['#c79a6a', '#704426']];   // cor dos cartões por aba: torres, bônus, escola, magias, defesas
 // texto de destaque: contorno escuro grosso e sombra para baixo; encolhe até caber na largura
-function dlabel(s, r, size, o = {}) { if (C) return dlabelC(s, r, size, o); ctx.save(); const leve = SUTIL && size <= 26 && !o.fd && !o.font, fam = o.font || (leve ? FT : FD), wt = o.weight || (leve ? 700 : 400), sw = o.fino ? .2 : SUTIL ? .12 : .24; if (o.caps) s = s.toUpperCase(); ctx.letterSpacing = (o.esp || 0) + 'px';
+function dlabel(s, r, size, o = {}) { if (C) return dlabelC(s, r, size, o); ctx.save(); const leve = size <= 26 && !o.fd && !o.font, fam = o.font || (leve ? FT : FD), wt = o.weight || (leve ? 700 : 400), sw = o.fino ? .2 : .12; if (o.caps) s = s.toUpperCase(); ctx.letterSpacing = (o.esp || 0) + 'px';
   ctx.font = `${wt} ${size}px ${fam}`; let w = ctx.measureText(s).width + size*sw;
   if (w > r.w) { size = Math.floor(size*r.w/w*10)/10; ctx.font = `${wt} ${size}px ${fam}`; w = ctx.measureText(s).width + size*sw; }
   const align = o.align || 'center', x = align === 'left' ? r.x + size*.12 : align === 'right' ? r.x + r.w - size*.12 : r.x + r.w/2, y = r.y + r.h/2;
   const fill = o.fill || '#ffffff', size0 = size; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-  if (!NOVO) { ctx.lineWidth = size*.24; ctx.strokeStyle = BASE_INK; ctx.fillStyle = BASE_INK;
-    ctx.strokeText(s, x, y + size*.1); ctx.fillText(s, x, y + size*.1); ctx.strokeText(s, x, y); ctx.fillStyle = fill; ctx.fillText(s, x, y); }
   const su = supEm(x, y), claroS = su && su.claro, tintaS = su ? su.ink : BASE_INK;
-  if (!NOVO) {} else if (SUTIL && claroS && o.fill && o.fill !== '#ffffff') {   /* sutil: número colorido em superfície clara vira a versão escura da própria cor */
+  if (claroS && o.fill && o.fill !== '#ffffff') {   /* número colorido em superfície clara vira a versão escura da própria cor */
     ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillText(s, x, y + Math.max(1.5, size*.05)); ctx.fillStyle = sombraDe(o.fill, .27, 0); ctx.fillText(s, x, y); }   /* .27: com .36 o azul e o dourado ficavam fracos no creme */
-  else if (EST.escuroNoClaro && claroS && !o.fill) {   /* texto sobre superfície clara: escuro, sem contorno, com um friso claro embaixo */
+  else if (claroS && !o.fill) {   /* texto sobre superfície clara: escuro, sem contorno, com um friso claro embaixo */
     ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillText(s, x, y + Math.max(1.5, size*.05)); ctx.fillStyle = o.ink || tintaS; ctx.fillText(s, x, y); }
-  else if (SUTIL) { const ink = o.ink || tintaS;   /* sutil: contorno fino na tinta da superfície e sombra curta meio transparente */
-    ctx.globalAlpha = .45; ctx.fillStyle = ink; ctx.fillText(s, x, y + Math.max(1.5, size*EST.sk)); ctx.globalAlpha = 1;
-    if (!VIBR) { ctx.lineWidth = Math.max(EST.tmin, size*EST.tk); ctx.strokeStyle = ink; ctx.strokeText(s, x, y); } ctx.fillStyle = fill; ctx.fillText(s, x, y); }
-  else { const ink = o.ink || tintaS, lw = Math.max(EST.tmin, size*EST.tk), sh = Math.max(1.5, size*EST.sk);
-    ctx.lineWidth = lw; ctx.strokeStyle = ink; ctx.fillStyle = ink;
-    ctx.strokeText(s, x, y + sh); ctx.fillText(s, x, y + sh); ctx.strokeText(s, x, y);   /* sombra dura só para baixo, na cor do contorno */
-    if (fill !== '#ffffff') { const g = ctx.createLinearGradient(0, y - size*.35, 0, y + size*.1); g.addColorStop(0, misturar(fill, '#ffffff', .3)); g.addColorStop(1, fill); ctx.fillStyle = g; }   /* texto colorido em 2 tons; branco liso */
-    else ctx.fillStyle = fill;
-    ctx.fillText(s, x, y); }
+  else { const ink = o.ink || tintaS;   /* sombra curta meio transparente na tinta da superfície, sem contorno */
+    ctx.globalAlpha = .45; ctx.fillStyle = ink; ctx.fillText(s, x, y + Math.max(1.5, size*.06)); ctx.globalAlpha = 1;
+    ctx.fillStyle = fill; ctx.fillText(s, x, y); }
   ctx.restore();
   const tx = align === 'left' ? r.x : align === 'right' ? r.x + r.w - w : r.x + (r.w - w)/2;
   reg('text', R(tx, y - size*.62, w, size*1.24), { box:o.box, font:size, label:`texto "${s}"`, parent:o.parent }); return w; }
@@ -3095,44 +2976,18 @@ function abasC(b, ty, ah, aba) { const NA = ABAS_V.length, st = C.abas;
   if (st === 'sublinhado') { ctx.save(); ctx.globalAlpha = .25; ctx.fillStyle = C.tx; ctx.fillRect(b.x, ty + ah - 1, b.w, 1); ctx.restore(); } }
 // botão 3D: contorno escuro, degrau mais escuro embaixo, face em degradê e brilho no alto; devolve a face
 function btn3d(r, cor, fn, o = {}) { if (C && EIXO && CARD_TX && o.box) { const d = ex(r.y + r.h/2); o = { ...o, box:R(o.box.x + d, o.box.y, o.box.w, o.box.h) }; }   /* cartão inclinado: a área útil do botão anda junto com ele */
-  if (C) return btn3dC(r, cor, fn, o); ctx.save(); if (BS) { const cx = r.x + r.w/2, cy = r.y + r.h/2; ctx.translate(cx, cy); ctx.transform(1, 0, TORTO, 1, 0, 0); ctx.translate(-cx, -cy); }
-  if (!NOVO) { const d = 6;
-    ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 14); ctx.fillStyle = '#1b1030'; ctx.fill();
-    ctx.beginPath(); ctx.roundRect(r.x + 4, r.y + 4, r.w - 8, r.h - 8, 10); ctx.fillStyle = cor[2]; ctx.fill();
-    const f = R(r.x + 4, r.y + 4, r.w - 8, r.h - 8 - d), g = ctx.createLinearGradient(0, f.y, 0, f.y + f.h); g.addColorStop(0, cor[0]); g.addColorStop(1, cor[1]);
-    ctx.beginPath(); ctx.roundRect(f.x, f.y, f.w, f.h, 10); ctx.fillStyle = g; ctx.fill();
-    ctx.beginPath(); ctx.roundRect(f.x + 6, f.y + 4, f.w - 12, f.h*.32, 6); ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fill(); ctx.restore();
-    if (fn) { reg('btn', r, { box:o.box, group:o.group, hit:true, label:o.label || 'botão', parent:o.parent }); addHit(r.x + r.w/2, r.y + r.h/2, r.w, r.h, fn); }
-    return f; }
-  if (SUTIL) { const Rr = BS ? 6 : Math.min(16, r.h*.24), d = Math.max(4, Math.round(r.h*.055)), amar = cor === BT.amarelo, claro = amar || hsl(cor[1])[2] > .68;   /* sutil: sem contorno; degrau baixo; face lisa; brilho leve */
-    sup(r, amar ? '#5b3a0c' : claro ? '#4a4136' : sombraDe(cor[2], .26), claro);   /* no amarelo a letra é marrom, como no Jogar */
-    ctx.beginPath(); ctx.roundRect(r.x, r.y + EST.chao, r.w, r.h, Rr); ctx.fillStyle = 'rgba(30,18,24,.16)'; ctx.fill();
-    ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, Rr); ctx.fillStyle = misturar(cor[2], cor[1], .35); ctx.fill();
-    const f = R(r.x, r.y, r.w, r.h - d), g = ctx.createLinearGradient(0, f.y, 0, f.y + f.h); g.addColorStop(0, misturar(cor[0], cor[1], .35)); g.addColorStop(1, misturar(cor[0], cor[1], .7));
-    ctx.beginPath(); ctx.roundRect(f.x, f.y, f.w, f.h, Rr); ctx.fillStyle = g; ctx.fill();
-    ctx.save(); ctx.clip(); ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(f.x, f.y, f.w, 2); ctx.restore(); ctx.restore();
-    if (fn) { reg('btn', r, { box:o.box, group:o.group, hit:true, label:o.label || 'botão', parent:o.parent }); addHit(r.x + r.w/2, r.y + r.h/2, r.w, r.h, fn); }
-    return f; }
-  /* camadas medidas: contorno fino escuro da própria cor, degrau ~6% com matiz girado, face quase lisa em 2 tons, linha de brilho no alto, sombra curta e dura no chão */
-  const bo = EST.bo, Rr = Math.min(14, r.h*.22), d = Math.max(5, Math.round(r.h*.07)), contorno = sombraDe(cor[2], .16), degrau = EST.degrauGiro ? sombraDe(cor[1], .34, -16) : cor[2];
-  const claro = hsl(cor[1])[2] > .68; sup(r, claro ? sombraDe(cor[2], .28, 0) : sombraDe(cor[2], .2), claro);
-  ctx.beginPath(); ctx.roundRect(r.x, r.y + EST.chao, r.w, r.h, Rr); ctx.fillStyle = 'rgba(25,12,20,.32)'; ctx.fill();   /* sombra no chão */
-  ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, Rr); ctx.fillStyle = contorno; ctx.fill();
-  ctx.beginPath(); ctx.roundRect(r.x + bo, r.y + bo, r.w - 2*bo, r.h - 2*bo, Rr - bo); ctx.fillStyle = degrau; ctx.fill();
-  const f = R(r.x + bo, r.y + bo, r.w - 2*bo, r.h - 2*bo - d), g = ctx.createLinearGradient(0, f.y, 0, f.y + f.h);
-  g.addColorStop(0, misturar(cor[0], cor[1], .15)); g.addColorStop(.55, misturar(cor[0], cor[1], .3)); g.addColorStop(1, misturar(cor[0], cor[1], .75));
-  ctx.beginPath(); ctx.roundRect(f.x, f.y, f.w, f.h, Rr - bo); ctx.fillStyle = g; ctx.fill();
-  ctx.save(); ctx.beginPath(); ctx.roundRect(f.x, f.y, f.w, f.h, Rr - bo); ctx.clip();
-  const lh = Math.max(3, f.h*.07); ctx.fillStyle = misturar(cor[0], '#ffffff', .55); ctx.fillRect(f.x, f.y, f.w, lh);   /* linha de brilho na borda de cima */
-  ctx.beginPath(); ctx.ellipse(f.x + f.w - Math.min(16, f.w*.12), f.y + lh + 4, Math.min(6, f.w*.05), Math.min(3, f.h*.05), 0, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fill();   /* pontinho de brilho no canto */
-  ctx.restore(); ctx.restore();
+  if (C) return btn3dC(r, cor, fn, o); ctx.save(); { const cx = r.x + r.w/2, cy = r.y + r.h/2; ctx.translate(cx, cy); ctx.transform(1, 0, TORTO, 1, 0, 0); ctx.translate(-cx, -cy); }
+  const Rr = 6, d = Math.max(4, Math.round(r.h*.055)), amar = cor === BT.amarelo, claro = amar || hsl(cor[1])[2] > .68;   /* sem contorno; degrau baixo; face lisa; brilho leve */
+  sup(r, amar ? '#5b3a0c' : claro ? '#4a4136' : sombraDe(cor[2], .26), claro);   /* no amarelo a letra é marrom, como no Jogar */
+  ctx.beginPath(); ctx.roundRect(r.x, r.y + 3, r.w, r.h, Rr); ctx.fillStyle = 'rgba(30,18,24,.16)'; ctx.fill();
+  ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, Rr); ctx.fillStyle = misturar(cor[2], cor[1], .35); ctx.fill();
+  const f = R(r.x, r.y, r.w, r.h - d), g = ctx.createLinearGradient(0, f.y, 0, f.y + f.h); g.addColorStop(0, misturar(cor[0], cor[1], .35)); g.addColorStop(1, misturar(cor[0], cor[1], .7));
+  ctx.beginPath(); ctx.roundRect(f.x, f.y, f.w, f.h, Rr); ctx.fillStyle = g; ctx.fill();
+  ctx.save(); ctx.clip(); ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(f.x, f.y, f.w, 2); ctx.restore(); ctx.restore();
   if (fn) { reg('btn', r, { box:o.box, group:o.group, hit:true, label:o.label || 'botão', parent:o.parent }); addHit(r.x + r.w/2, r.y + r.h/2, r.w, r.h, fn); }
   return f; }
-const BT = { verde:['#8ef05a', '#33b324', '#1d7a16'], ardosia:['#7d8aa3', '#58637b', '#3a4256'], roxo:['#4a4a5c', '#2f2f3d', '#1a1a24'],
-  amarelo:['#ffeb6b', '#ffb51e', '#c27a0a'], madeira:['#d9a066', '#a8692f', '#6e4220'], cinza:TEMA.cinza };
-if (VIBR) Object.assign(BT, { verde:['#22913d', '#177532', '#0c5524'], amarelo:['#ffe75c', '#ffb61f', '#d9780a'], roxo:['#b9a6e8', '#9b86d6', '#7660b8'] });
-if (EST.bs) Object.assign(BT, { cinza:['#4b4753', '#3d3944', '#29262e'], roxo:['#4b4753', '#3d3944', '#29262e'], ardosia:['#4b4753', '#3d3944', '#29262e'] });   /* brawl: botão sem ação e 'Pego' no mesmo cinza escuro dos painéis */
-else if (SUTIL) Object.assign(BT, { roxo:['#9a9184', '#7f776c', '#625b52'], verde:['#a9df86', '#6cb653', '#468a35'], amarelo:['#ffe592', '#f6c453', '#c4922c'], madeira:['#cfa070', '#a5713f', '#7a5030'] });   /* menos saturado */   /* cinza: utilidade e recipiente, sem significado */   /* madeira: ação secundária */
+const BT = { verde:['#22913d', '#177532', '#0c5524'], ardosia:['#4b4753', '#3d3944', '#29262e'], roxo:['#4b4753', '#3d3944', '#29262e'],
+  amarelo:['#ffe75c', '#ffb61f', '#d9780a'], madeira:['#d9a066', '#a8692f', '#6e4220'], cinza:['#4b4753', '#3d3944', '#29262e'] };   /* cinza escuro dos painéis: botão sem ação, 'Pego' e utilidade; cor só com significado */
 // ícone do item, solto e grande, com sombra no chão e brilho atrás
 const ICK = { ic_balista:1.22, lanca:1.15 };   /* desenho largo e fino: cresce para ter a mesma massa dos outros */
 function iconeItem(it, x, y, s, semSombra) { ctx.save();
@@ -3154,23 +3009,16 @@ function casaBtn(r, b) { const f = btn3d(r, BT.cinza, () => go('menu'), { box:b,
   ctx.lineWidth = 4; ctx.strokeStyle = '#0e1633'; ctx.stroke(); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.restore(); }
 // barra do topo das telas de menu: botão voltar (seta) no canto esquerdo e o título ao lado; devolve a largura do título
 const TB = 64;
-function topo(b, titulo, fn = () => go('menu')) { if (BS) { const rr = TB*.4, cx = b.x + TB/2, cy = b.y + TB/2; ctx.save(); ctx.translate(cx, cy); ctx.transform(1, 0, TORTO, 1, 0, 0); ctx.beginPath(); ctx.roundRect(-rr, -rr, 2*rr, 2*rr, 6); ctx.fillStyle = PRETO; ctx.fill(); ctx.restore();
-    ctx.save(); ctx.filter = 'grayscale(1) brightness(1.75) contrast(1.1)'; icUI('voltar', cx - 1, cy, TB*.5); ctx.restore();
-    reg('btn', R(b.x, b.y, TB, TB), { box:b, hit:true, label:'botão voltar' }); addHit(cx, cy, TB, TB, fn);
-    return titulo ? dlabel(titulo, R(b.x + TB + SP.sm, b.y, Math.min(420, b.w - TB - SP.sm), TB), 40, { align:'left', box:b }) : 0; }
-  if (SUTIL) { ctx.save(); ctx.beginPath(); ctx.arc(b.x + TB/2, b.y + TB/2, TB*.44, 0, 7); ctx.fillStyle = 'rgba(246,241,233,.82)'; ctx.fill(); icUI('voltar', b.x + TB/2 - 1, b.y + TB/2, TB*.56); ctx.restore();
-    reg('btn', R(b.x, b.y, TB, TB), { box:b, hit:true, label:'botão voltar' }); addHit(b.x + TB/2, b.y + TB/2, TB, TB, fn);
-    return titulo ? dlabel(titulo, R(b.x + TB + SP.sm, b.y, Math.min(420, b.w - TB - SP.sm), TB), 44, { align:'left', box:b }) : 0; }
-  const bk = btn3d(R(b.x, b.y, TB, TB), BT.cinza, fn, { box:b, label:'botão voltar' });
-  ctx.save(); ctx.translate(bk.x + bk.w/2, bk.y + bk.h/2); ctx.lineCap = ctx.lineJoin = 'round';
-  for (const [c, w] of [['#1b1030', 13], ['#ffffff', 7]]) { ctx.beginPath(); ctx.moveTo(11, 0); ctx.lineTo(-11, 0); ctx.moveTo(-1, -11); ctx.lineTo(-12, 0); ctx.lineTo(-1, 11); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke(); }
-  ctx.restore(); BTN_TX = false; return dlabel(titulo, R(b.x + TB + SP.md, b.y, Math.min(420, b.w - TB - SP.md), TB), 48, { align:'left', box:b }); }
+function topo(b, titulo, fn = () => go('menu')) { const rr = TB*.4, cx = b.x + TB/2, cy = b.y + TB/2; ctx.save(); ctx.translate(cx, cy); ctx.transform(1, 0, TORTO, 1, 0, 0); ctx.beginPath(); ctx.roundRect(-rr, -rr, 2*rr, 2*rr, 6); ctx.fillStyle = PRETO; ctx.fill(); ctx.restore();
+  ctx.save(); ctx.filter = 'grayscale(1) brightness(1.75) contrast(1.1)'; icUI('voltar', cx - 1, cy, TB*.5); ctx.restore();
+  reg('btn', R(b.x, b.y, TB, TB), { box:b, hit:true, label:'botão voltar' }); addHit(cx, cy, TB, TB, fn);
+  return titulo ? dlabel(titulo, R(b.x + TB + SP.sm, b.y, Math.min(420, b.w - TB - SP.sm), TB), 40, { align:'left', box:b }) : 0; }
 // saldo de cristais (moeda de fora da partida) numa pílula clara; x é a borda esquerda, ou a direita se dir; devolve a largura
 // mais: + verde na ponta e a pílula inteira leva à aba Diamantes (como o + de moeda dos jogos de celular)
-function saldo(b, x, dir, mais) { if (VIBR && !C) return saldoV(b, x, dir, mais); ctx.font = `400 36px ${FD}`; const num = milhar(saldoVisto()), PM = mais ? 40 + SP.xs : 0, pw = 52 + ctx.measureText(num).width + 36*.24 + SP.md + PM, px = dir ? x - pw : x, py = b.y + 8;
+function saldo(b, x, dir, mais) { if (!C) return saldoV(b, x, dir, mais); ctx.font = `400 36px ${FD}`; const num = milhar(saldoVisto()), PM = mais ? 40 + SP.xs : 0, pw = 52 + ctx.measureText(num).width + 36*.24 + SP.md + PM, px = dir ? x - pw : x, py = b.y + 8;
   const a = UI.saldoAnim, pulo = a && a.t > a.atraso && a.t < a.atraso + .7 ? 1 + .08*Math.sin((a.t - a.atraso)/.7*Math.PI) : 1;
   ctx.save(); ctx.translate(px + pw/2, b.y + TB/2); ctx.scale(pulo, pulo); ctx.translate(-px - pw/2, -b.y - TB/2);
-  if (C) pilulaD(px, py, pw, TB - 16); else { ctx.save(); ctx.beginPath(); ctx.roundRect(px, py, pw, TB - 16, (TB - 16)/2); ctx.fillStyle = TEMA.pil; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.stroke(); ctx.restore(); }
+  pilulaD(px, py, pw, TB - 16);
   gem(px + 18, b.y + TB/2, 24); dlabel(num, R(px + 46, b.y, pw - 46 - SP.sm - PM, TB), 36, { box:b, parent:true });
   if (mais) { const f = btn3d(R(px + pw - 4 - 44, py + 2, 44, TB - 20), BT.verde); ctx.save(); ctx.translate(f.x + f.w/2, f.y + f.h/2); ctx.lineCap = 'round';
     for (const [c, w] of [['#1b1030', 11], ['#ffffff', 5.5]]) { ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(9, 0); ctx.moveTo(0, -9); ctx.lineTo(0, 9); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke(); } ctx.restore(); }
@@ -3533,7 +3381,7 @@ function drawEnd() { const E = S.end; if (E && E.t < 0 && !E.won && S.gateFall >
     if (!E.des && LIN.length >= M && LIN[0][0] === 'Recorde anterior') LIN.shift();   /* o troféu do canto já mostra o recorde */
     if (LIN.length < M) LIN.push([`Boas jogadas · ${E.jogN}${E.jogN > JOG.max ? ` (máx. ${JOG.max})` : ''}`, E.jogCr ? `+${E.jogCr} cristais` : '–']); }   /* sem lugar: os cristais entram no total (e cada jogada apareceu na hora) */   /* a missão aparece só aqui (o HUD da partida não mostra) */   /* uma linha só: recorde e, se houver, o marco ao lado */
   const cell = (i, r, box) => { if (!LIN[i]) return; const [k, v, ok] = LIN[i]; ctx.save(); ctx.globalAlpha *= cl((t - Tm.line - i*Tm.lineGap)/.25);
-    label(k, R(r.x, r.y, r.w*(ok === undefined ? .62 : .78), r.h), 24, { align:'left', box }); if (v && v.vidas !== undefined) { const vw = PROG.VIDAS*32 - 6, vx = r.x + r.w - vw; vidasFds(vx, r.y + r.h/2, v.vidas, 26); reg('img', R(vx, r.y + r.h/2 - 13, vw, 26), { box, label:'vidas' }); ctx.restore(); return; }   /* a missão tem texto longo e valor curto */ if (typeof v === 'boolean') { const sx = r.x + r.w - 16, sy = r.y + r.h/2; ctx.save(); if (!v) ctx.globalAlpha *= .22; starC(sx, sy, 15); ctx.restore(); reg('img', R(sx - 16, sy - 16, 32, 32), { box, label:'estrela' }); }   /* estrela ganha cheia; a que faltou, apagada */
+    label(k, R(r.x, r.y, r.w*(ok === undefined ? .62 : .78), r.h), 24, { align:'left', box }); if (v && v.vidas !== undefined) { const vw = PROG.VIDAS*32 - 6, vx = r.x + r.w - vw; vidasFds(vx, r.y + r.h/2, v.vidas, 26); reg('img', R(vx, r.y + r.h/2 - 13, vw, 26), { box, label:'vidas' }); ctx.restore(); return; }   /* a missão tem texto longo e valor curto */ if (typeof v === 'boolean') { const sx = r.x + r.w - 16, sy = r.y + r.h/2; ctx.save(); if (!v) ctx.globalAlpha *= .22; star(sx, sy, 15); ctx.restore(); reg('img', R(sx - 16, sy - 16, 32, 32), { box, label:'estrela' }); }   /* estrela ganha cheia; a que faltou, apagada */
     else label(v, R(r.x + r.w*.64, r.y, r.w*.36, r.h), 26, v[0] === '+' ? { align:'right', fill:'#8fe0ff', stroke:'#1b1030', box } : ok ? { align:'right', fill:'#7dff8a', stroke:'#1b1030', box } : { align:'right', fill:'#ffffff', box });   /* cristais em ciano, como na faixa de baixo */ ctx.restore(); };   /* neutro: o destaque é da onda alcançada */
   const total = { h:48, draw: (r, box) => { ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(r.x, r.y, r.w, 3); if (t < Tm.total) return; const v = Math.round((fd ? (E.des.cerco ? fd.nivel : fd.vit) : E.des ? E.nEst : E.onda)*ease(cl((t - Tm.total)/Tm.count)));
     label(fd ? (E.des.cerco ? 'Níveis vencidos' : 'Vitórias') : E.des ? (E.chances ? 'Estrelas · 1 chance' : 'Estrelas') : E.chances ? `Onda alcançada · ${E.chances > 1 ? E.chances + ' chances' : '1 chance'}` : 'Onda alcançada', R(r.x, r.y + 4, r.w*.6, r.h - 4), 28, { align:'left', box }); if (E.gf && E.gf.novas && !E.chances) label(`+${E.gf.novas} ${E.gf.novas > 1 ? 'novas' : 'nova'}`, R(r.x + 126, r.y + 4, r.w*.3, r.h - 4), 24, { align:'left', weight:700, fill:'#ffd23f', stroke:'#1b1030', box });   /* estrelas novas em dourado, ao lado do total */
@@ -3564,7 +3412,7 @@ function drawEnd() { const E = S.end; if (E && E.t < 0 && !E.won && S.gateFall >
       ctx.save(); ctx.beginPath(); ctx.roundRect(x - SP.lg, r.y - 2, w1 + SP.md + w2 + SP.md + w4 + w3 + 2*SP.lg, r.h + 4, (r.h + 4)/2); ctx.fillStyle = TEMA.pil; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.stroke(); ctx.restore();
       dlabel(s1, R(x, r.y, w1, r.h), 32, { align:'left', box:b }); gem(x + w1 + SP.md + 18, r.y + r.h/2, 20); reg('img', R(x + w1 + SP.md, r.y + 2, 40, 40), { box:b, label:'cristal' });
       dlabel(s2, R(x + w1 + SP.md + 40 + SP.xs, r.y, w2 - 40 - SP.xs, r.h), 32, { align:'left', fill:'#8fe0ff', box:b });
-      if (s4) { const x4 = x + w1 + SP.md + w2 + SP.md; starC(x4 + 17, r.y + r.h/2, 17); reg('img', R(x4, r.y + 7, 34, 34), { box:b, label:'estrela da trilha' });
+      if (s4) { const x4 = x + w1 + SP.md + w2 + SP.md; star(x4 + 17, r.y + r.h/2, 17); reg('img', R(x4, r.y + 7, 34, 34), { box:b, label:'estrela da trilha' });
         dlabel(s4, R(x4 + 34 + SP.xs, r.y, w4 - 34 - SP.xs - SP.md, r.h), 32, { align:'left', fill:'#ffd23f', box:b }); }
       dlabel(s3, R(x + w1 + SP.md + w2 + SP.md + w4, r.y, w3, r.h), 32, { align:'left', box:b }); ctx.restore(); } }, melhorias, rowItem], SP.sm);
   ctx.restore(); }
@@ -4025,7 +3873,7 @@ const semViuva = L => { const n = L.length; if (n > 1 && !L[n - 1].includes(' ')
 /* ícone de cada evolução do nível 4: quando o arquivo assets/runas/<torre>_<A|B>.png existir, ponha o nome em RUNA_ICS; até lá a etiqueta fica só com o nome */
 const RUNA_ICS = [], RUNA_IM = {};
 for (const k of RUNA_ICS) { const im = new Image(); im.onload = () => { RUNA_IM[k] = im; }; im.src = `assets/runas/${k}.png?v=1`; }
-const BEST_ROT = BS ? '#d9c9a8' : INK2, BEST_FIO = BS ? 'rgba(255,255,255,.16)' : 'rgba(74,44,16,.16)', BEST_ETQ = '#e2dacb', BEST_TX = BS ? '#f4ead2' : INK;   /* painel preto do estilo novo: texto claro; a etiqueta clara continua com texto escuro */
+const BEST_ROT = '#d9c9a8', BEST_FIO = 'rgba(255,255,255,.16)', BEST_ETQ = '#e2dacb', BEST_TX = '#f4ead2';   /* painel preto: texto claro; a etiqueta clara continua com texto escuro */
 function bestFicha(a, e, b, medir) { const tem = bestTem(e.id), pad = SP.lg, TX = 24, LH = ENTRE_T(TX), RK = 22, LK = ENTRE(RK), FL = ENTRE_T(22);
   const P = Math.min(150, a.w*.32), iw = a.w - 2*pad - SP.md, nw = iw - P - SP.lg, fam = FF, SG = 32, CH = 48, CI = 32;   // iw: largura útil, já sem a barrinha
   const quebra = (s, size, w, wt = 600) => { ctx.font = `${wt} ${size}px ${fam}`; const out = []; let l = '';
@@ -4115,7 +3963,7 @@ function bannerMonstro(bn, b, z) {   // na zona dos avisos: abaixo da fileira do
   ctx.save(); ctx.translate(pr.x + P/2, pr.y + P); ctx.scale(pop, pop); ctx.translate(-pr.x - P/2, -pr.y - P); bestFigura({ id:bn.kind }, pr, false); ctx.restore();
   reg('img', pr, { box:r, label:'retrato do monstro' });
   const tx0 = pr.x + P + SP.md; let ty = r.y + (h - th)/2;
-  const tc = BS ? '#f4ead2' : INK, tc2 = BS ? '#d9c9a8' : INK2;   /* painel preto do estilo novo: texto claro (o marrom sumia no fundo escuro) */
+  const tc = '#f4ead2', tc2 = '#d9c9a8';   /* painel preto: texto claro (o marrom sumia no fundo escuro) */
   if (chefe) { const sw = 96, sh = 30, sx = pr.x + (P - sw)/2, sy = pr.y + P - sh + 6; ctx.beginPath(); ctx.roundRect(sx, sy, sw, sh, sh/2); ctx.fillStyle = '#c0392b'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.stroke();
     dlabel('Chefão', R(sx, sy, sw, sh), 22, { align:'center', box:r }); }   /* selo no pé do retrato: o cartão do chefão fica da altura dos outros */
   dlabel(tit, R(tx0, ty, tw, 44), 38, { align:'left', fill:'#ffd23f', box:r }); ty += 44 + SP.sm;
