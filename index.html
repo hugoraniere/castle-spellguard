@@ -360,7 +360,7 @@ function resize() { DPR = Math.min(window.devicePixelRatio || 1, 2.5); cv.width 
   BTN.wave.x = R - 56*hs; BTN.wave.y = B - 52*hs;   // bem no canto: mais acima ele cobria a plataforma ao lado do castelo
   // tela alta (tablet, celular quase quadrado): sobra floresta em cima e embaixo do mapa. Aí o painel
   // vai para uma faixa de madeira em cima e o botão da onda, com o aviso da próxima onda, numa faixa embaixo
-  const topH = T - y0 + 124*hs, botH = 136*hs + (y0 + vh - B);
+  const topH = T - y0 + 180*hs, botH = 136*hs + (y0 + vh - B);
   BAR.on = -y0 >= topH - 6 && (y0 + vh) - H >= botH - 6;
   if (BAR.on) { BAR.top = y0 + topH; BAR.bot = y0 + vh - botH; BTN.wave.x = (L + R)/2; BTN.wave.y = BAR.bot + 68*hs; } }
 
@@ -1601,7 +1601,7 @@ function painelNovo() { const hb = 1 + .35*Math.sin(cl(S.heartBump/.4)*Math.PI),
   let w1 = valorHud('coracao', vida, 0, L1, { bump:hb }) + gap; w1 += valorHud('moeda', ouro, w1, L1, { bump:cb, fill:'#ffd23f' });
   if (BAR.on) {   // tela em pé: vida, ouro e recorde na faixa de cima, debuffs numa linha embaixo (a onda fica na faixa de baixo; o painel estreito deixa lugar aos poderes)
     if (rc) w1 += gap + valorHud('ui_trofeu', String(rc), w1 + gap, L1, { is:34, fill:rcF });
-    if (debuffIcons(19, L1 + 50, true)) h = 98; }
+    if (debuffIcons(19, 112, true)) h = 137;   /* floco e lua na altura dos poderes (2ª linha) */ }
   else { const wd = debuffIcons(19, 50, false); if (wd) h = 50 + wd; }   // tela deitada: debuffs em coluna embaixo da vida
   PAINEL.w = Math.ceil(Math.max(w1, 50) + 4); PAINEL.h = h; ctx.restore();
   if (!BAR.on) { const B = ondaBaixo(); ctx.save(); ctx.translate(B.x, B.y); ctx.scale(hs, hs);   // canto de baixo à esquerda: onda e recorde
@@ -1679,9 +1679,9 @@ function habIcon(k, s = 39) { const im = IM[HAB_ICONE[k]]; if (!im) return; cons
 function cadeado(x, y) { ctx.lineWidth = 4; ctx.strokeStyle = '#1b1030'; ctx.beginPath(); ctx.arc(x, y - 6, 5, Math.PI, 0); ctx.stroke(); ctx.strokeStyle = '#d9b45a'; ctx.lineWidth = 2; ctx.stroke();
   ctx.fillStyle = '#ffcf3a'; ctx.strokeStyle = '#1b1030'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.roundRect(x - 8, y - 6, 16, 13, 3); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#1b1030'; ctx.beginPath(); ctx.arc(x, y, 2, 0, 7); ctx.fill(); }
 // botões das habilidades: na linha de pausa/velocidade/som, dos dois lados da torre da colina (lugar 6, no alto do mapa),
-// para não cobrir estrada, plataforma nem os outros botões. Em tela alta vão juntos na faixa de cima.
+// para não cobrir estrada, plataforma nem os outros botões. Em tela alta vão na 2ª linha da faixa de cima, à direita (na 1ª encostavam em som/1x/pausa).
 function habBtns() { const hs = HUD.s, r = 30*hs, step = 2*r + 12*hs, y = BTN.pause.y; let xs;
-  if (BAR.on) { const x0 = HUD.x + (PAINEL.w + 8)*hs + r; xs = HAB_ORDEM.map((_, i) => x0 + i*step); }
+  if (BAR.on) { const xN = BTN.pause.x + BTN.pause.r - r, n = HAB_ORDEM.length; xs = HAB_ORDEM.map((_, i) => xN - (n - 1 - i)*step); return HAB_ORDEM.map((id, i) => ({ id, x:xs[i], y:BTN.pause.y + 78*hs, r })); }
   else { const sx = SPOTS[6][0], a = sx - 70 - r, b = sx + 70 + r; xs = [a - step, a, b, b + step]; }
   return HAB_ORDEM.map((id, i) => ({ id, x:xs[i], y, r })); }
 function drawHab() { if (S.mode === 'won' || S.mode === 'lost') return; const hs = HUD.s, bs = habBtns();
