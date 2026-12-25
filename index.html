@@ -1870,8 +1870,10 @@ function missaoAviso(z) { const a = S.banner; if (!z || !a || a.tipo !== 'missao
 // ---- habilidades: desenho ----
 // ícones desenhados no próprio canvas (sem imagem nova), em unidades de um botão de raio 30
 const HAB_ICONE = { raio:'ic_raio', meteoro:'ic_meteoro', tempo:'ic_tempo', escudo:'ic_escudo', terremoto:'ic_terremoto', vendaval:'ic_vendaval', reparo:'ic_reparo', bencao:'ic_bencao' };   // ícones pintados (Gemini), mesma família dos ic_* das torres
-const HAB_ESC = { raio:.88, meteoro:.86, tempo:.8, vendaval:.88, escudo:.88, terremoto:1.12, reparo:.84, bencao:.82 };   // peso visual parecido entre os 8 ícones
-function habIcon(k, s = 39) { s *= HAB_ESC[k] || 1; const im = IM[HAB_ICONE[k]]; if (!im) return; const q = s/Math.max(im.width, im.height), w = im.width*q, h = im.height*q; ctx.drawImage(im, -w/2, -h/2, w, h); }
+const HAB_ESC = { raio:.88, meteoro:.86, tempo:.8, vendaval:.88, escudo:.88, terremoto:.82, reparo:.84, bencao:.82 };   // peso visual parecido entre os 8 ícones
+/* ícone pintado (240 px) encolhido: sem a redução 'high' ele serrilha */
+function desIcone(im, x, y, w, h) { const a = ctx.imageSmoothingQuality; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, x, y, w, h); ctx.imageSmoothingQuality = a; }
+function habIcon(k, s = 39) { s *= HAB_ESC[k] || 1; const im = IM[HAB_ICONE[k]]; if (!im) return; const q = s/Math.max(im.width, im.height), w = im.width*q, h = im.height*q; desIcone(im, -w/2, -h/2, w, h); }
 function cadeado(x, y) { ctx.lineWidth = 4; ctx.strokeStyle = '#1b1030'; ctx.beginPath(); ctx.arc(x, y - 6, 5, Math.PI, 0); ctx.stroke(); ctx.strokeStyle = '#d9b45a'; ctx.lineWidth = 2; ctx.stroke();
   ctx.fillStyle = '#ffcf3a'; ctx.strokeStyle = '#1b1030'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.roundRect(x - 8, y - 6, 16, 13, 3); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#1b1030'; ctx.beginPath(); ctx.arc(x, y, 2, 0, 7); ctx.fill(); }
 // botões das habilidades: na linha de pausa/velocidade/som, dos dois lados da torre da colina (lugar 6, no alto do mapa),
@@ -2233,7 +2235,7 @@ function silhueta(k) { if (SIL[k]) return SIL[k]; const im = IM[k], c = document
 /* borda 0 por padrão: a arte pintada já traz o contorno do padrão (ILUSTRACAO.md); borda por código dobrava o traço */
 function iconFit(k, x, y, size, borda = 0) { const im = IM[k], [bx, by, bw, bh] = bboxOf(k), q = size/Math.max(bw, bh), dx = x - (bx + bw/2)*q, dy = y - (by + bh/2)*q, w = im.width*q, h = im.height*q;
   if (borda) for (let a = 0; a < 8; a++) ctx.drawImage(silhueta(k), dx + Math.cos(a*Math.PI/4)*borda, dy + Math.sin(a*Math.PI/4)*borda, w, h);
-  ctx.drawImage(im, dx, dy, w, h); }
+  desIcone(im, dx, dy, w, h); }
 // selo redondo dourado com um número (ex.: "3" no Nível 3)
 function selo(s, x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = '#ffd23f'; ctx.fill(); ctx.lineWidth = Math.max(2, r*.22); ctx.strokeStyle = '#2a1a0e'; ctx.stroke();
   ctx.font = `700 ${r*1.5}px ${FT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#2a1a0e'; ctx.fillText(s, x, y + r*.08); }
