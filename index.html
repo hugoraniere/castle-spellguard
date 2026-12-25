@@ -133,12 +133,6 @@ const CHEFE = ['mula', 'boitata', 'curupira'], cercoD = () => { const e = PROG.f
   chefeK = i => cercoD() ? (i < 4 ? .3 : .5) :   /* cerco: na onda 4 o chefão é um aperitivo; o de verdade é o da 6 (na onda 3, mesmo a 30%, o Curupira derrubava o novato sempre) */ PROG.faseD() ? .5 : PROG.regra('relampago') && i < 9 ? .45 + .052*i : 1 + .35*Math.floor((i - 9)/15);   /* chefão relâmpago: a cada 3 ondas, mais fraco nas primeiras (onda 6 a 71%: no simulador, 75% derrubava o novato e 67% era fácil demais) */
 const PODER = { corre: l => .3, olhar: l => .35, assovio: l => .3 }, DISPARADA = { dura:1.6, vel:2.1, espera:3 }, OLHAR = { raio:190, dano:45, espera:4 }, ASSOVIO = { n:3, espera:6 };
 const nSaci = i => i < ESTREIA.saci ? 0 : Math.min(3 + Math.floor((i - ESTREIA.saci)/2), 9), nJabuti = i => i < ESTREIA.jabuti ? 0 : Math.min(1 + Math.floor((i - ESTREIA.jabuti)/4), 3);
-// PROTÓTIPO (ligado só com ?temas=1): da 5ª onda em diante, por sorteio (45%), a onda vem com um tema que pede outra defesa; a prévia avisa antes
-const TEMAS_ON = /[?&]temas=1/.test(location.search);
-const TEMA_ONDA = { enxame:{ nome:'Enxame de aranhas', ns:2, nt:.6 }, bando:{ nome:'Bando de gnomos', ng:1.8, nt:.7 }, revoada:{ nome:'Revoada de dragões', nd:2, nt:.8, min:7 }, tropa:{ nome:'Tropa de trolls', nt:1.7, ns:0, ng:0 } };
-function temaDe(i) { if (!TEMAS_ON || i < 4 || !S) return null; S.temas = S.temas || {};
-  if (!(i in S.temas)) { const ks = Object.keys(TEMA_ONDA).filter(k => i >= (TEMA_ONDA[k].min || 0)); S.temas[i] = Math.random() < .45 ? ks[Math.floor(Math.random()*ks.length)] : null; }
-  return S.temas[i]; }
 // PROTÓTIPO (ligado só com ?ondas=sorteio): cada onda tem um orçamento (o mesmo peso da onda fixa) e o jogo sorteia que monstros gastam ele.
 // Cada partida sai diferente; o orçamento mantém a dificuldade. Monstro novo só entra a partir da sua onda.
 const SORTEIO_ON = /[?&]ondas=sorteio/.test(location.search); const SORTEIO_LIM = !/[?&]lim=0/.test(location.search);
@@ -154,10 +148,9 @@ function ondaSorteada(i, b) { S.ondas = S.ondas || {}; if (S.ondas[i]) return S.
   c.nt = Math.max(3, c.nt); return S.ondas[i] = c; }
 function waveCounts(i) { const b = waveCountsFixa(i); if (S && PROG.regra('enxame')) return { nt:0, ns:2 + 3*i + b.ns, ng:0, nc:0, nd:0, nsa:i >= 1 ? 1 + Math.floor(i/2) : 0, nj:0 };   /* enxame: só aranhas e sacis no lugar dos trolls; começa leve e cresce (simulador 24/12) */
   const c = SORTEIO_ON && S && i >= 2 ? ondaSorteada(i, b) : b; return MP.onda ? MP.onda(i, c) : c; }   /* cada mapa troca parte dos monstros (mapas.js) */
-function waveCountsFixa(i) { const w = WAVE(i), tm = TEMA_ONDA[temaDe(i)] || {}; let ns = i >= 2 ? Math.round(Math.min(3 + Math.round(1.6*(i - 2)), 24)*(fase(i).noite ? NOITE.aranhas : 1)) : 0, ng = i >= 4 ? Math.min(6 + 2*Math.floor((i - 4)/2), 16) : 0, nc = nCura(i), nd = nDragao(i), nsa = nSaci(i), nj = nJabuti(i);
+function waveCountsFixa(i) { const w = WAVE(i); let ns = i >= 2 ? Math.round(Math.min(3 + Math.round(1.6*(i - 2)), 24)*(fase(i).noite ? NOITE.aranhas : 1)) : 0, ng = i >= 4 ? Math.min(6 + 2*Math.floor((i - 4)/2), 16) : 0, nc = nCura(i), nd = nDragao(i), nsa = nSaci(i), nj = nJabuti(i);
   const nt0 = Math.max(4, w.n - Math.round(ns*.5) - Math.round(ng*.4) - 2*nd - Math.round(nsa*.2) - nj);
-  ns = Math.round(ns*(tm.ns ?? 1)); ng = Math.round(ng*(tm.ng ?? 1)); if (tm.nd) nd = Math.max(nd, tm.nd);
-  return { nt: Math.max(4, Math.round(nt0*(tm.nt ?? 1))), ns, ng, nc, nd, nsa, nj }; }
+  return { nt: Math.max(4, nt0), ns, ng, nc, nd, nsa, nj }; }
 function waveList(i) { const w = WAVE(i), { nt, ns, ng, nc, nd, nsa, nj, nz = 0, nsp = 0, ncu = 0 } = waveCounts(i), L = Array.from({ length: nt }, () => ({ kind:'troll', gap:w.gap }));
   for (let k = 0; k < ns; k++) L.splice(1 + Math.floor(Math.random()*L.length), 0, { kind:'aranha', gap:.55 });   // aranhas espalhadas
   const bands = ng > 9 ? 2 : ng ? 1 : 0;                                                                             // gnomos em bando
@@ -430,7 +423,6 @@ const LOJA = [
   { id:'hab_tempo',   aba:3, nome:'Ampulheta',     desc:'Congela tudo por 4 segundos',    preco:[100, 160, 260], ic:'ic_tempo',   hab:'tempo' },
   { id:'hab_terremoto', aba:3, nome:'Terremoto', desc:'Chão treme e prende os monstros', preco:[90, 150, 240], ic:'ic_terremoto', hab:'terremoto' },
   { id:'hab_vendaval',  aba:3, nome:'Vendaval',  desc:'Vento empurra os monstros para trás', preco:[90, 150, 240], ic:'ic_vendaval', hab:'vendaval' },
-  { id:'hab_reparo',    aba:3, nome:'Reparo',    desc:'Conserta torres e portão', preco:[70, 120, 200], ic:'ic_reparo', hab:'reparo' },
   { id:'hab_bencao',    aba:3, nome:'Bênção da sorte', desc:'Monstros dão mais ouro por um tempo', preco:[100, 160, 260], ic:'ic_bencao', hab:'bencao' } ];
 const ABAS = ['Torres', 'Bônus', 'Escola', 'Magias', 'Armas'];   // Armas: caminhos do arqueiro e armas do castelo
 // habilidades que o jogador já liberou na loja (a frente das habilidades lê esta lista)
@@ -452,6 +444,7 @@ const habPosse = () => LOJA.filter(it => it.hab && (TESTE_LIBERAR || lojaLv(it.i
 function habMontagem() { const tem = habPosse(); if (tem.length <= VAGAS) return tem; const sv = SAVE.get('montagem', null), esc = (sv || []).filter(k => tem.includes(k)).slice(0, VAGAS); if (!esc.length) for (const k of tem) if (esc.length < VAGAS) esc.push(k); return esc; }   /* sem escolha salva: os 3 primeiros; com escolha, vagas livres ficam livres */
 function montarToggle(k) { const tem = habPosse(); if (!tem.includes(k)) return false; let esc = habMontagem(); if (esc.includes(k)) { if (esc.length <= 1) return false; esc = esc.filter(x => x !== k); } else { if (esc.length >= VAGAS) return false; esc.push(k); } SAVE.set('montagem', esc); lojaSync(); return true; }
 function lojaSync() { HAB_LIBERADAS.length = 0; HAB_LIBERADAS.push(...habMontagem()); }
+{ const L = SAVE.get('loja', {}), n = L.hab_reparo || 0; if (n) { delete L.hab_reparo; SAVE.set('loja', L); SAVE.set('cristais', cristais() + [70, 120, 200].slice(0, n).reduce((a, p) => a + p, 0)); } }   /* 25/12: o Reparo deixou de ser poder; devolve os diamantes de quem comprou */
 lojaSync();
 function comprar(it, c = it.preco[lojaLv(it.id)]) { const n = lojaLv(it.id); if (c == null || it.preco[n] == null) return false;   /* c: preço com desconto (ofertas do dia) */
   if (cristais() < c) { SFX.play('nega'); return false; }
@@ -509,7 +502,7 @@ const tiposOk = () => { if (S && S.tiposTeste) return TIPOS; const so = PROG.reg
 const VAGAS_T = 4;
 const torrePosse = () => TIPOS.filter(k => !LOJA.some(it => it.id === k) || lojaLv(k));
 function torreMontagem() { const tem = torrePosse(); if (tem.length <= VAGAS_T) return tem; const sv = SAVE.get('montagemTorres', null) || [], esc = sv.filter(k => tem.includes(k)).slice(0, VAGAS_T);
-  if (!esc.length) return tem.slice(0, VAGAS_T); return TIPOS.filter(k => esc.includes(k)); }   /* sem escolha salva: as 4 primeiras; com escolha, vaga livre fica livre */
+  if (!esc.length) return tem.slice(0, VAGAS_T); return esc; }   /* na ordem das vagas: quem chega fica no lugar de quem saiu; sem escolha salva: as 4 primeiras; com escolha, vaga livre fica livre */
 function torreToggle(k) { const tem = torrePosse(); if (!tem.includes(k)) return false; let esc = torreMontagem();
   if (esc.includes(k)) { if (esc.length <= 1) return false; esc = esc.filter(x => x !== k); } else { if (esc.length >= VAGAS_T) return false; esc = [...esc, k]; } SAVE.set('montagemTorres', esc); return true; }
 const podeMontar = () => torrePosse().length > VAGAS_T || habPosse().length > VAGAS;   /* só aparece quando há o que escolher */
@@ -545,12 +538,10 @@ const HAB = {
     niv:[{}, { rachadura:4, lento:.5, dano:.7 }, { rachadura:4, lento:.5, dano:.7, buraco:{ r:58, dano:3 } }] },   // N2: chão rachado deixa lento; N3: buraco no meio engole o dano grande
   vendaval:  { nome:'Vendaval', cd:45, area:115, dur:2.5, empurra:140, dano:0, ouro:[[40, 3], [50, 4], [60, 4]],
     niv:[{}, { dur:4, empurra:170, dano:.12 }, { dur:4, empurra:170, dano:.12, joga:{ d:220, dano:1 } }] },   // N2: dura mais e machuca; N3: o primeiro golpe joga os monstros para trás
-  reparo:    { nome:'Reparo', cd:60, cura:.5, ouro:[[30, 2], [40, 3], [50, 3]],
-    niv:[{}, { cura:1, limpa:true }, { cura:1, limpa:true, portao:6 }] },   // N2: cura tudo e tira atordoamento; N3: também conserta o portão
   bencao:    { nome:'Bênção da sorte', cd:90, dur:15, mult:1.5, ouro:[[50, 4], [60, 5], [70, 5]],
     niv:[{}, { dur:20, mult:2 }, { dur:25, mult:2.5 }] } };   // ouro dos monstros sobe por um tempo
-const HAB_ORDEM = ['raio', 'meteoro', 'tempo', 'escudo', 'terremoto', 'vendaval', 'reparo', 'bencao'];
-const HAB_SEMMIRA = ['tempo', 'reparo', 'bencao'];   // valem para o mapa todo: não precisam mirar
+const HAB_ORDEM = ['raio', 'meteoro', 'tempo', 'escudo', 'terremoto', 'vendaval', 'bencao'];
+const HAB_SEMMIRA = ['tempo', 'bencao'];   // valem para o mapa todo: não precisam mirar
 // cada magia custa ouro, além da recarga: ouro = um [preço na 1ª onda, quanto sobe por onda] por nível da magia (o dano também cresce com a onda).
 // Magia nova ou nível novo: basta pôr mais um par no HAB (ex.: ouro:[[20, 2], [25, 2], [30, 3]]); sem par para o nível, vale o do último nível
 const habNivel = k => (S.habNivel && S.habNivel[k]) || 1;
@@ -976,7 +967,7 @@ function meteoroDesafio() { const vivos = S.trolls.filter(alive), torres = S.tow
   let x, y; if (torres.length && (!vivos.length || Math.random() < .5)) { const t = torres[Math.floor(Math.random()*torres.length)]; [x, y] = SPOTS[t.spot]; x += (Math.random() - .5)*60; y += 10 + Math.random()*20; }
   else if (vivos.length) { [x, y] = at(vivos[Math.floor(Math.random()*vivos.length)].d); } else return;
   S.met.push({ x, y, t:0, dur:1.1, r:70, dmg:habDano(.5), giro:(Math.random() - .5)*9, esc:1, torres:true }); SFX.play('meteoro'); }
-const FXT = { cadeia:.66, trovoada:.75, jogada:1.7, gelo:1.8, terremoto:5.2, reparo:1, onda:.9, reflexo:.5, estoura:.9, surge:.5, golpe:.05, raio:.45, bloqueio:.6, tempo:1.4, faisca:.25, queimado:1.6, cratera:2.2, pedras:.7, quebra:.55, apaga:1 };
+const FXT = { cadeia:.66, trovoada:.75, jogada:1.7, gelo:1.8, terremoto:5.2, onda:.9, reflexo:.5, estoura:.9, surge:.5, golpe:.05, raio:.45, bloqueio:.6, tempo:1.4, faisca:.25, queimado:1.6, cratera:2.2, pedras:.7, quebra:.55, apaga:1 };
 const PRONTA_T = .8;
 const easeBack = x => { x = cl(x) - 1; return 1 + 2.7*x*x*x + 1.7*x*x; };
 function apagaEscudo(x, y, rx, ry) { S.fx.push({ kind:'apaga', x, y, rx, ry, t:0, seed:Math.random()*9 }); SFX.play('desliga'); }   // proteção pintada acabando: brilhos dourados sobem e somem
@@ -1023,10 +1014,6 @@ function lancar(k, x, y) { if (!habPronta(k)) return false; const H = habL(k); b
     S.vento = S.vento || []; S.vento.push({ lv:habNivel('vendaval'), x, y, r:H.area, t:0, dur:H.dur, empurra:H.empurra, dano:H.dano ? habDano(H.dano) : 0, next:.5 });
     if (H.joga) for (const o of dentro) { if (KIND[o.kind].chefe) continue; const [ox, oy] = at(o.d); o.d = Math.max(0, o.d - H.joga.d); hurt(o, habDano(H.joga.dano), ox, oy - hgt(o)*.45, 'raio'); }
     SFX.play('ampulheta'); }
-  else if (k === 'reparo') { let n = 0;
-    for (const t of S.towers) { if (!t || t.ruina || t.obra > 0) continue; const antes = t.hp ?? TORRE_HP; t.hp = Math.min(TORRE_HP, antes + TORRE_HP*H.cura); if (H.limpa) { t.stun = 0; t.queima = 0; } if (t.hp > antes || (H.limpa && antes < TORRE_HP)) { n++; const [sx, sy] = SPOTS[t.spot]; S.fx.push({ kind:'reparo', lv:habNivel('reparo'), x:sx, y:sy - 40, t:0 }); } }
-    if (H.portao && S.lives < S.livesMax) { S.lives = Math.min(S.livesMax, S.lives + H.portao); n++; S.fx.push({ kind:'reparo', lv:habNivel('reparo'), x:GATE_AT[0], y:GATE_AT[1] - 40, t:0 }); }
-    if (!n) return false; SFX.play('escudo_hab'); }
   else if (k === 'bencao') { if (S.sorte && S.sorte.t > 0) return false; S.sorte = { t:H.dur, dur:H.dur, mult:H.mult }; SFX.play('moedas'); }
   S.gold -= habOuro(k); S.coinBump = .3; S.hab[k].cd = H.cd*(PROG.regra('magia') ? .5 : 1); S.magias++; PROG.ev('magias'); S.usouMagia = true; S.mira = null; S.miraPos = null; return true; }
 // escudo N2: o golpe barrado volta em cacos para quem atacou; N3: no fim a cúpula estoura e atordoa quem está perto
@@ -1047,7 +1034,7 @@ function tocarHab(k) { if (S.end || S.mode === 'lost' || S.mode === 'won') retur
   if (S.gold < habOuro(k)) { S.mira = null; S.miraPos = null; SFX.play('sem_ouro'); avisoHab(k, 'Falta ouro'); return; }
   if (S.mira === k) { S.mira = null; S.miraPos = null; SFX.play('toque'); return; }   // tocar de novo cancela
   S.sel = null; SFX.play('toque');
-  if (HAB_SEMMIRA.includes(k)) { if (!lancar(k)) avisoHab(k, k === 'tempo' ? 'Nenhum monstro' : k === 'reparo' ? 'Nada para consertar' : 'Já está ativa'); return; }   // a ampulheta vale para o mapa todo: não precisa mirar
+  if (HAB_SEMMIRA.includes(k)) { if (!lancar(k)) avisoHab(k, k === 'tempo' ? 'Nenhum monstro' : 'Já está ativa'); return; }   // a ampulheta vale para o mapa todo: não precisa mirar
   S.mira = k; S.aviso = null; }
 // cena da derrota (segundos desde que o portão cai): porta tomba, monstros comemoram, entram, fumaça, bandeira branca
 const CENA = { tomba:.55, fim:1, festa:1, entra:2.2, fumaca:2.4, bandeira:3.2, painel:6.2 };
@@ -1589,8 +1576,6 @@ function drawFx(f) { ctx.save(); ctx.setTransform(WT);
     if (f.rach || f.buraco) { ctx.globalAlpha = fade*cl(k/.12); hSpr('g_rachadura', f.x, f.y, f.r*1.3, .5, .5); if (f.buraco) { ctx.globalAlpha = fade*cl((k - .1)/.3); hSpr('g_buraco', f.x, f.y, f.buraco*1.8, .5, .5); } }
     else { ctx.globalAlpha = (1 - cl(k/1.2))*cl(k/.1); hSpr('g_rachadura', f.x, f.y, f.r*1.25, .5, .5); }
     ctx.globalAlpha = (1 - pk)*.9; hSpr('g_poeira', f.x, f.y, f.r*(1.4 + 1.6*pk), .5, .6); ctx.globalAlpha = (1 - pk)*.8; ctx.strokeStyle = '#6a4a2a'; ctx.lineWidth = 6*(1 - pk) + 1; ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r*(.3 + .9*ease(pk)), f.r*(.3 + .9*ease(pk))*.55, 0, 0, 7); ctx.stroke(); }
-  if (f.kind === 'reparo') { { const kk = cl(f.t/1.1), im = IM.ic_reparo; if (im) { ctx.globalAlpha = Math.sin(Math.PI*kk); const w = 40 + 14*(f.lv || 1), h = w*im.height/im.width; ctx.shadowColor = 'rgba(27,16,48,.95)'; ctx.shadowBlur = 5; ctx.drawImage(im, f.x + 46 - w/2, f.y - 24 - 18*ease(kk) - h/2, w, h);   /* ao lado da torre: não cobre o mago nem a barra de vida */ ctx.shadowBlur = 0; } } const k = f.t/1, lv = f.lv || 1, nn = 5 + 3*(lv - 1); for (let i = 0; i < nn; i++) { const a = i*(6.3/nn) + f.t*2, kk = cl((k*1.3 - i*.04)); ctx.globalAlpha = Math.sin(Math.PI*kk); hSpr('g_estrelaO', f.x + Math.cos(a)*(30 + 8*lv), f.y + 30 - (50 + 12*lv)*ease(kk) + Math.sin(a)*8, 12 + 6*lv, .5, .5); }   // nível: mais brilhos, anel mais grosso; N3 anel duplo
-    for (let r = 0; r < (lv >= 3 ? 2 : 1); r++) { const kr = cl(k*1.1 - r*.25); ctx.globalAlpha = 1 - kr**6; ctx.strokeStyle = '#1b1030'; ctx.lineWidth = 8 + 2*lv; ctx.beginPath(); ctx.ellipse(f.x, f.y + 34, 34*(.5 + kr)*(1 + .1*(lv - 1)), 13*(.5 + kr)*(1 + .1*(lv - 1)), 0, 0, 7); ctx.stroke(); ctx.strokeStyle = '#ffc93a'; ctx.lineWidth = 4 + 1.5*lv; ctx.stroke(); } }
   if (f.kind === 'cadeia') { const P = f.pts, n = P.length - 1, k = f.t/.66, ap = f.t/.07, ws = k < .8 ? 1 : .8; ctx.save(); ctx.globalAlpha = k > .9 ? 0 : 1;   /* some inteira, sem fade: transparência suja o contorno escuro */ ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     const trilha = () => { ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]); for (let a = 0; a < n; a++) { const u0 = cl(ap - a); if (u0 <= 0) break; const [x0, y0] = P[a], [x1, y1] = P[a + 1], LL = Math.hypot(x1 - x0, y1 - y0), m = Math.max(5, Math.round(LL/20)); for (let q = 1; q <= m; q++) { const u = q/m*u0, jj = q < m ? (q % 2 ? 1 : -1)*Math.min(10, 4 + LL/50) : 0; ctx.lineTo(x0 + (x1 - x0)*u + jj*(y1 - y0)/(Math.hypot(x1 - x0, y1 - y0) || 1), y0 + (y1 - y0)*u - jj*(x1 - x0)/(Math.hypot(x1 - x0, y1 - y0) || 1)); } } };
     trilha(); ctx.strokeStyle = '#1b1030'; ctx.lineWidth = 12*ws; ctx.stroke(); trilha(); ctx.strokeStyle = '#ffb21a'; ctx.lineWidth = 7*ws; ctx.stroke(); trilha(); ctx.strokeStyle = '#fffbe0'; ctx.lineWidth = 2.4*ws; ctx.stroke();
@@ -1877,8 +1862,8 @@ function missaoAviso(z) { const a = S.banner; if (!z || !a || a.tipo !== 'missao
   ctx.restore(); }
 // ---- habilidades: desenho ----
 // ícones desenhados no próprio canvas (sem imagem nova), em unidades de um botão de raio 30
-const HAB_ICONE = { raio:'ic_raio', meteoro:'ic_meteoro', tempo:'ic_tempo', escudo:'ic_escudo', terremoto:'ic_terremoto', vendaval:'ic_vendaval', reparo:'ic_reparo', bencao:'ic_bencao' };   // ícones pintados (Gemini), mesma família dos ic_* das torres
-const HAB_ESC = { raio:.88, meteoro:.86, tempo:.8, vendaval:.88, escudo:.88, terremoto:.82, reparo:.84, bencao:.82 };   // peso visual parecido entre os 8 ícones
+const HAB_ICONE = { raio:'ic_raio', meteoro:'ic_meteoro', tempo:'ic_tempo', escudo:'ic_escudo', terremoto:'ic_terremoto', vendaval:'ic_vendaval', bencao:'ic_bencao' };   // ícones pintados (Gemini), mesma família dos ic_* das torres
+const HAB_ESC = { raio:.88, meteoro:.86, tempo:.8, vendaval:.88, escudo:.88, terremoto:.82, bencao:.82 };   // peso visual parecido entre os 8 ícones
 /* ícone pintado (240 px) encolhido: sem a redução 'high' ele serrilha */
 function desIcone(im, x, y, w, h) { const a = ctx.imageSmoothingQuality; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, x, y, w, h); ctx.imageSmoothingQuality = a; }
 function habIcon(k, s = 39) { s *= HAB_ESC[k] || 1; const im = IM[HAB_ICONE[k]]; if (!im) return; const q = s/Math.max(im.width, im.height), w = im.width*q, h = im.height*q; desIcone(im, -w/2, -h/2, w, h); }
@@ -2679,32 +2664,116 @@ function drawFases(b) { const N = PROG.FASES_CAP, c = UI.faseCap || 1, n0 = (c -
   if (ab) { const q = btn3d(br, BT.amarelo, () => jogarFase(n), { box:b, group:'jogarFase', label:'botão jogar fase' }); dlabel(PROG.estFase(n) ? 'Jogar de novo' : 'Jogar', R(q.x, q.y, q.w, q.h), 32, { box:b, parent:true }); }
   else { const q = btn3d(br, BT.cinza, null, { box:b }); dlabel(!aberto ? (k => k > 1 ? `Faltam ${k} estrelas` : 'Falta 1 estrela')(PROG.estCap(c) - PROG.totalEst()) : `Vença a fase ${n - 1}`, R(q.x + SP.sm, q.y, q.w - 2*SP.sm, q.h), 24, { box:b, parent:true }); } }
 
-// montar build: em cima, as vagas (4 torres e 3 poderes), que também trocam a lista de baixo; embaixo, tudo o que existe, para levar ou tirar
-function drawMontar(b) { const alto = UV[3] - UV[1] > 1300, Hb = Math.min(1480, UV[3] - UV[1] - 60), tf = alto ? { font:FT, weight:700 } : {};   /* tf: em pé a letra é maior, mas segue na fonte de texto */   /* celular em pé: a interface encolhe, então a tela usa a altura — um quadro de vagas por linha, cartões em 2 colunas, letra e ícone maiores */
-  if (alto) b = R(b.x, UV[1] + (UV[3] - UV[1] - Hb)/2, b.w, Hb);
-  ctx.save(); ctx.fillStyle = 'rgba(14,10,30,.8)'; ctx.fillRect(UV[0], UV[1], UV[2] - UV[0], UV[3] - UV[1]); ctx.restore();   /* véu escuro: o mago não aparece em pedaços entre os cartões */
-  const CB = alto ? 112 : TB, tor = BS ? Math.abs(TORTO) : 0;   /* CB: altura do cabeçalho */
-  if (alto) { ctx.save(); ctx.translate(b.x, b.y); ctx.scale(1.75, 1.75); topo(R(0, 0, b.w/1.75, b.h/1.75), 'Montar build'); ctx.restore(); } else topo(b, 'Montar build');   /* em pé: voltar com 44 px de toque */
-  const aba = UI.montarAba || 'torres', eT = torreMontagem(), eH = habMontagem(), msg = UI.montarMsg && UI.t - UI.montarMsg.t < 2.5 ? UI.montarMsg.s : null;
-  dlabel(msg || 'Toque para levar ou tirar', R(b.x + b.w - 480, b.y, 480, CB), alto ? 34 : 26, { align:'right', box:b, ...tf, ...(msg ? { fill:'#ffd23f' } : {}) });
-  const y1 = b.y + CB + SP.sm, VH = alto ? 130 : 112, gap = SP.md, wT = alto ? b.w - tor*VH : (b.w - gap)/2, s = alto ? 76 : 54, passo = alto ? 112 : 78, tn = alto ? 36 : 28;   /* os dois quadros do mesmo tamanho */
-  [['torres', 'Torres', eT, VAGAS_T, R(alto ? b.x + (b.w - wT)/2 : b.x, y1, wT, VH)], ['poderes', 'Poderes', eH, VAGAS, alto ? R(b.x + (b.w - wT)/2, y1 + VH + gap, wT, VH) : R(b.x + wT + gap, y1, wT, VH)]].forEach(([id, nome, esc, n, r]) => {
-    const f = btn3d(r, aba === id ? BT.amarelo : BT.madeira, () => { UI.montarAba = id; UI.montarMsg = null; SFX.play('toque'); }, { box:b, group:'vagas', label:`botão vagas ${id}` });
-    const lw = alto ? 200 : 118, x0 = f.x + f.w - SP.md - n*passo   /* mesmo vão nos dois quadros, vagas encostadas à direita */, cy = f.y + f.h/2;
-    dlabel(nome, R(f.x + SP.md, cy - tn - 8, lw, tn + 8), tn, { align:'left', box:f, parent:true }); dlabel(`${esc.length}/${n}`, R(f.x + SP.md, cy, lw, tn + 8), tn, { align:'left', box:f, parent:true });
-    for (let i = 0; i < n; i++) { const cx = x0 + passo*(i + .5), k = esc[i]; ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, s/2 + 5, 0, 7); ctx.fillStyle = k ? '#c98a4e' : '#7a4e2c'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#3a2412'; if (!k) ctx.setLineDash([6, 5]); ctx.stroke(); ctx.setLineDash([]);
-      if (!k) { const q = s*.17; ctx.lineCap = 'round'; ctx.lineWidth = s*.08; ctx.strokeStyle = 'rgba(255,240,214,.75)'; ctx.beginPath(); ctx.moveTo(cx - q, cy); ctx.lineTo(cx + q, cy); ctx.moveTo(cx, cy - q); ctx.lineTo(cx, cy + q); ctx.stroke(); } ctx.restore();   /* vaga livre: um + discreto */
-      if (k) { if (id === 'torres') iconFit(ICONE[k], cx, cy, s*.8); else { ctx.save(); ctx.translate(cx, cy); habIcon(k, s*.92); ctx.restore(); } } } });
-  const T = aba === 'torres', L = T ? TIPOS : HAB_ORDEM, tem = T ? torrePosse() : habPosse(), esc = T ? eT : eH, vagas = T ? VAGAS_T : VAGAS, cols = alto ? 2 : T ? 3 : 4, rows = Math.ceil(L.length/cols), y0 = y1 + (alto ? 2*VH + gap : VH) + SP.md, t1 = alto ? 40 : 26, t2 = alto ? 34 : 22, tx = t1 + t2 + (alto ? 20 : 18);
-  const hh = Math.min(alto ? 400 : 170, (b.y + b.h - y0 - (rows - 1)*gap)/rows), cw = Math.min(alto ? (b.w - gap - tor*hh)/2 /* com a inclinação, as pontas batem com as dos quadros */ : T ? 260 : 230, (b.w - (cols - 1)*gap)/cols), x0 = b.x + (b.w - cols*cw - (cols - 1)*gap)/2;
-  L.forEach((k, i) => { const r = R(x0 + (i % cols)*(cw + gap), y0 + Math.floor(i/cols)*(hh + gap), cw, hh), tenho = tem.includes(k), vai = esc.includes(k), pad = SP.sm;
-    const f = btn3d(r, !tenho ? BT.ardosia : vai ? BT.verde : BT.madeira, () => { if (tenho && (T ? torreToggle(k) : montarToggle(k))) { UI.montarMsg = null; SFX.play('toque'); return; } SFX.play('nega');
-      UI.montarMsg = { t:UI.t, s: !tenho ? 'Compre na loja para usar' : vai ? `Leve pelo menos ${T ? 'uma torre' : 'um poder'}` : `Vagas cheias: tire ${T ? 'uma torre' : 'um poder'}` }; }, { box:b, group:'montar' + Math.floor(i/cols), label:`botão ${tenho ? (vai ? 'tirar' : 'levar') : 'bloqueado'} ${k}` });
-    const livre = f.h - 2*pad - tx, ic = Math.min(alto ? 185 : 72, livre), cy = f.y + pad + livre/2; ctx.save(); if (!tenho) ctx.globalAlpha = .5; if (T) iconFit(ICONE[k], f.x + f.w/2, cy, ic); else { ctx.translate(f.x + f.w/2, cy); habIcon(k, ic*1.1); } ctx.restore();
-    dlabel(T ? TT[k].nome : HAB[k].nome, R(f.x + pad, f.y + f.h - pad - t1 - t2 - 14, f.w - 2*pad, t1 + 6), t1, { box:f, parent:true, ...tf });
-    dlabel(!tenho ? 'Compre na loja' : (vai ? 'Na build' : T ? 'Fora da build' : 'Fora') + (T ? '' : ` · nível ${habNivelSalvo(k)}`), R(f.x + pad, f.y + f.h - pad - t2 - 6, f.w - 2*pad, t2 + 6), t2, { box:f, parent:true, ...tf }); }); }
+// montar defesa: todas as torres (ou poderes) em cartões, e o que vai para a partida numa bandeja no pé.
+// Estados: vai = colorido e ✓; seu, mas fora = a mesma cor mais calma e +; bloqueado = transparente e cadeado (sempre igual). A etiqueta verde com preço só aparece quando dá para comprar.
+const MB = { aba:'T', troca:null, compra:null, msg:null, pulo:null };
+const MBD = {   /* nome curto, frase do cartão, degradê do centro para a borda */
+  mago:['Mago', 'Acerta até quem voa', '#c9a2ff', '#6a38d6'], fogo:['Fogo', 'Queima o grupo todo', '#ffb03a', '#d8361a'], gelo:['Gelo', 'Deixa todos lentos', '#a5f0ff', '#1f8fc4'],
+  mira:['Mira', 'Tiro forte de longe', '#c2ea6a', '#4a8a26'], alqui:['Alquimista', 'Veneno fura armadura', '#ff9be8', '#a32aa8'], druida:['Druida', 'Prende com raízes', '#ffdf6b', '#b8741a'],
+  raio:['Raio', 'Salta de um para outro', '#ffe96b', '#d98a10'], meteoro:['Chuva de fogo', 'Rochas em brasa', '#ff9a4a', '#b8281c'], tempo:['Ampulheta', 'Congela todos', '#f2cf9a', '#96592c'], escudo:['Escudo', 'Protege as torres', '#ff8f8f', '#a81f3c'],
+  terremoto:['Terremoto', 'Prende no chão', '#e8b48a', '#7a4630'], vendaval:['Vendaval', 'Sopra todos para trás', '#b5f5ec', '#1f8f94'], bencao:['Bênção da sorte', 'Mais ouro por monstro', '#d6f07a', '#3f8a3a'] };
+const VL = { mago:'Magia certeira, que alcança até quem voa', fogo:'A bola de fogo explode e queima o grupo todo', gelo:'O frio deixa os monstros bem mais lentos', mira:'Um tiro forte, que acerta de muito longe', alqui:'O veneno passa por qualquer armadura', druida:'As raízes seguram os monstros no lugar', raio:'Cai em um monstro e salta para os outros', meteoro:'Três rochas em brasa caem onde você tocar', tempo:'Todos os monstros congelam por 4 segundos', escudo:'Protege as torres e o portão dos ataques', terremoto:'O chão treme e segura os monstros', vendaval:'O vento sopra os monstros para trás', bencao:'Por um tempo, cada monstro dá mais ouro' };   /* a frase inteira, no rodapé da compra */
+const MBT = { T:{ todos:TIPOS, tem:() => torrePosse(), esc:() => torreMontagem(), n:VAGAS_T, nome:'Torres', ch:'montagemTorres', um:'torre', loja:0 }, P:{ todos:HAB_ORDEM, tem:() => habPosse(), esc:() => habMontagem(), n:VAGAS, nome:'Poderes', ch:'montagem', um:'poder', loja:3 } };
+const mbTipo = k => TIPOS.includes(k) ? 'T' : 'P';
+const mbSalva = (t, L) => { SAVE.set(MBT[t].ch, L); MB.troca = null; };
+function mbTroca(t, sai, entra) { mbSalva(t, MBT[t].esc().map(k => k === sai ? entra : k)); MB.pulo = { k:entra, t:UI.t }; SFX.play('toque'); }
+function mbPoe(t, k) { const D = MBT[t], e = D.esc(); if (!D.tem().includes(k)) { UI.aba = D.loja; UI.modal = null; go('loja'); return; } if (e.length < D.n) { mbSalva(t, [...e, k]); MB.pulo = { k, t:UI.t }; SFX.play('toque'); return true; } return false; }
+function mbTira(t, k) { const e = MBT[t].esc(); if (e.length <= 1 || MBT[t].tem().length <= MBT[t].n) { SFX.play('nega'); return; } mbSalva(t, e.filter(x => x !== k)); SFX.play('toque'); }
+const mbPulo = k => MB.pulo && MB.pulo.k === k && UI.t - MB.pulo.t < .35 ? 1 + .18*Math.sin(Math.PI*(UI.t - MB.pulo.t)/.35) : 1;
+function mbTx(s, x, y, z, o = {}) { ctx.save(); const f = o.f || FT, w = f === FD ? 400 : o.w || 700; ctx.font = `${w} ${z}px ${f}`; let q = z; const m = ctx.measureText(s).width; if (o.max && m > o.max) { q = z*o.max/m; ctx.font = `${w} ${q}px ${f}`; }
+  ctx.textAlign = o.al || 'left'; ctx.textBaseline = 'middle'; if (o.sombra !== 0) { ctx.fillStyle = o.sombra || 'rgba(10,8,30,.55)'; ctx.fillText(s, x, y + q*.07); } ctx.fillStyle = o.c || '#ffffff'; ctx.fillText(s, x, y); const W = Math.min(m, o.max || m); ctx.restore();
+  const x0 = o.al === 'center' ? x - W/2 : o.al === 'right' ? x - W : x; reg('text', R(x0, y - q*.6, W, q*1.2), { box:o.box, font:q, label:`texto "${s}"`, parent:true }); return W; }
+function mbLinhas(s, z, w, wt = 600) { const L = mbQuebra(s, z, w, wt); if (L.length < 2) return L; let a = w*.4, b = w; for (let i = 0; i < 9; i++) { const m = (a + b)/2; mbQuebra(s, z, m, wt).length > L.length || mbQuebra(s, z, m, wt).some(l => mbLarg(l, z, FT, wt) > m) ? a = m : b = m; } return mbQuebra(s, z, b, wt); }   /* equilibra: nenhuma palavra sozinha no fim */
+const mbLarg = (s, z, f = FT, w = 700) => { ctx.save(); ctx.font = `${w} ${z}px ${f}`; const m = ctx.measureText(s).width; ctx.restore(); return m; };
+const mbNz = (L, z, w) => Math.min(z, ...L.map(q => z*w/mbLarg(MBD[q][0], z)));   /* nomes irmãos no mesmo tamanho */
+function mbQuebra(s, z, w, wt) { ctx.save(); ctx.font = `${wt} ${z}px ${FT}`; const L = []; let a = ''; for (const p of s.split(' ')) { const n = a ? a + ' ' + p : p; if (a && ctx.measureText(n).width > w) { L.push(a); a = p; } else a = n; } L.push(a); ctx.restore(); return L; }
+function mbIc(k, x, y, s, a = 1) { ctx.save(); ctx.globalAlpha *= a; ctx.translate(x, y); const p = mbPulo(k); ctx.scale(p, p); if (mbTipo(k) === 'T') iconFit(ICONE[k], 0, 0, s); else habIcon(k, s*1.12); ctx.restore(); reg('img', R(x - s/2, y - s/2, s, s), { label:`ícone ${k}`, parent:true }); }
+function mbInc(r, fn, s = -.05) { ctx.save(); const cx = r.x + r.w/2, cy = r.y + r.h/2; ctx.translate(cx, cy); ctx.transform(1, 0, s, 1, 0, 0); ctx.translate(-cx, -cy); fn(); ctx.restore(); }
+function mbCorpo(r, c0, c1, rr, o = {}) { ctx.beginPath(); ctx.roundRect(r.x, r.y + 5, r.w, r.h, rr); ctx.fillStyle = 'rgba(6,8,30,.4)'; ctx.fill();
+  const gx = r.x + r.w*(o.gx ?? .5), gy = r.y + r.h*(o.gy ?? .45), g = ctx.createRadialGradient(gx, gy, 0, gx, gy, Math.max(r.w, r.h)*.72); g.addColorStop(0, c0); g.addColorStop(1, c1); ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, rr); ctx.fillStyle = g; ctx.fill();
+  ctx.save(); ctx.clip(); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(r.x, r.y, r.w, 2.5); if (o.dentro) o.dentro(); ctx.restore(); if (o.bw !== 0) { ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, rr); ctx.lineWidth = o.bw || 2; ctx.strokeStyle = o.bc || '#0e1633'; ctx.stroke(); } }
+function mbCheck(x, y, s) { ctx.save(); ctx.beginPath(); ctx.arc(x, y, s/2, 0, 7); ctx.fillStyle = '#177532'; ctx.fill(); ctx.lineWidth = s*.09; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.beginPath(); ctx.moveTo(x - s*.22, y + s*.02); ctx.lineTo(x - s*.05, y + s*.18); ctx.lineTo(x + s*.24, y - s*.16); ctx.lineWidth = s*.13; ctx.lineCap = ctx.lineJoin = 'round'; ctx.stroke(); ctx.restore(); }
+function mbHit(r, fn, label, grupo) { reg('btn', r, { hit:true, label:'botão ' + label, group:grupo }); addHit(r.x + r.w/2, r.y + r.h/2, r.w, r.h, fn); }
+function mbVaga(t, k, x, y, s, o = {}) { const r = R(x - s/2, y - s/2, s, s), rr = t === 'T' ? s*.18 : s/2, [, , a, b] = k ? MBD[k] : [0, 0, '#3a4470', '#232b50'];   /* torre = quadrado; poder = círculo, como nos botões da partida */
+  if (k) mbCorpo(r, a, b, rr); else { ctx.save(); ctx.beginPath(); ctx.roundRect(r.x + 2, r.y + 2, s - 4, s - 4, rr); ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.fill(); ctx.setLineDash([8, 6]); ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.stroke(); ctx.restore(); mbTx('+', x, y, s*.5, { al:'center', f:FD, sombra:0 }); }
+  if (k) mbIc(k, x, y, s*.72); if (o.pulsa) { ctx.save(); ctx.beginPath(); const g = -1 + Math.sin(UI.t*6); ctx.roundRect(r.x - g, r.y - g, s + 2*g, s + 2*g, rr + g); ctx.lineWidth = 4; ctx.strokeStyle = '#ffd23f'; ctx.stroke(); ctx.restore(); }
+  mbHit(r, o.fn, `vaga ${k || 'livre'}`, 'vaga' + t); }
+function mbJogar(r, z) { const going = UI.played && !S.end && S.mode !== 'won' && S.mode !== 'lost', f = btn3d(r, BT.amarelo, jogarAgora, { group:'jogar', label:'botão Jogar' }); mbTx(going ? 'Continuar' : 'Jogar', f.x + f.w/2, f.y + f.h/2, z, { al:'center', f:FD, c:'#2a1a0e', sombra:'rgba(255,248,215,.7)', max:f.w - 30 }); }
+function mbTopo(b, alto) { if (alto) { ctx.save(); ctx.translate(b.x, b.y); ctx.scale(1.75, 1.75); topo(R(0, 0, b.w/1.75, b.h/1.75), 'Montar defesa'); ctx.restore(); return 112; } topo(b, 'Montar defesa'); return TB; }
+const mbB = () => { const alto = UV[3] - UV[1] > 1300, x = UV[0] + UI.inL + SP.md, w = UV[2] - UV[0] - UI.inL - UI.inR - 2*SP.md; return [alto, alto ? R(x, UV[1] + 110, w, UV[3] - UV[1] - 220) : null, x, w]; };
+const vIt = q => LOJA.find(i => i.id === q || i.hab === q), vPreco = q => vIt(q).preco[0], vEst = q => { const D = MBT[mbTipo(q)]; return D.esc().includes(q) ? 'vai' : D.tem().includes(q) ? 'fora' : 'loja'; };
+const vDa = q => cristais() >= vPreco(q);   /* dá para comprar */
+const vAviso = s => { MB.msg = { s, t:UI.t }; SFX.play('nega'); };
+function vBotao(r, s, z, cor, fn) { const f = btn3d(r, cor, fn, { group:'acao', label:'botão ' + s }), cx = f.x + f.w/2, cy = f.y + f.h/2; ctx.save(); ctx.beginPath(); ctx.roundRect(f.x, f.y, f.w, f.h, 6); ctx.clip(); ctx.translate(cx, cy); ctx.scale(f.w/f.h, 1); const g = ctx.createRadialGradient(0, 0, 0, 0, 0, f.h*.62); g.addColorStop(0, 'rgba(255,238,205,.95)'); g.addColorStop(.45, 'rgba(255,226,180,.7)'); g.addColorStop(1, 'rgba(255,214,160,0)'); ctx.fillStyle = g; ctx.fillRect(-f.h, -f.h, 2*f.h, 2*f.h); ctx.restore(); mbTx(s, cx, cy, z, { al:'center', f:FD, c:'#2a1608', sombra:'rgba(255,246,225,.6)', max:f.w - 24 }); }
+const vSom = () => SFX.play('toque');
+function vCadeado(x, y, e, c = '#ffffff') { ctx.save(); ctx.translate(x, y); ctx.scale(e, e); ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-5, 1); ctx.lineTo(-5, -4); ctx.arc(0, -4, 5, Math.PI, 0); ctx.lineTo(5, 1); ctx.stroke(); ctx.beginPath(); ctx.roundRect(-8, -1, 16, 12, 2.5); ctx.fill(); ctx.beginPath(); ctx.arc(0, 5, 2, 0, 7); ctx.fillStyle = '#1b2450'; ctx.fill(); ctx.restore(); }
+function vMais(x, y, s) { ctx.save(); ctx.beginPath(); ctx.arc(x, y, s/2, 0, 7); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.beginPath(); ctx.moveTo(x - s*.22, y); ctx.lineTo(x + s*.22, y); ctx.moveTo(x, y - s*.22); ctx.lineTo(x, y + s*.22); ctx.lineWidth = s*.14; ctx.lineCap = 'round'; ctx.strokeStyle = '#2b3570'; ctx.stroke(); ctx.restore(); }
+function vEtiq(q, xr, cy, z, al = 'right') { const p = vPreco(q), ok = cristais() >= p, w = mbLarg(String(p), z) + z*2.1, h = z*1.45, x = al === 'right' ? xr - w : al === 'center' ? xr - w/2 : xr; ctx.save(); ctx.beginPath(); ctx.roundRect(x, cy - h/2, w, h, h*.28); ctx.fillStyle = ok ? '#1d7a2c' : '#56617e'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.stroke(); ctx.restore(); gem(x + z*.75, cy, z*.46); mbTx(String(p), x + z*1.4, cy + 1, z); return w; }
+function vCorpo(r, q, est, rr, o = {}) { const [, , a, z] = MBD[q];
+  if (est === 'loja') { ctx.save(); ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, rr); ctx.fillStyle = 'rgba(14,26,84,.5)'; ctx.fill(); ctx.restore(); ctx.save(); ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, rr); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.stroke(); ctx.restore(); return; }
+  const fora = est === 'fora', p = fora ? 2 : est === 'sai' ? 2.5 + Math.sin(UI.t*6) : est === 'entra' ? 6 : 3; mbCorpo(r, fora ? vMix(a, '#8b93b8', .6) : a, fora ? vMix(z, '#4a5279', .7) : z, rr, { gx:o.gx ?? .5, gy:o.gy ?? .35, bc:fora ? 'rgba(255,255,255,.4)' : est === 'vai' ? '#8ff0a8' : '#ffffff', bw:p, dentro:() => { vArte(r, q, fora ? .5 : 1, o.lado); if (o.dentro) o.dentro(); } }); }
+const vMix = (a, b, t) => { const n = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), A = n(a), B = n(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v)*t).toString(16).padStart(2, '0')).join(''); };
+function vSombra(x0, y0, x1, y1, op, z) { const c = vMix(z, '#0a0a2c', .72), m = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)).join(','); const g = ctx.createLinearGradient(x0, y0, x1, y1); for (let i = 0; i <= 8; i++) { const t = i/8; g.addColorStop(t, `rgba(${m},${(op*t*t*(3 - 2*t)).toFixed(3)})`); } return g; }
+const VB_FX = { mago:'estrela', fogo:'brasa', gelo:'floco', mira:'risco', alqui:'bolha', druida:'folha', raio:'estrela', meteoro:'brasa', tempo:'estrela', escudo:'estrela', terremoto:'pedra', vendaval:'risco', bencao:'estrela' };
+function vArte(r, q, f, lado) { const im = IM[mbTipo(q) === 'T' ? ICONE[q] : HAB_ICONE[q]], cl0 = MBD[q][2]; ctx.save();
+  if (im && im.width) { const s = r.h*1.75, e = s/Math.max(im.width, im.height); ctx.save(); ctx.globalAlpha *= .13*f; ctx.translate(lado ? r.x + r.w*.8 : r.x + r.w*.5, r.y + r.h*.52); ctx.rotate(-.18); ctx.drawImage(im, -im.width*e/2, -im.height*e/2, im.width*e, im.height*e); ctx.restore(); }
+  const tp = VB_FX[q], h = [...q].reduce((a, c) => a*31 + c.charCodeAt(0) | 0, 7), rnd = i => { const v = Math.sin(h*.013 + i*78.233)*43758.5453; return v - Math.floor(v); }, sobe = tp === 'brasa' || tp === 'bolha', cai = tp === 'floco' || tp === 'folha';
+  for (let i = 0; i < 9; i++) { const v = .03 + .03*rnd(i + 20), fa = (rnd(i + 40) + UI.t*v) % 1, x = r.x + r.w*(.04 + .92*rnd(i)) + (cai || sobe ? Math.sin(UI.t*.8 + i)*5 : 0), y = r.y + r.h*(sobe ? 1.05 - 1.1*fa : cai ? -.05 + 1.1*fa : .08 + .84*rnd(i + 60)), z = 3 + 4*rnd(i + 80), br = sobe || cai ? Math.sin(Math.PI*fa) : .35 + .65*Math.abs(Math.sin(UI.t*(.6 + rnd(i)) + i*2));
+    ctx.save(); ctx.globalAlpha *= .55*f*br; ctx.translate(x, y); ctx.fillStyle = ctx.strokeStyle = tp === 'brasa' ? '#ffe08a' : tp === 'folha' ? '#d8f29a' : vMix(cl0, '#ffffff', .65); ctx.lineCap = 'round'; ctx.lineWidth = 1.6;
+    if (tp === 'floco' && i % 3) { ctx.rotate(i + UI.t*.15); for (let a = 0; a < 3; a++) { ctx.rotate(Math.PI/3); ctx.beginPath(); ctx.moveTo(-z*1.2, 0); ctx.lineTo(z*1.2, 0); ctx.stroke(); } }
+    else if (tp === 'brasa' || tp === 'pedra') { ctx.beginPath(); ctx.arc(0, 0, z*.42, 0, 7); ctx.fill(); }
+    else if (tp === 'bolha') { ctx.beginPath(); ctx.arc(0, 0, z*.85, 0, 7); ctx.stroke(); }
+    else if (tp === 'folha') { ctx.rotate(i + Math.sin(UI.t*.7 + i)*.5); ctx.beginPath(); ctx.moveTo(-z*1.2, 0); ctx.quadraticCurveTo(0, -z, z*1.2, 0); ctx.quadraticCurveTo(0, z, -z*1.2, 0); ctx.fill(); }
+    else if (tp === 'risco') { ctx.beginPath(); ctx.moveTo(-z*2.2, 0); ctx.lineTo(z*2.2, 0); ctx.stroke(); }
+    else { const u = z*1.35; ctx.beginPath(); ctx.moveTo(0, -u); ctx.quadraticCurveTo(0, 0, u, 0); ctx.quadraticCurveTo(0, 0, 0, u); ctx.quadraticCurveTo(0, 0, -u, 0); ctx.quadraticCurveTo(0, 0, 0, -u); ctx.fill(); }
+    ctx.restore(); } ctx.restore(); }
+function vDisco(x, y, s, c) { ctx.save(); ctx.beginPath(); ctx.arc(x, y, s*.5, 0, 7); ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = s*.07; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.restore(); }
+function vSetas(x, y, s) { vDisco(x, y, s, '#1b2a6b'); ctx.save(); ctx.translate(x, y); ctx.scale(s/30, s/30); ctx.strokeStyle = ctx.fillStyle = '#ffffff'; ctx.lineWidth = 2.8; ctx.lineCap = 'round'; for (const d of [1, -1]) { ctx.save(); ctx.scale(d, d); ctx.beginPath(); ctx.moveTo(-7, -4); ctx.lineTo(3, -4); ctx.stroke(); ctx.beginPath(); ctx.moveTo(9, -4); ctx.lineTo(2.5, -8.5); ctx.lineTo(2.5, .5); ctx.fill(); ctx.restore(); } ctx.restore(); }
+function vSelo(est, q, x, y, s) { if (est === 'vai') mbCheck(x, y, s); else if (est === 'fora') vMais(x, y, s*.94); else if (est === 'sai') vSetas(x, y, s*1.08); else if (est === 'loja') { vDisco(x, y, s, '#1b2a6b'); vCadeado(x, y - s*.03, s/36); } }
+function vCartaoH(r, q, k, est, nz) { const [nome, fr] = MBD[q], is = Math.min(r.h - 28*k, r.w*.35, 150*k), tx = r.x + 14*k + is + 14*k, w = r.x + r.w - tx - 12*k;
+  mbInc(r, () => vCorpo(r, q, est, 8, { gx:.22, gy:.5, lado:true, dentro:est === 'loja' ? null : () => { ctx.fillStyle = vSombra(r.x + is*.2, 0, r.x + r.w*.8, 0, .72, est === 'fora' ? vMix(MBD[q][3], '#4a5279', .6) : MBD[q][3]); ctx.fillRect(r.x, r.y, r.w, r.h); } }));
+  mbIc(q, r.x + 14*k + is/2, r.y + r.h/2, is, est === 'loja' ? .5 : 1); const loja = est === 'loja' && vDa(q), L = loja ? [] : mbLinhas(fr, 22*k, w), hT = 30*k + L.length*26*k + (loja ? 36*k : 0), y0 = r.y + (r.h - hT)/2 + 14*k, s = 30*k;
+  mbTx(nome, tx, y0, nz, { max:w - (est === 'entra' || est === 'sai' ? 0 : s) }); L.forEach((l, i) => mbTx(l, tx, y0 + 29*k + i*26*k, 22*k, { w:600, max:w })); if (loja) vEtiq(q, tx, y0 + 38*k, 21.5*k, 'left');
+  vSelo(est, q, r.x + r.w - 25*k, r.y + 24*k, s); }
+function vCartaoV(r, q, k, est, nz, semFr, semP) { const [nome, fr] = MBD[q], noite = est === 'loja', loja = noite && !semP && vDa(q), wN = r.w - 12*k, LN = semFr ? (mbLarg(nome, nz) > wN ? nome.split(' ').length > 2 ? [nome.split(' ')[0], nome.split(' ').slice(1).join(' ')] : nome.split(' ') : [nome]) : [nome], LF = semFr ? [] : mbLinhas(fr, 22*k, r.w - 20*k), hT = LN.length*nz*1.06 + LF.length*26*k + (loja ? 33*k : 0) + 8*k, is = Math.min(r.h - hT - 18*k, r.w*.72, 190*k), cx = r.x + r.w/2, cy = r.y + 7*k + (r.h - hT - 7*k)/2;
+  vCorpo(r, q, est, 10, { dentro:noite ? null : () => { ctx.fillStyle = vSombra(0, r.y + r.h*.3, 0, r.y + r.h - hT*.45, .8, est === 'fora' ? vMix(MBD[q][3], '#4a5279', .6) : MBD[q][3]); ctx.fillRect(r.x, r.y, r.w, r.h); } });
+  mbIc(q, cx, cy, is, est === 'loja' ? .5 : 1); let y = r.y + r.h - hT + nz*.5; if (hT) LN.forEach(l => { mbTx(l, cx, y, nz, { al:'center', max:r.w - 4*k }); y += nz*1.06; }); y += 11*k - nz*.5 + (semFr ? 0 : 4*k); LF.forEach(l => { mbTx(l, cx, y, 22*k, { al:'center', w:600, max:r.w - 12*k }); y += 26*k; });
+  if (loja && vDa(q)) vEtiq(q, cx, r.y + r.h - 21*k, 21.5*k, 'center'); else if (noite && vDa(q)) vEtiq(q, r.x + 8*k, r.y + 22*k, 21.5*k, 'left'); const s = semFr ? 27*k : 32*k; vSelo(est, q, r.x + r.w - s*.72, r.y + s*.72, s); }
+function vToque(q) { const t = mbTipo(q), e = vEst(q), tr = MB.troca; MB.msg = null;
+  if (tr) { if (tr.t === t && e === 'vai') { mbTroca(t, q, tr.entra); return; } if (tr.t === t && e === 'fora' && q !== tr.entra) { tr.entra = q; vSom(); return; } MB.troca = null; vSom(); return; }
+  if (MB.compra) { MB.compra = e === 'loja' && MB.compra !== q ? q : null; vSom(); return; }
+  if (e === 'vai') { const D = MBT[t]; if (D.esc().length <= 1) { vAviso(`Escolha pelo menos ${t === 'T' ? 'uma torre' : 'um poder'}`); return; } if (D.tem().length <= D.n) { vAviso(t === 'T' ? 'Libere outra torre para poder trocar' : 'Libere outro poder para poder trocar'); return; } mbTira(t, q); return; }
+  if (e === 'fora') { if (t === 'P' && MBT.P.esc().length < MBT.P.n) MB.msg = { s:VL[q], t:UI.t }; if (!mbPoe(t, q)) { MB.troca = { t, entra:q }; vSom(); } return; }
+  MB.compra = q; vSom(); }
+function vCompra() { const q = MB.compra, it = vIt(q), p = vPreco(q), t = mbTipo(q); if (cristais() < p) { SFX.play('nega'); return; } const cheia = MBT[t].esc().length >= MBT[t].n, L = SAVE.get('loja', {}), antes = MBT[t].esc().slice(); L[it.id] = 1; SAVE.set('loja', L); SAVE.set('cristais', cristais() - p); SAVE.set(MBT[t].ch, cheia ? antes : [...antes, q]); lojaSync(); SFX.play('compra'); MB.compra = null; if (cheia) MB.troca = { t, entra:q }; else MB.pulo = { k:q, t:UI.t }; }   /* comprou com vaga: já entra. Cheia: já pergunta quem sai */
+const vEstV = q => { const e = vEst(q), tr = MB.troca; return !tr ? e : tr.entra === q ? 'entra' : tr.t === mbTipo(q) && e === 'vai' ? 'sai' : e; };
+const vApaga = q => { const tr = MB.troca; if (MB.compra) return MB.compra !== q; if (!tr) return false; const e = vEstV(q); return e !== 'entra' && e !== 'sai'; };
+function vItem(q, r, k, fn, inc, gr) { const est = vEstV(q); ctx.save(); if (vApaga(q)) ctx.globalAlpha = .38; if (est === 'entra') { ctx.save(); ctx.shadowColor = 'rgba(255,255,255,.95)'; ctx.shadowBlur = 26*DPR; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.roundRect(r.x + 4, r.y + 4, r.w - 8, r.h - 8, 10); ctx.fill(); ctx.restore(); } fn(est); ctx.restore(); if (MB.compra === q) mbInc(r, () => { ctx.beginPath(); ctx.roundRect(r.x - 1, r.y - 1, r.w + 2, r.h + 2, 11); ctx.lineWidth = 4; ctx.strokeStyle = '#ffffff'; ctx.stroke(); }, inc ? undefined : 0); mbHit(r, () => vToque(q), 'cartão ' + MBD[q][0], 'cartao' + (gr || 0)); }
+function vRod(r, alto, k) { const q = MB.compra, tr = MB.troca, bh = alto ? 116 : 84, z = alto ? 50 : 34, y1 = r.y + r.h/2;
+  if (q) { const p = vPreco(q), fal = p - cristais(), is = alto ? 150 : 78, yt = alto ? r.y + 88 : y1 + 2, tx = r.x + is + 16, bw = alto ? r.w/2 - 10 : 214, by = alto ? r.y + r.h - bh - 8 : y1 - bh/2, xb = alto ? r.x : r.x + r.w - 2*bw - 12, wt = (alto ? r.x + r.w : xb) - tx - 14; mbIc(q, r.x + is/2, yt, is); mbTx(MBD[q][0], tx, yt - (alto ? 44 : 27), 30*k, { max:wt }); mbLinhas(VL[q], 21.5*k, wt).slice(0, 2).forEach((l, i) => mbTx(l, tx, yt + (alto ? 4 : 3) + i*26*k, 21.5*k, { w:600, max:wt }));
+    const zz = z*.8, ok = fal <= 0, rb = R(xb, by, bw, bh); if (ok) { const f = btn3d(rb, BT.verde, vCompra, { group:'acao', label:'botão Comprar' }), s = `Comprar ${p}`, w = mbLarg(s, zz, FD, 400) + zz*1.15, x0 = f.x + (f.w - w)/2; mbTx(s, x0, f.y + f.h/2, zz, { f:FD }); gem(x0 + w - zz*.4, f.y + f.h/2, zz*.5); }
+    else { const zf = 21.5*k, xf = tx + mbLarg(MBD[q][0], 30*k) + 14*k, yf = yt - (alto ? 44 : 27), s = `Faltam ${fal}`, w = mbLarg(s, zf) + zf*2.25; ctx.save(); ctx.beginPath(); ctx.roundRect(xf, yf - zf*.72, w, zf*1.44, zf*.72); ctx.fillStyle = '#56617e'; ctx.fill(); ctx.restore(); mbTx(s, xf + zf*.55, yf + 1, zf); gem(xf + w - zf*1.05, yf, zf*.45); vBotao(rb, 'Ir à loja', zz, BT.amarelo, () => { MB.compra = null; UI.aba = MBT[mbTipo(q)].loja; UI.modal = null; go('loja'); }); }
+    vBotao(R(xb + bw + 12, by, bw, bh), 'Cancelar', zz, BT.madeira, () => { MB.compra = null; }); return true; }
+  if (tr) { const bw = alto ? 380 : 230, s = vPerg(tr); if (alto) { mbTx(s, r.x + r.w/2, r.y + 66, 46, { al:'center', f:FD, max:r.w }); vBotao(R(r.x + (r.w - 520)/2, r.y + r.h - bh - 8, 520, bh), 'Cancelar', z, BT.madeira, () => { MB.troca = null; }); } else { mbTx(s, r.x + 4, y1, 32, { f:FD, max:r.w - bw - 24 }); vBotao(R(r.x + r.w - bw, y1 - bh/2, bw, bh), 'Cancelar', z, BT.madeira, () => { MB.troca = null; }); } return true; }
+  return false; }
+const mbArt2 = q => (['mira', 'meteoro', 'tempo', 'bencao'].includes(q) ? 'a ' : 'o ') + MBD[q][0];
+const vPerg = tr => `Trocar qual ${tr.t === 'T' ? 'torre' : 'poder'} ${mbArt2(tr.entra).replace(/^a /, 'pela ').replace(/^o /, 'pelo ')}?`;
+const vMsg = () => MB.msg && UI.t - MB.msg.t < 2.6 ? MB.msg.s : null;
+function vFundo(b, alto) { C = CLOJA; fundoC(); C = null; ctx.save(); const W = UV[2] - UV[0], H = UV[3] - UV[1], cx = UV[0] + W/2, cy = UV[1] + H*.42, g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(W, H)*.6); g.addColorStop(0, 'rgba(110,190,255,.42)'); g.addColorStop(.55, 'rgba(40,90,210,.1)'); g.addColorStop(1, 'rgba(8,14,60,.6)'); ctx.fillStyle = g; ctx.fillRect(UV[0], UV[1], W, H); ctx.fillStyle = 'rgba(8,12,44,.5)'; ctx.fillRect(UV[0], UV[1], W, b.y - UV[1] + (alto ? 116 : TB + 4)); ctx.restore(); return mbTopo(b, alto); }
+function vPeFundo(y) { ctx.save(); const g = ctx.createLinearGradient(0, y - 12, 0, y); g.addColorStop(0, 'rgba(4,8,36,0)'); g.addColorStop(1, 'rgba(4,8,36,.4)'); ctx.fillStyle = g; ctx.fillRect(UV[0], y - 12, UV[2] - UV[0], 12); const h = ctx.createLinearGradient(0, y, 0, UV[3]); h.addColorStop(0, '#22327c'); h.addColorStop(1, '#0c1336'); ctx.fillStyle = h; ctx.fillRect(UV[0], y, UV[2] - UV[0], UV[3] - y); ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fillRect(UV[0], y, UV[2] - UV[0], 2); ctx.restore(); }
+function vAbas(xr, cy, k, semN) { let x = xr; for (const t of ['P', 'T']) { const D = MBT[t], z = 27*k, s = semN ? D.nome : `${D.nome} ${D.esc().length}/${D.n}`, w = Math.max(...['T', 'P'].map(j => mbLarg(semN ? MBT[j].nome : `${MBT[j].nome} ${MBT[j].esc().length}/${MBT[j].n}`, z, FD, 400))) + 34*k, h = 50*k, on = MB.aba === t; if (on) { ctx.save(); ctx.beginPath(); ctx.roundRect(x - w, cy - h/2, w, h, 10*k); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.restore(); } mbTx(s, x - w/2, cy, z, { al:'center', f:FD, c:on ? '#1b2a6b' : '#ffffff', sombra:on ? 0 : undefined }); mbHit(R(x - w, cy - 30*k, w, 76*k), () => { MB.aba = t; MB.troca = MB.compra = MB.msg = null; vSom(); }, 'aba ' + D.nome, 'abas'); x -= w + 6*k; } return x; }
+const vSaldo = (xr, cy, z) => { const s = String(cristais()), w = mbLarg(s, z) + z*1.5; mbTx(s, xr, cy, z, { al:'right' }); gem(xr - w + z*.55, cy, z*.5); return xr - w; };
+const vFecha = () => addHit(UW/2, UH/2, UW*4, UH*8, () => { if (MB.troca || MB.compra) vSom(); MB.troca = MB.compra = null; });
+function drawMontar(b0) { ctx.save(); const [alto, ba, x, w] = mbB(), b = alto ? ba : R(x, b0.y, w, b0.h), k = alto ? 1.5 : 1, CB = vFundo(b, alto), t = MB.aba, D = MBT[t], tr = MB.troca; if (alto) { vSaldo(b.x + b.w - 6, b.y + CB/2, 44); vAbas(b.x + b.w, b.y + CB + 52, 1.5, true); } else { const xa = vAbas(b.x + b.w, b.y + CB/2, 1, true); vSaldo(xa - 14, b.y + CB/2, 26); }
+  const vs = alto ? 136 : 80, y0 = b.y + CB + (alto ? 112 : 16), BH = alto ? 2*vs + 160 : vs + 36, by = b.y + b.h - BH, cols = alto ? 2 : t === 'T' ? 3 : 4, rows = Math.ceil(D.todos.length/cols), g = alto ? 24 : 16, hh = Math.min(400, (by - 28 - y0 - (rows - 1)*g)/rows), cw = (b.w - (cols - 1)*g - 8)/cols, tn = t === 'P', nz = tn ? Math.min(26*k, mbNz(D.todos, 26*k, cw - 24*k)) : Math.max(21.5*k, mbNz(D.todos, 27*k, cw*.56 - 52*k));
+  D.todos.forEach((q, i) => { const lin = Math.floor(i/cols), falta = cols - Math.min(cols, D.todos.length - lin*cols), r = R(b.x + 4 + (i % cols + falta/2)*(cw + g), y0 + lin*(hh + g), cw, hh); vItem(q, r, k, est => tn || alto ? vCartaoV(r, q, k, est, nz, tn, tn) : vCartaoH(r, q, k, est, nz), !tn && !alto, lin); });
+  vPeFundo(by - 8); const area = R(b.x + 4, by, b.w - 8, BH); if (MB.compra) { vRod(area, alto, k); vFecha(); ctx.restore(); return; }
+  const lin = (tp, vx, vy) => { const d = MBT[tp], e = d.esc(), on = tr && tr.t === tp, m = !tr && tp === t && vMsg(); ctx.save(); if (tr ? tp === 'T' || alto : true) mbTx(tr ? (alto ? on ? vPerg(tr) : `${d.nome} ${e.length}/${d.n}` : vPerg(tr)) : m || `${d.nome} ${e.length}/${d.n}`, vx + 2, vy + 13*k, on ? 25*k : 23*k, { f:on || tr && !alto ? FD : FT }); if (tr && !on) ctx.globalAlpha = .3; for (let i = 0; i < d.n; i++) { const q = e[i]; mbVaga(tp, q, vx + vs/2 + i*(vs + 10), vy + 33*k + vs/2, vs, { fn:() => { if (on && q) mbTroca(tp, q, tr.entra); else if (tr) MB.troca = null; else if (MB.aba !== tp) { MB.aba = tp; vSom(); } else if (q) vToque(q); else vAviso('Escolha um cartão com +'); } }); } ctx.restore(); return vx + d.n*(vs + 10); };
+  const acao = (r, z) => tr ? vBotao(r, 'Cancelar', z*.85, BT.madeira, () => { MB.troca = null; }) : mbJogar(r, z);
+  if (alto) { lin('T', b.x + 4, by + 4); const yp = by + vs + 74; lin('P', b.x + 4, yp); acao(R(b.x + b.w - 410, yp + 33*k + vs/2 - 62, 400, 124), 62); } else { const x2 = lin('T', b.x + 4, by); lin('P', x2 + 18, by); const x3 = b.x + 4 + 7*(vs + 10) + 18; acao(R(x3 + 8, by + 18, b.x + b.w - x3 - 16, 88), 42); }
+  vFecha(); ctx.restore(); }
 const habNivelSalvo = k => Math.max(1, Math.min(3, lojaLv('hab_' + k)));
-function montarBtn(r, b) { if (!podeMontar()) return; btn('Montar build', r, () => go('montar'), { box:b, group:'montar' }); }
+function montarBtn(r, b) { if (!podeMontar()) return; vBotao(r, 'Montar defesa', 30, BT.madeira, () => go('montar')); }
 // missões do dia: uma fácil, uma média e uma difícil (e a da semana, quando há), com faixa da cor do nível,
 // arte do monstro + efeito, barra, prêmio em diamante e XP da trilha; uma troca grátis por dia; ao pegar, os diamantes voam até o saldo
 function drawMissoes(b) { topo(b, 'Missões do dia'); const L = PROG.missoes(), N = L.length, top0 = b.y + TB + SP.md, h = Math.min(340, b.y + b.h - top0), top = top0 + Math.max(0, (b.y + b.h - top0 - h)/2 - SP.md),   /* cartões no meio do espaço livre */ cw = Math.min(N > 3 ? 240 : 300, (b.w - (N - 1)*SP.md)/N), x0 = b.x + (b.w - N*cw - (N - 1)*SP.md)/2;
@@ -3805,7 +3874,6 @@ const BEST_PODERES = [
   { id:'h_escudo', hab:'escudo', ic:'ic_escudo', nome:'Escudo', frase:'Protege torres e o portão.', uso:'Escolha uma torre ou o portão.' },
   { id:'h_terremoto', hab:'terremoto', ic:'ic_terremoto', nome:'Terremoto', frase:'O chão treme e prende os monstros.', uso:'Toque onde o chão vai tremer.' },
   { id:'h_vendaval', hab:'vendaval', ic:'ic_vendaval', nome:'Vendaval', frase:'Um vento forte empurra os monstros para trás.', uso:'Toque onde o vento vai soprar.' },
-  { id:'h_reparo', hab:'reparo', ic:'ic_reparo', nome:'Reparo', frase:'Conserta as torres.', uso:'Toque no botão: vale para todas.' },
   { id:'h_bencao', hab:'bencao', ic:'ic_bencao', nome:'Bênção da sorte', frase:'Os monstros dão mais ouro por um tempo.', uso:'Toque no botão: vale para o mapa todo.' },
   { id:'h_tempo', hab:'tempo', ic:'ic_tempo', nome:'Ampulheta', frase:'Congela os monstros por 4 segundos.', uso:'Toque no botão: vale para todos.' },
   { id:'a_balista', tipo:'balista', ic:'ic_balista', nome:'Lançador', frase:'Lança grande que atravessa vários.', uso:'Fica no castelo, num lugar fixo.' },
