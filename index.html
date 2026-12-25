@@ -439,7 +439,7 @@ const HAB_LIBERADAS = [];
 const PROG = criarProgresso({ SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cristais: () => cristais(), S: () => S,
   tipos: () => ({ todos:TIPOS, faltam:TIPOS.filter(k => LOJA.some(it => it.id === k) && !lojaLv(k)) }), nomeTipo: k => TT[k].nome,
 
-  torresOk: () => tiposOk(), visto: k => bestTem(k), ondaMax: () => Math.max(SAVE.get('ondaMax', 0), SAVE.get('melhor', {}).onda || 0, ...SAVE.get('placar', []).map(e => e.onda || 0)),
+  torresOk: () => torrePosse(), visto: k => bestTem(k), ondaMax: () => Math.max(SAVE.get('ondaMax', 0), SAVE.get('melhor', {}).onda || 0, ...SAVE.get('placar', []).map(e => e.onda || 0)),
   progrediu: () => { if (S && UI.screen === 'game') S.missaoMais = .8; },
   completou: m => { if (S && UI.screen === 'game') { S.missaoOk = { m, t:0 }; SFX.play('brilho', { vary:0 }); } } });   /* missão completa no meio da partida: o aviso desce no alto */
 const lojaLv = id => SAVE.get('loja', {})[id] || 0;
@@ -504,7 +504,15 @@ async function confirmarPacote(p) { UI.modal = { tipo:'pagando', p, t:UI.modal ?
 
 // o que a loja muda no jogo
 const tiposOk = () => { if (S && S.tiposTeste) return TIPOS; const so = PROG.regra('so'), em = PROG.regra('emprestada'); if (so) return [so.tipo];   /* desafios de torre: só uma, ou uma emprestada */
-  return TIPOS.filter(k => !LOJA.some(it => it.id === k) || lojaLv(k) || (em && em.tipo === k)); };
+  const M = torreMontagem(); return em && !M.includes(em.tipo) ? TIPOS.filter(k => M.includes(k) || k === em.tipo) : M; };   /* a emprestada do desafio vem além das 4 da build */
+// build (25/12): o jogador leva até 4 tipos de torre e 3 poderes; só o que está na build aparece na partida
+const VAGAS_T = 4;
+const torrePosse = () => TIPOS.filter(k => !LOJA.some(it => it.id === k) || lojaLv(k));
+function torreMontagem() { const tem = torrePosse(); if (tem.length <= VAGAS_T) return tem; const sv = SAVE.get('montagemTorres', null) || [], esc = sv.filter(k => tem.includes(k)).slice(0, VAGAS_T);
+  if (!esc.length) return tem.slice(0, VAGAS_T); return TIPOS.filter(k => esc.includes(k)); }   /* sem escolha salva: as 4 primeiras; com escolha, vaga livre fica livre */
+function torreToggle(k) { const tem = torrePosse(); if (!tem.includes(k)) return false; let esc = torreMontagem();
+  if (esc.includes(k)) { if (esc.length <= 1) return false; esc = esc.filter(x => x !== k); } else { if (esc.length >= VAGAS_T) return false; esc = [...esc, k]; } SAVE.set('montagemTorres', esc); return true; }
+const podeMontar = () => torrePosse().length > VAGAS_T || habPosse().length > VAGAS;   /* só aparece quando há o que escolher */
 const armaOk = i => !!lojaLv(ARMA_SPOT[i]);
 const maxLvl = () => S && S.lvlTeste || 2 + lojaLv('nivel3');   // 3, 4 (caminho A ou B) e 5 (o caminho mais forte)
 // números grandes com K: 1.250 vira 1,2K (cabe na pílula); abaixo de mil fica inteiro
@@ -1894,7 +1902,7 @@ function habLivre(xs, y, r, step) { const hs = HUD.s, n = xs.length, bate = (x, 
   const a = Math.max(VR[0], HUD.x + PAINEL.w*hs) + r + 4*hs, b = BTN.sound.x - BTN.sound.r - 8*hs - r - (n - 1)*step, meio = (xs[0] + xs[n - 1])/2; let melhor = null;
   for (let x0 = a; x0 <= b; x0 += 4) { const c = xs.map((_, i) => x0 + i*step); if (c.some(x => bate(x, y))) continue; const d = Math.abs(x0 + (n - 1)*step/2 - meio); if (!melhor || d < melhor.d) melhor = { c, d }; }
   if (melhor) return melhor.c;
-  const yb = Math.min(VR[3], SEG[3]) - r - 4*hs, fim = BTN.wave.x - BTN.wave.r - 12*hs - 200*hs - r - (n - 1)*step;   // pé da tela, antes do aviso da onda
+  const yb = Math.min(VR[3], SEG[3]) - r - 14*hs, fim = BTN.wave.x - BTN.wave.r - 12*hs - 200*hs - r - (n - 1)*step;   // pé da tela, antes do aviso da onda
   for (let x0 = Math.max(VR[0], SEG[0]) + r + 10*hs; x0 <= fim; x0 += 4) { const c = xs.map((_, i) => x0 + i*step); if (!c.some(x => bate(x, yb))) return c.map(x => ({ x, y:yb })); }
   return xs; }
 function drawHab() { if (S.mode === 'won' || S.mode === 'lost') return; const hs = HUD.s, bs = habBtns();
@@ -2619,8 +2627,8 @@ function drawSaguao(b) { const t = UI.t, zoom = 1.03 + .02*Math.sin(t*.35), Q = 
   const fr = R(jr.x, dr.y - SP.md - 14 - AH, jw, AH), er = R(jr.x, fr.y - SP.md - 14 - AH, jw, AH)   /* mesmo vão de fases → desafio: a coluna mantém o ritmo (revisor, 24/12) */, py = er.y - SP.md - 14 - 64 + 6;   /* +14: o selo do tempo fica sobre a borda de cima do cartão */   /* fim de semana em cima das fases */   /* presente → fases: o mesmo vão que sobra entre fases e o selo do desafio */   /* fases em cima do desafio */
   fdsCard(er, b); faseCard(fr, b); desafioCard(dr, b);   /* vão maior entre os dois: o selo de estrelas do desafio fica sobre a borda de cima dele */ jogarBtn(jr, b, `Meta: onda ${est}`);
   presenteBtn(py >= b.y + TB + SP.sm ? R(er.x, py, jw, 64) : R(b.x, b.y + b.h - 2*Q - gap - (BS ? SP.md : SP.sm) - 64, 2*Q + gap, 64), b);   /* tela baixa: o presente vai para cima dos atalhos */
-  { const baixo = !(py >= b.y + TB + SP.sm) && PROG.presentes(), my = b.y + b.h - 2*Q - gap - (BS ? SP.md : SP.sm) - 56 - (baixo ? 64 + (BS ? SP.md : SP.sm) : 0); montarBtn(R(b.x, my, 2*Q + gap, 56), b);
-    if (mapasLiberados().length > 1) { const ym = (habPosse().length > VAGAS ? my : baixo ? my + 56 : b.y + b.h - 2*Q - gap) - SP.md - AH; mapaCard(R(b.x, Math.max(b.y + TB + SP.sm, ym), 2*Q + gap, AH), b); } } }   /* mapa (com o pântano aberto): na coluna da esquerda, em cima do botão de poderes (ou dos atalhos) */   /* poderes: botão em cima dos atalhos, só quando há mais de 3 poderes */
+  { const baixo = !(py >= b.y + TB + SP.sm) && PROG.presentes(), my = b.y + b.h - 2*Q - gap - (BS ? SP.md : SP.sm) - 64 - (baixo ? 64 + (BS ? SP.md : SP.sm) : 0); montarBtn(R(b.x, my, 2*Q + gap, 64), b);   /* 64: 44 px de toque no celular pequeno */
+    if (mapasLiberados().length > 1) { const ym = (podeMontar() ? my : baixo ? my + 64 : b.y + b.h - 2*Q - gap) - SP.md - AH; mapaCard(R(b.x, Math.max(b.y + TB + SP.sm, ym), 2*Q + gap, AH), b); } } }   /* mapa (com o pântano aberto): na coluna da esquerda, em cima do botão de poderes (ou dos atalhos) */   /* build: botão em cima dos atalhos, só quando há mais de 4 torres ou de 3 poderes */
 
 // ---- mapa de fases: 10 por capítulo num caminho; a escolhida mostra o traço, as ondas e a meta embaixo, com o botão de jogar ----
 const TRACO_ARTE = { pressa:{ ic:'relogio' }, noite:{ ic:'lua' }, enxame:{ mon:'aranha' }, pobre:{ ic:'moeda' }, inverno:{ ic:'ic_gelo' }, neblina:{ nuvem:true }, meteoros:{ ic:'ic_meteoro' }, descanso:{ ic:'relogio' } };
@@ -2671,16 +2679,32 @@ function drawFases(b) { const N = PROG.FASES_CAP, c = UI.faseCap || 1, n0 = (c -
   if (ab) { const q = btn3d(br, BT.amarelo, () => jogarFase(n), { box:b, group:'jogarFase', label:'botão jogar fase' }); dlabel(PROG.estFase(n) ? 'Jogar de novo' : 'Jogar', R(q.x, q.y, q.w, q.h), 32, { box:b, parent:true }); }
   else { const q = btn3d(br, BT.cinza, null, { box:b }); dlabel(!aberto ? (k => k > 1 ? `Faltam ${k} estrelas` : 'Falta 1 estrela')(PROG.estCap(c) - PROG.totalEst()) : `Vença a fase ${n - 1}`, R(q.x + SP.sm, q.y, q.w - 2*SP.sm, q.h), 24, { box:b, parent:true }); } }
 
-// montar poderes: o jogador escolhe até 3 dos poderes que tem para levar à partida
-function drawMontar(b) { topo(b, 'Montar poderes'); const tem = habPosse(), esc = habMontagem(), N = HAB_ORDEM.length, cols = 4, rows = Math.ceil(N/cols), top = b.y + TB + SP.sm;
-  dlabel(`Vagas: ${esc.length}/${VAGAS} · toque para levar ou tirar`, R(b.x, top, b.w, 36), 26, { box:b }); const y0 = top + 36 + SP.sm, gap = SP.md, hh = Math.min(150, (b.y + b.h - y0 - SP.md - (rows - 1)*gap)/rows), cw = Math.min(210, (b.w - (cols - 1)*gap)/cols), x0 = b.x + (b.w - cols*cw - (cols - 1)*gap)/2;
-  HAB_ORDEM.forEach((k, i) => { const r = R(x0 + (i % cols)*(cw + gap), y0 + Math.floor(i/cols)*(hh + gap), cw, hh), tenho = tem.includes(k), vai = esc.includes(k), pad = SP.sm;
-    const f = btn3d(r, !tenho ? BT.ardosia : vai ? BT.verde : BT.madeira, () => { if (!tenho) { SFX.play('nega'); return; } if (!montarToggle(k)) SFX.play('nega'); else SFX.play('toque'); }, { box:b, group:'montar' + Math.floor(i/cols), label:`botão ${tenho ? (vai ? 'tirar' : 'levar') : 'bloqueado'} ${k}` });
-    const ic = Math.min(60, f.h*.42); ctx.save(); if (!tenho) ctx.globalAlpha = .5; ctx.translate(f.x + f.w/2, f.y + pad + ic/2 + 2); habIcon(k, ic); ctx.restore();
-    dlabel(HAB[k].nome, R(f.x + pad, f.y + pad + ic + 4, f.w - 2*pad, f.h*.2), Math.min(24, f.h*.17), { box:f, parent:true });
-    dlabel(!tenho ? 'Compre na loja' : vai ? `Nível ${habNivelSalvo(k)} ✓` : `Nível ${habNivelSalvo(k)}`, R(f.x + pad, f.y + f.h - pad - 28, f.w - 2*pad, 28), 22, { box:f, parent:true }); }); }
+// montar build: em cima, as vagas (4 torres e 3 poderes), que também trocam a lista de baixo; embaixo, tudo o que existe, para levar ou tirar
+function drawMontar(b) { const alto = UV[3] - UV[1] > 1300, Hb = Math.min(1480, UV[3] - UV[1] - 60), tf = alto ? { font:FT, weight:700 } : {};   /* tf: em pé a letra é maior, mas segue na fonte de texto */   /* celular em pé: a interface encolhe, então a tela usa a altura — um quadro de vagas por linha, cartões em 2 colunas, letra e ícone maiores */
+  if (alto) b = R(b.x, UV[1] + (UV[3] - UV[1] - Hb)/2, b.w, Hb);
+  ctx.save(); ctx.fillStyle = 'rgba(14,10,30,.8)'; ctx.fillRect(UV[0], UV[1], UV[2] - UV[0], UV[3] - UV[1]); ctx.restore();   /* véu escuro: o mago não aparece em pedaços entre os cartões */
+  const CB = alto ? 112 : TB, tor = BS ? Math.abs(TORTO) : 0;   /* CB: altura do cabeçalho */
+  if (alto) { ctx.save(); ctx.translate(b.x, b.y); ctx.scale(1.75, 1.75); topo(R(0, 0, b.w/1.75, b.h/1.75), 'Montar build'); ctx.restore(); } else topo(b, 'Montar build');   /* em pé: voltar com 44 px de toque */
+  const aba = UI.montarAba || 'torres', eT = torreMontagem(), eH = habMontagem(), msg = UI.montarMsg && UI.t - UI.montarMsg.t < 2.5 ? UI.montarMsg.s : null;
+  dlabel(msg || 'Toque para levar ou tirar', R(b.x + b.w - 480, b.y, 480, CB), alto ? 34 : 26, { align:'right', box:b, ...tf, ...(msg ? { fill:'#ffd23f' } : {}) });
+  const y1 = b.y + CB + SP.sm, VH = alto ? 130 : 112, gap = SP.md, wT = alto ? b.w - tor*VH : (b.w - gap)/2, s = alto ? 76 : 54, passo = alto ? 112 : 78, tn = alto ? 36 : 28;   /* os dois quadros do mesmo tamanho */
+  [['torres', 'Torres', eT, VAGAS_T, R(alto ? b.x + (b.w - wT)/2 : b.x, y1, wT, VH)], ['poderes', 'Poderes', eH, VAGAS, alto ? R(b.x + (b.w - wT)/2, y1 + VH + gap, wT, VH) : R(b.x + wT + gap, y1, wT, VH)]].forEach(([id, nome, esc, n, r]) => {
+    const f = btn3d(r, aba === id ? BT.amarelo : BT.madeira, () => { UI.montarAba = id; UI.montarMsg = null; SFX.play('toque'); }, { box:b, group:'vagas', label:`botão vagas ${id}` });
+    const lw = alto ? 200 : 118, x0 = f.x + f.w - SP.md - n*passo   /* mesmo vão nos dois quadros, vagas encostadas à direita */, cy = f.y + f.h/2;
+    dlabel(nome, R(f.x + SP.md, cy - tn - 8, lw, tn + 8), tn, { align:'left', box:f, parent:true }); dlabel(`${esc.length}/${n}`, R(f.x + SP.md, cy, lw, tn + 8), tn, { align:'left', box:f, parent:true });
+    for (let i = 0; i < n; i++) { const cx = x0 + passo*(i + .5), k = esc[i]; ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, s/2 + 5, 0, 7); ctx.fillStyle = k ? '#c98a4e' : '#7a4e2c'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#3a2412'; if (!k) ctx.setLineDash([6, 5]); ctx.stroke(); ctx.setLineDash([]);
+      if (!k) { const q = s*.17; ctx.lineCap = 'round'; ctx.lineWidth = s*.08; ctx.strokeStyle = 'rgba(255,240,214,.75)'; ctx.beginPath(); ctx.moveTo(cx - q, cy); ctx.lineTo(cx + q, cy); ctx.moveTo(cx, cy - q); ctx.lineTo(cx, cy + q); ctx.stroke(); } ctx.restore();   /* vaga livre: um + discreto */
+      if (k) { if (id === 'torres') iconFit(ICONE[k], cx, cy, s*.8); else { ctx.save(); ctx.translate(cx, cy); habIcon(k, s*.92); ctx.restore(); } } } });
+  const T = aba === 'torres', L = T ? TIPOS : HAB_ORDEM, tem = T ? torrePosse() : habPosse(), esc = T ? eT : eH, vagas = T ? VAGAS_T : VAGAS, cols = alto ? 2 : T ? 3 : 4, rows = Math.ceil(L.length/cols), y0 = y1 + (alto ? 2*VH + gap : VH) + SP.md, t1 = alto ? 40 : 26, t2 = alto ? 34 : 22, tx = t1 + t2 + (alto ? 20 : 18);
+  const hh = Math.min(alto ? 400 : 170, (b.y + b.h - y0 - (rows - 1)*gap)/rows), cw = Math.min(alto ? (b.w - gap - tor*hh)/2 /* com a inclinação, as pontas batem com as dos quadros */ : T ? 260 : 230, (b.w - (cols - 1)*gap)/cols), x0 = b.x + (b.w - cols*cw - (cols - 1)*gap)/2;
+  L.forEach((k, i) => { const r = R(x0 + (i % cols)*(cw + gap), y0 + Math.floor(i/cols)*(hh + gap), cw, hh), tenho = tem.includes(k), vai = esc.includes(k), pad = SP.sm;
+    const f = btn3d(r, !tenho ? BT.ardosia : vai ? BT.verde : BT.madeira, () => { if (tenho && (T ? torreToggle(k) : montarToggle(k))) { UI.montarMsg = null; SFX.play('toque'); return; } SFX.play('nega');
+      UI.montarMsg = { t:UI.t, s: !tenho ? 'Compre na loja para usar' : vai ? `Leve pelo menos ${T ? 'uma torre' : 'um poder'}` : `Vagas cheias: tire ${T ? 'uma torre' : 'um poder'}` }; }, { box:b, group:'montar' + Math.floor(i/cols), label:`botão ${tenho ? (vai ? 'tirar' : 'levar') : 'bloqueado'} ${k}` });
+    const livre = f.h - 2*pad - tx, ic = Math.min(alto ? 185 : 72, livre), cy = f.y + pad + livre/2; ctx.save(); if (!tenho) ctx.globalAlpha = .5; if (T) iconFit(ICONE[k], f.x + f.w/2, cy, ic); else { ctx.translate(f.x + f.w/2, cy); habIcon(k, ic*1.1); } ctx.restore();
+    dlabel(T ? TT[k].nome : HAB[k].nome, R(f.x + pad, f.y + f.h - pad - t1 - t2 - 14, f.w - 2*pad, t1 + 6), t1, { box:f, parent:true, ...tf });
+    dlabel(!tenho ? 'Compre na loja' : (vai ? 'Na build' : T ? 'Fora da build' : 'Fora') + (T ? '' : ` · nível ${habNivelSalvo(k)}`), R(f.x + pad, f.y + f.h - pad - t2 - 6, f.w - 2*pad, t2 + 6), t2, { box:f, parent:true, ...tf }); }); }
 const habNivelSalvo = k => Math.max(1, Math.min(3, lojaLv('hab_' + k)));
-function montarBtn(r, b) { if (habPosse().length <= VAGAS) return; btn(`Poderes ${habMontagem().length}/${VAGAS}`, r, () => go('montar'), { box:b, group:'montar' }); }
+function montarBtn(r, b) { if (!podeMontar()) return; btn('Montar build', r, () => go('montar'), { box:b, group:'montar' }); }
 // missões do dia: uma fácil, uma média e uma difícil (e a da semana, quando há), com faixa da cor do nível,
 // arte do monstro + efeito, barra, prêmio em diamante e XP da trilha; uma troca grátis por dia; ao pegar, os diamantes voam até o saldo
 function drawMissoes(b) { topo(b, 'Missões do dia'); const L = PROG.missoes(), N = L.length, top0 = b.y + TB + SP.md, h = Math.min(340, b.y + b.h - top0), top = top0 + Math.max(0, (b.y + b.h - top0 - h)/2 - SP.md),   /* cartões no meio do espaço livre */ cw = Math.min(N > 3 ? 240 : 300, (b.w - (N - 1)*SP.md)/N), x0 = b.x + (b.w - N*cw - (N - 1)*SP.md)/2;
@@ -3290,6 +3314,7 @@ function modalLoja(b) { const m = UI.modal; m.t += 1/60; CARD_TX = false; UIB.le
   const bts = m.tipo === 'pagando' ? T('Comprando…', 28) : Row([['Voltar', () => { UI.modal = null; }, BT.madeira], ['Confirmar teste', () => confirmarPacote(p), BT.amarelo]], 250, SP.md, 'confirma');
   const its = [badge, corpo, aviso, bts], H = stackH(its, SP.md) + 2*SP.lg;
   Scroll(w, its, SP.md).draw(R(b.x, b.y + (b.h - H)/2, b.w, H)); ctx.restore(); }
+const foraBuild = it => it.hab ? !habMontagem().includes(it.hab) : TIPOS.includes(it.id) && !torreMontagem().includes(it.id);   /* comprou com a build cheia: o cartão avisa */
 function premioView(b, m) { const t = m.t, cx = UW/2, cy = b.y + b.h*.4, s = 210*backOut(cl(t/.45));
   ctx.save(); ctx.translate(cx, cy); ctx.rotate(t*.35); ctx.globalAlpha = .5*cl(t/.3);   // raios de luz girando
   for (let i = 0; i < 14; i++) { ctx.rotate(Math.PI*2/14); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-30, -320); ctx.lineTo(30, -320); ctx.closePath(); const g = ctx.createLinearGradient(0, 0, 0, -320); g.addColorStop(0, 'rgba(255,240,170,.9)'); g.addColorStop(1, 'rgba(255,240,170,0)'); ctx.fillStyle = g; ctx.fill(); }
@@ -3301,7 +3326,7 @@ function premioView(b, m) { const t = m.t, cx = UW/2, cy = b.y + b.h*.4, s = 210
   if (t > .25) { ctx.save(); ctx.globalAlpha = cl((t - .25)/.2);
     ctx.save(); ctx.globalAlpha *= .75; ctx.beginPath(); ctx.roundRect(UW/2 - 300, ty - SP.xs, 600, 80 + 42 + 2*SP.xs, 24); ctx.fillStyle = '#0e0a1e'; ctx.fill(); ctx.restore();   /* faixa atrás do texto: nada do fundo compete */
     if (m.qtd) { const n = Math.round(m.qtd*ease(cl((t - .25)/.6))); dlabel(`+${milhar(n)}`, R(b.x, ty, b.w, 80), 64, { fill:'#ffd23f', box:b }); dlabel('diamantes', R(b.x, ty + 80, b.w, 42), 32, { box:b }); }
-    else { dlabel(m.it.nome, R(b.x, ty, b.w, 66), 52, { fill:'#ffd23f', box:b }); dlabel(m.it.preco.length > 1 ? `Nível ${m.nivel}!` : (m.it.hab ? 'Magia liberada!' : m.it.aba === 0 ? 'Torre liberada!' : 'Liberado!'), R(b.x, ty + 66, b.w, 42), 32, { box:b }); }
+    else { dlabel(m.it.nome, R(b.x, ty, b.w, 66), 52, { fill:'#ffd23f', box:b }); dlabel(m.it.preco.length > 1 && !(m.nivel === 1 && foraBuild(m.it)) ? `Nível ${m.nivel}!` : (foraBuild(m.it) ? 'Vagas cheias: troque em Montar build' : m.it.hab ? 'Magia liberada!' : m.it.aba === 0 ? 'Torre liberada!' : 'Liberado!'), R(b.x, ty + 66, b.w, 42), 32, { box:b }); }
     ctx.restore(); }
   if (t > .8) { ctx.save(); ctx.globalAlpha = .7 + .3*Math.sin(t*4); dlabel('Toque para continuar', R(b.x, b.y + b.h - 40, b.w, 40), 28, { box:b }); ctx.restore(); }
   addHit(UW/2, UH/2, UW*4, UH*4, () => { if (m.t < .5) return; UI.modal = null; if (UI.saldoAnim) UI.saldoAnim.t = 0; if (m.qtd) { UI.voo = { t:0, n: Math.min(12, 4 + Math.round(Math.log2(m.qtd))) }; SFX.play('voo'); } }); }
@@ -4031,7 +4056,7 @@ function bannerMonstro(bn, b, z) {   // na zona dos avisos: abaixo da fileira do
 window.__T = { fase: i => fase(i), sim: (n, dt = 1/20) => { for (let i = 0; i < n && UI.screen === 'game' && !S.end; i++) update(dt); }, K: { SPOTS, FECHADA, ARMA_SPOT, OBRA, TORRE_HP, PATH, limparCusto, consertoCusto, rangeOf, LVL, TIPOS }, ev: src => eval(src),   /* só para testes e simulação */ icone: (c, nome, x, y, r) => { const k = ctx; ctx = c; nome === 'raio' ? raioIcon(x, y, r) : nome === 'desconto' ? descontoIcon(x, y, r) : gem(x, y, r); ctx = k; }, LOJA, HAB_LIBERADAS, lojaLv, comprar, cristais, lojaSync, AJUSTE, Amb: Ambiente, ambiente: dt => ambiente(dt), audit: () => audit(), gameAudit: () => gameAudit(), AUD: () => AUD, SFX, UI, go, newGame, finish, SAVE, UIB: () => UIB, tick: (n, dt = 1/30) => { for (let i = 0; i < n; i++) { UI.t += dt; if (UI.screen === 'game' && !S.paused) { update(dt); ambiente(dt); } } somTela(); draw(); }, reset: () => reset(), at, WAVE, WV, WAIT, TT, ARMOR, GATE, PREMIO, ELEM, RUNA, RUNA_CUSTO, LVL, NIVEL5, ECON, custoTorre, custoSobe, consertoCusto, waveCounts, menuBtns, portaoBtn, S: () => S, wave: () => startWave(), step: (n, dt = 1/60) => { for (let i = 0; i < n; i++) { update(dt); ambiente(dt); } draw(); },
   hab: { usar: (k, x, y) => lancar(k, x, y), ouro: k => habOuro(k), pronta: k => habPronta(k), tocar: k => tocarHab(k), btns: () => habBtns(), HAB,
     nivel: (k, n) => { S.habNivel[k] = n; },
-    montagem: () => habMontagem().slice(), alternar: k => montarToggle(k), posse: () => habPosse(),
+    torres: () => tiposOk().slice(), torrePosse: () => torrePosse(), alternarTorre: k => torreToggle(k), montagem: () => habMontagem().slice(), alternar: k => montarToggle(k), posse: () => habPosse(),
     liberar: v => { HAB_LIBERADAS.length = 0; HAB_LIBERADAS.push(...(v === 'todas' ? HAB_ORDEM : v === 'nenhuma' ? [] : [].concat(v))); } },
   res: s => { cv.width = W*s; cv.height = H*s; SC = s; WT = new DOMMatrix([s, 0, 0, s, 0, 0]); VR = [0, 0, W, H]; } };   // para inspeção
 Object.assign(window.__T, { avisar, avisosAudit, fila: () => S.fila, BEST, BEST_TODOS, BEST_ABAS, bestVer, bestAbrir, bestTem, bestNovo, bestNovos, bestSave, bestRetrato, abrirBestiario, bestIntro, bestLoja, bestTorre });
