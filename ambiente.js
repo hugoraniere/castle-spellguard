@@ -3,7 +3,7 @@
 // Regra: o cenário nunca cobre monstro nem torre. Por isso Ambiente.draw roda logo depois do mapa e
 // antes de portão, torres e monstros: tudo daqui fica embaixo. Também fica longe da estrada (folhas
 // só nas árvores da borda, borboletas e pássaros pousados a mais de LONGE da estrada).
-// Ambiente.init({ W, H, PATH, SPOTS })          uma vez, depois de load()
+// Ambiente.init({ W, H, PATH, SPOTS, amb })     uma vez, depois de load(); amb = { CHAMINE, BANDEIRA, FLORES, NINHOS } do mapa
 // Ambiente.update(dt, { monstros:[[x,y]..], onda })   a cada quadro de jogo (parado na pausa)
 // Ambiente.draw(ctx, WT, VR)                    no mundo, logo depois do mapa
 // Ambiente.toque(x, y)  -> true se mexeu em algo (árvore sacode, moita farfalha, pássaro voa)
@@ -15,9 +15,9 @@ const RAD = Math.PI/180, LONGE = 70, rnd = (a, b) => a + Math.random()*(b - a), 
 const PECAS = [], AGUA = []; let atlas = null, W = 1268, H = 712, PATH = [], SPOTS = [], T = 0;
 const vento = { base: .55, rajada: 0, alvo: 0, prox: rnd(6, 12) };   // rajada de vento sorteada de tempos em tempos
 const folhas = [], borbs = [], bandos = [], pousados = [], fumaca = [], brilhos = [], vaga = [];
-const CHAMINE = [1197.5, 250], BANDEIRA = [1247, 183, 21, 22];   // pixels do mapa: topo da chaminé; retângulo da bandeira (o mastro fica parado à esquerda)
-const FLORES = [[212,97],[505,82],[848,62],[968,82],[312,303],[674,402],[838,462],[945,628],[1195,472],[288,652],[247,637],[1083,648],[660,410]];   // flores pintadas no mapa: borboletas visitam
-const NINHOS = [[230,90],[160,90],[60,520],[100,560],[200,660],[1110,640],[1060,600],[800,300],[1080,300],[1180,560],[600,660]];   // grama perto das árvores: pássaros pousam
+let CHAMINE = [1197.5, 250], BANDEIRA = [1247, 183, 21, 22];   // pixels do mapa: topo da chaminé; retângulo da bandeira (o mastro fica parado à esquerda)
+let FLORES = [[212,97],[505,82],[848,62],[968,82],[312,303],[674,402],[838,462],[945,628],[1195,472],[288,652],[247,637],[1083,648],[660,410]];   // flores pintadas no mapa: borboletas visitam
+let NINHOS = [[230,90],[160,90],[60,520],[100,560],[200,660],[1110,640],[1060,600],[800,300],[1080,300],[1180,560],[600,660]];   // grama perto das árvores: pássaros pousam
 const stat = { ms: 0, n: 0 };
 const BCORES = [{ cor: '#f2a24a', cor2: '#c8702e' }, { cor: '#f6f0dc', cor2: '#d8ccaa' }, { cor: '#86b4dc', cor2: '#5e88b4' }, { cor: '#c99ae0', cor2: '#9a6cb8' }];   // azul, laranja, branca, lilás: contrastam com as flores amarelas e com a grama
 const AVE = 1.5, VOO = 1.5, FOLHA = 1.7, BORB = 1.5;   // tamanho do pássaro pousado, em voo, das folhas e das borboletas (1 = primeira versão, pequena demais no celular)
@@ -30,7 +30,7 @@ function load(dir) {
     .then(() => { atlas = img; });
 }
 let mapaIm = null, OBST = [], EVITA = [], nuvem = null;   // EVITA: retângulos (torres, pedras, portão) que ficam por cima do cenário: o bando desvia deles
-function init(o) { W = o.W; H = o.H; PATH = o.PATH; SPOTS = o.SPOTS; mapaIm = o.mapa; OBST = o.obst || []; EVITA = SPOTS.map(([x, y]) => [x - 62, y - 145, x + 62, y + 42]); if (o.portao) { const [x, y, w, h] = o.portao; EVITA.push([x - 30, y - 30, x + w + 30, y + h + 30]); }   // obst: [x, y] dos lugares fechados (pedras, espinhos): o bando desvia deles
+function init(o) { W = o.W; H = o.H; PATH = o.PATH; SPOTS = o.SPOTS; mapaIm = o.mapa; if (o.amb) ({ CHAMINE = CHAMINE, BANDEIRA = BANDEIRA, FLORES = FLORES, NINHOS = NINHOS } = o.amb);   // amb: o cenário de cada mapa (mapas.js) OBST = o.obst || []; EVITA = SPOTS.map(([x, y]) => [x - 62, y - 145, x + 62, y + 42]); if (o.portao) { const [x, y, w, h] = o.portao; EVITA.push([x - 30, y - 30, x + w + 30, y + h + 30]); }   // obst: [x, y] dos lugares fechados (pedras, espinhos): o bando desvia deles
   nuvem = document.createElement('canvas'); nuvem.width = 40; nuvem.height = 30; { const g = nuvem.getContext('2d'), B = [[13, 18, 8], [22, 13, 9.5], [29, 19, 7.5]];   // fumaça: nuvenzinha cartoon de 3 bolas, contorno escuro fino e 2 tons
     g.fillStyle = '#5f5a55'; for (const [x, y, r] of B) { g.beginPath(); g.arc(x, y, r + 1.4, 0, 7); g.fill(); }
     g.fillStyle = '#bdb8b2'; for (const [x, y, r] of B) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
