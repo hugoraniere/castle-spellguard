@@ -159,10 +159,11 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
     for (let i = dow; i < L.length && !x; i++) if (!L[i].ok || L[i].ok()) x = L[i];   // se o do dia não serve (ex.: nada para emprestar), pega o próximo da fila
     return personaliza(x || L[0]); }
   const ativo = () => { const S = jogo(); return S && S.desafio ? S.desafioD : null; };
-  const regra = id => { const d = ativo(); return d && d.id === id ? d : null; };
+  const tem = (d, id) => !!d && (d.id === id || !!(d.ids && d.ids.includes(id)));   /* o torneio do fim de semana junta duas regras (d.ids) */
+  const regra = id => { const d = ativo(); return tem(d, id) ? d : null; };
   function aplicar(d = desafio()) { const S = jogo(); S.desafio = d.id; S.desafioD = d;   // chamado logo depois de reset(); a fase passa a regra do seu traço
-    if (d.id === 'pobre') S.gold = Math.round(S.gold*.6);   /* 60%: com 130 de ouro inicial, a metade (65) não pagava nem um mago (70) */
-    if (d.id === 'fragil') S.lives = S.livesMax = Math.round(S.livesMax/2);
+    if (tem(d, 'pobre')) S.gold = Math.round(S.gold*.6);   /* 60%: com 130 de ouro inicial, a metade (65) não pagava nem um mago (70) */
+    if (tem(d, 'fragil')) S.lives = S.livesMax = Math.round(S.livesMax/2);
     return d; }
   // estrelas da partida de desafio (todas pedem a vitória) e o melhor do dia
   function estrelas(S, won) { const d = S.desafioD, firme = S.danoPortao <= FIRME && !(d.fase && S.chances), meta = d.meta.ok(S);   /* na fase, a "mais uma chance" custa a estrela do portão */
@@ -172,11 +173,11 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
     const v = SAVE.get('desafiosVencidos', []); if (n > 0 && !v.includes(d.id)) { v.push(d.id); SAVE.set('desafiosVencidos', v); return PRIMEIRA; } return 0; }   // 1ª vitória em cada desafio: cristais extras
   const novo = () => !SAVE.get('desafiosVencidos', []).includes(desafio().id);
   function fase(f) { const d = ativo(); if (!d) return f;   // o ciclo do tempo pergunta aqui
-    if (d.id === 'noite') return { ...f, noite:true };
-    if (d.id === 'inverno') return { ...f, est:'inverno', E:ESTACAO.inverno };
+    if (tem(d, 'inverno')) f = { ...f, est:'inverno', E:ESTACAO.inverno };
+    if (tem(d, 'noite')) f = { ...f, noite:true };
     return f; }
-  const vel = () => { const d = ativo(); return d && d.id === 'pressa' ? 1.25 : 1; };
-  const mult = () => ativo() && !ativo().fase ? MULT*(regra('descanso') ? 1.5 : 1) : 1;   // sem descanso: 50% a mais (a fase paga por estrela, não em dobro)
+  const vel = () => regra('pressa') ? 1.25 : 1;
+  const mult = () => ativo() && !ativo().fase && !ativo().fds ? MULT*(regra('descanso') ? 1.5 : 1) : 1;   // sem descanso: 50% a mais (a fase paga por estrela, não em dobro)
 
   // ---- fases: geradas com semente (o número da fase), iguais para todo mundo; 3 estrelas cada ----
   // ondas: 5 nas fases 1 a 5, 6 até a 10 e 8 depois. Traço: um de 8, sem repetir duas fases seguidas. Capítulos de 10 fases, o 10º com chefão.
@@ -192,11 +193,53 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
   const faseAberta = n => n === 1 || (estFase(n - 1) > 0 && capAberto(Math.ceil(n/FASES_CAP)));
   const faseAtual = () => { let n = 1; while (faseAberta(n + 1)) n++; return n; };   /* a mais alta aberta */
   const faseD = () => { const d = ativo(); return d && d.fase ? d : null; };
-  const forca = w => { const d = faseD(); return d ? 1 + (d.forca - 1)*Math.min(1, w/Math.max(1, d.ondas - 1)) : 1; };   // vida dos monstros: até +1% por fase, subindo da 1ª onda (normal) à última (simulador 24/12: 4% e já na 1ª onda travavam a economia)
+  const forca = w => { const e = fdsD(); if (e) return e.cerco ? e.forca : 1 + (e.forca - 1)*Math.min(1, w/Math.max(1, e.ondas - 1));   /* torneio: sobe da 1ª onda à última, como nas fases (a +42% já na 1ª onda o robô caía na hora) */ const d = faseD(); return d ? 1 + (d.forca - 1)*Math.min(1, w/Math.max(1, d.ondas - 1)) : 1; };   // vida dos monstros: até +1% por fase, subindo da 1ª onda (normal) à última (simulador 24/12: 4% e já na 1ª onda travavam a economia)
   function aplicarFase(n) { return aplicar(infoFase(n)); }
   function guardarFase(n, est) { const F = estFases(), antes = F[n] || 0, t0 = totalEst(); if (est <= antes) return { novas:0, cr:0, presente:false };
     F[n] = est; SAVE.set('fases', F); const novas = est - antes, presente = Math.floor((t0 + novas)/PRESENTE_EST) > Math.floor(t0/PRESENTE_EST);
     if (presente) SAVE.set('presentes', SAVE.get('presentes', 0) + 1); return { novas, cr:CR_ESTRELA*novas, presente }; }
+
+
+  // ---- fim de semana: de sexta 18h a segunda 6h (Brasília), alternando torneio da escola e cerco do chefão; 3 vidas, sem "mais uma chance" ----
+  // Torneio: partidas de 5 ondas com duas regras do catálogo juntas (as mesmas para todos, pela semente do fim de semana e do nº da partida); 7 vitórias é o fim da trilha.
+  // Cerco: o chefão da vez vem nas ondas 4 e 6 com escolta; cada vitória abre o próximo nível (Normal, Difícil, Mestre, Lenda). O chefão gira a cada cerco.
+  const VIDAS = 3, ONDAS_TORNEIO = 5, ONDAS_CERCO = 6, TORNEIO_FORCA = .07;   /* torneio: cada vitória deixa os monstros 7% mais fortes (sem isso o robô novato fechava 7 de 7) */
+  const TORNEIO_PREMIO = [10, 15, 'p', 25, 30, 'p', 60];   /* 'p' = presente */
+  const NIVEIS_CERCO = [{ nome:'Normal', forca:1, cr:15 }, { nome:'Difícil', forca:1.15, cr:30 }, { nome:'Mestre', forca:1.3, cr:50 }, { nome:'Lenda', forca:1.5, cr:80 }];
+  const CERCO_CHEFES = ['boitata', 'curupira', 'mula'], NOME_CHEFE = { boitata:'Boitatá', curupira:'Curupira', mula:'Mula sem cabeça' };
+  const ART = c => c === 'mula' ? 'a' : 'o', nomeCerco = c => `Cerco d${ART(c)} ${NOME_CHEFE[c]}`;   /* "da Mula", "do Curupira" */
+  const TORNEIO_REGRAS = ['noite', 'inverno', 'pressa', 'pobre', 'fragil', 'so', 'meteoros', 'descanso', 'neblina', 'enxame', 'relampago'];
+  const BRIGAM = [['enxame', 'relampago'], ['noite', 'inverno'], ['pobre', 'fragil']];   /* pares que não saem juntos: chefão no enxame; duas estações; duro demais */
+  let FDS_FORCA = null; const forcarFds = (tipo, agora) => { FDS_FORCA = tipo || agora != null ? { tipo, agora } : null; };   // só para testes: abre o evento do tipo dado; ou só fixa a hora (tipo null)
+  const agoraBR = () => FDS_FORCA && FDS_FORCA.agora != null ? new Date(FDS_FORCA.agora - 3*36e5) : BR();
+  function janela(d = agoraBR()) { const dow = d.getUTCDay(), h = d.getUTCHours(), dia = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+    const desde = (dow + 2) % 7, sexta = dia - desde*864e5, abre = sexta + 18*36e5, fecha = sexta + (3*24 + 6)*36e5, t = d.getTime();   /* sexta desta semana (sáb e dom contam da que passou) */
+    const forcado = !!(FDS_FORCA && FDS_FORCA.tipo), aberto = forcado || (t >= abre && t < fecha), prox = t < abre ? abre : abre + 7*864e5, semana = Math.round(sexta/(7*864e5));
+    const tipo = forcado ? FDS_FORCA.tipo : semana % 2 ? 'cerco' : 'torneio', tipoProx = t < abre ? tipo : (semana + 1) % 2 ? 'cerco' : 'torneio';
+    const sem = aberto || t < abre ? semana : semana + 1;   /* fechado: mostra o próximo evento (e o chefão dele) */
+    return { aberto, tipo: aberto ? tipo : tipoProx, ms: aberto ? (t >= abre && t < fecha ? fecha - t : 36*36e5) : prox - t,   /* forçado fora da janela (teste): finge que faltam 36h */ chave:`fds${sem}`, chefe:CERCO_CHEFES[Math.floor(sem/2) % 3], proxChefe:CERCO_CHEFES[Math.floor((sem + 1)/2) % 3] }; }
+  function fds() { const j = janela(); let e = SAVE.get('fds', null);
+    if (!e || e.chave !== j.chave || e.tipo !== j.tipo) e = { chave:j.chave, tipo:j.tipo, vit:0, vidas:VIDAS, nivel:0 };
+    const fim = e.tipo === 'torneio' ? e.vit >= TORNEIO_PREMIO.length : e.nivel >= NIVEIS_CERCO.length;
+    return { ...j, ...e, chefe:j.chefe, nomeChefe:NOME_CHEFE[j.chefe], art:ART(j.chefe), nomeEvento: e.tipo === 'cerco' ? nomeCerco(j.chefe) : 'Torneio da escola', proxNome: e.tipo === 'cerco' ? 'Torneio da escola' : nomeCerco(j.proxChefe), acabou: fim || e.vidas <= 0, completo: fim }; }
+  const premioTorneio = i => { const v = TORNEIO_PREMIO[i]; return v === 'p' ? { tipo:'presente' } : { tipo:'diamante', v }; };
+  function regrasTorneio(e) { const r = rnd('tor' + e.chave + '-' + (e.vit + VIDAS - e.vidas)), L = TORNEIO_REGRAS.filter(id => TEMPO_ON || !DESAFIOS.find(d => d.id === id).tempo);
+    const a = pick(r, L), M = L.filter(id => id !== a && !BRIGAM.some(([x, y]) => (x === a && y === id) || (y === a && x === id)));
+    const so = pick(r, ['mago', 'fogo', 'mira', 'alqui']), nome = J.nomeTipo(so).toLowerCase(), f = t => t.replace('{t}', nome);   /* "Só …" do torneio: a torre muda a cada partida e só sai torre que segura sozinha (o robô perdia todas só com druida) */
+    return [a, pick(r, M)].map(id => { const x = DESAFIOS.find(d => d.id === id); return id === 'so' ? { ...x, tipo:so, nome:f(x.nome), regra:f(x.regra), meta:{ ...x.meta, txt:f(x.meta.txt) } } : personaliza(x); }); }
+  function infoFds(e = fds()) {
+    if (e.tipo === 'torneio') { const [a, b] = regrasTorneio(e), n = e.vit + VIDAS - e.vidas + 1;
+      return { id:'torneio', fds:'torneio', ids:[a.id, b.id], partes:[a, b], tipo:a.tipo || b.tipo, nome:`${a.nome} + ${b.nome}`, regra:`${a.regra} · ${b.regra}`, ondas:ONDAS_TORNEIO, partida:n, forca:1 + TORNEIO_FORCA*e.vit, premio:premioTorneio(Math.min(e.vit, TORNEIO_PREMIO.length - 1)), meta:{ txt:'Vença as 5 ondas', ok:() => true } }; }
+    const nv = Math.min(e.nivel, NIVEIS_CERCO.length - 1), N = NIVEIS_CERCO[nv];
+    return { id:'cerco', fds:'cerco', cerco:true, chefe:e.chefe, nome:e.nomeEvento, nivel:nv, nomeNivel:N.nome, forca:N.forca, regra:`Nível ${N.nome} · ${e.art} ${e.nomeChefe} vem nas ondas 4 e 6`, ondas:ONDAS_CERCO, premio:{ tipo:'diamante', v:N.cr }, meta:{ txt:'Vença as 6 ondas', ok:() => true } }; }
+  const fdsD = () => { const d = ativo(); return d && d.fds ? d : null; };
+  function aplicarFds() { return aplicar(infoFds()); }
+  // fim de uma partida do evento: vitória sobe a trilha (ou o nível) e paga; derrota tira uma vida
+  function guardarFds(won) { const e = fds(), d = fdsD(); if (!d || e.acabou) return null; const s = { chave:e.chave, tipo:e.tipo, vit:e.vit, vidas:e.vidas, nivel:e.nivel }; let premio = null;
+    if (won) { if (e.tipo === 'torneio') { premio = premioTorneio(s.vit); s.vit++; } else { premio = { tipo:'diamante', v:NIVEIS_CERCO[s.nivel].cr }; s.nivel++; }
+      if (premio.tipo === 'presente') SAVE.set('presentes', SAVE.get('presentes', 0) + 1); }
+    else s.vidas--;
+    SAVE.set('fds', s); const f = fds(); return { won, premio, cr: premio && premio.tipo === 'diamante' ? premio.v : 0, vit:f.vit, vidas:f.vidas, nivel:f.nivel, acabou:f.acabou, completo:f.completo }; }
 
   // ---- presentes: 1 por partida de 4 ondas ou mais, e dos níveis da trilha ----
   const PRESENTE_ONDAS = 4;
@@ -207,10 +250,11 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
     const p = sortearPresente(); if (p.tipo === 'diamante') SAVE.set('cristais', cristais() + p.v); else ganharXp(p.v); return p; }
 
   // fim da partida: XP na trilha, presente e a missão do desafio
-  function fim(ondas, estrelas) { const des = ativo() && !ativo().fase, xp = Math.round(xpPartida(ondas, estrelas)*(des ? 1.5 : 1)), niveis = ganharXp(xp);
+  function fim(ondas, estrelas) { const des = ativo() && !ativo().fase && !ativo().fds, xp = Math.round(xpPartida(ondas, estrelas)*(des ? 1.5 : 1)), niveis = ganharXp(xp);
     const presente = ondas >= PRESENTE_ONDAS; if (presente) SAVE.set('presentes', SAVE.get('presentes', 0) + 1);
     if (des) ev('desafio'); if (ondas > SAVE.get('ondaMax', 0)) SAVE.set('ondaMax', ondas); return { xp, niveis, presente }; }
 
   return { hoje, diaBR, msVirada, missoes, ev, marca, morte, emAndamento, missProntas, pegarMissao, podeTrocar, trocar, PREMIO, trilha, trilhaProntos, pegarNivel, premioNivel, precisa, desafio, aplicar, fase, vel, mult, MULT, regra, estrelas, guardar, forcar, melhorHoje, novo, semana, DESAFIOS, ONDAS_DESAFIO, FIRME, PRIMEIRA, PACTO,
+           fds, infoFds, fdsD, aplicarFds, guardarFds, forcarFds, janela, NIVEIS_CERCO, TORNEIO_PREMIO, VIDAS,
            infoFase, estFase, totalEst, estCap, capAberto, faseAberta, faseAtual, faseD, forca, aplicarFase, guardarFase, FASES_CAP, CR_ESTRELA,
            presentes:() => SAVE.get('presentes', 0), abrirPresente, fim, PRESENTE_ONDAS }; }

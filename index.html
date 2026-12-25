@@ -40,7 +40,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script src="chefoes.js?v=32"></script>
 <script src="ambiente.js?v=3"></script>
 <script src="som.js?v=5"></script>
-<script src="progresso.js?v=6"></script>
+<script src="progresso.js?v=7"></script>
 <script>
 (() => {
 const W = 1268, H = 712;                     // mundo = pixels do mapa do Gemini
@@ -107,8 +107,8 @@ const nCura = i => i < 5 ? 0 : i >= 12 && (i % 3 === 0) ? 2 : 1, nDragao = i => 
 const ESTREIA = { saci:6, jabuti:9 };
 // chefões: na 10ª, 15ª e 20ª onda; depois, a cada 5 ondas, de novo em rodízio e mais fortes
 const CHEFE_DICA = { mula:'Dispara correndo de repente. O fogo quase não a queima; o gelo a segura.', boitata:'Queima torres com o olhar de fogo. Gelo e veneno são os melhores contra ele.', curupira:'Assovia e chama bichos da mata; raiz não o prende. O fogo o machuca muito.' };
-const CHEFE = ['mula', 'boitata', 'curupira'], chefeDe = i => window.__semChefe ? null : PROG.faseD() ? (PROG.faseD().chefe && i === PROG.faseD().ondas - 1 ? CHEFE[(PROG.faseD().cap - 1) % 3] : null) : PROG.regra('relampago') ? (i % 3 === 2 ? CHEFE[Math.floor(i/3) % 3] : null) : i >= 9 && (i - 9) % 5 === 0 ? CHEFE[((i - 9)/5) % 3] : null,
-  chefeK = i => PROG.faseD() ? .5 : PROG.regra('relampago') && i < 9 ? .45 + .052*i : 1 + .35*Math.floor((i - 9)/15);   /* chefão relâmpago: a cada 3 ondas, mais fraco nas primeiras (onda 6 a 71%: no simulador, 75% derrubava o novato e 67% era fácil demais) */
+const CHEFE = ['mula', 'boitata', 'curupira'], cercoD = () => { const e = PROG.fdsD(); return e && e.cerco ? e : null; }, chefeDe = i => window.__semChefe ? null : cercoD() ? (i === 3 || i === 5 ? cercoD().chefe : null) : PROG.faseD() ? (PROG.faseD().chefe && i === PROG.faseD().ondas - 1 ? CHEFE[(PROG.faseD().cap - 1) % 3] : null) : PROG.regra('relampago') ? (i % 3 === 2 ? CHEFE[Math.floor(i/3) % 3] : null) : i >= 9 && (i - 9) % 5 === 0 ? CHEFE[((i - 9)/5) % 3] : null,
+  chefeK = i => cercoD() ? (i < 4 ? .3 : .5) :   /* cerco: na onda 4 o chefão é um aperitivo; o de verdade é o da 6 (na onda 3, mesmo a 30%, o Curupira derrubava o novato sempre) */ PROG.faseD() ? .5 : PROG.regra('relampago') && i < 9 ? .45 + .052*i : 1 + .35*Math.floor((i - 9)/15);   /* chefão relâmpago: a cada 3 ondas, mais fraco nas primeiras (onda 6 a 71%: no simulador, 75% derrubava o novato e 67% era fácil demais) */
 const PODER = { corre: l => .3, olhar: l => .35, assovio: l => .3 }, DISPARADA = { dura:1.6, vel:2.1, espera:3 }, OLHAR = { raio:190, dano:45, espera:4 }, ASSOVIO = { n:3, espera:6 };
 const nSaci = i => i < ESTREIA.saci ? 0 : Math.min(3 + Math.floor((i - ESTREIA.saci)/2), 9), nJabuti = i => i < ESTREIA.jabuti ? 0 : Math.min(1 + Math.floor((i - ESTREIA.jabuti)/4), 3);
 // PROTÓTIPO (ligado só com ?temas=1): da 5ª onda em diante, por sorteio (45%), a onda vem com um tema que pede outra defesa; a prévia avisa antes
@@ -552,6 +552,12 @@ function jogarDesafio() { newGame(); const d = PROG.aplicar(); if (d.id === 'mag
 const ondasDes = () => S.desafioD.ondas || PROG.ONDAS_DESAFIO;   /* fase: 5, 6 ou 8 ondas; desafio do dia: 8 */
 function jogarFase(n) { if (!PROG.faseAberta(n)) { abrirFases(n); return; } newGame(); const f = PROG.aplicarFase(n);
   avisar({ tipo:'desafio', text:`Fase ${n} · ${f.nome}`, sub:`${f.ondas} ondas${f.chefe ? ' e chefão no fim' : ''} · ${f.regra}`, meta:`Meta: ${f.meta.txt.toLowerCase()}` }); }
+// fim de semana: torneio (2 regras juntas) ou cerco do chefão; o aviso grande diz a partida (ou o nível) e as vidas
+function jogarFds() { const e = PROG.fds(); if (!e.aberto || e.acabou) { abrirFds(); return; } newGame(); const d = PROG.aplicarFds();
+  const vidas = `${e.vidas} ${e.vidas > 1 ? 'vidas' : 'vida'}`;
+  const rg = x => `${x.nome}: ${x.regra[0].toLowerCase()}${x.regra.slice(1)}`;   /* torneio: uma linha por regra, com o nome, como no painel do evento */
+  avisar({ tipo:'desafio', text: d.cerco ? `${d.nome} · ${d.nomeNivel}` : `Torneio · valendo a vitória ${e.vit + 1}`, sub: d.cerco ? `${d.ondas} ondas · o chefão vem nas ondas 4 e 6` : rg(d.partes[0]), sub2: !d.cerco && d.partes[1] && rg(d.partes[1]), meta: d.cerco ? `${vidas} · cada derrota tira uma` : `${d.ondas} ondas · ${vidas} · cada derrota tira uma` }); }
+function abrirFds() { go('fds'); }
 function abrirFases(n = PROG.faseAtual()) { UI.faseSel = n; UI.faseCap = Math.ceil(n/PROG.FASES_CAP); go('fases'); }
 // o jogo não tem fim: termina quando o portão cai. A partida entra sozinha no placar (as 5 maiores pontuações).
 // a missão do placar do fim: a que andou nesta partida (completa primeiro, depois a mais adiantada); sem nenhuma, a mais perto de acabar
@@ -564,13 +570,14 @@ function finish(won) {
   // cristais da partida: guardados no aparelho na hora (os marcos já entraram quando a onda foi vencida)
   let cr = Math.round(S.wave*CRISTAL.onda*PROG.mult());   // desafio do dia paga mais
   // desafio do dia: 3 estrelas (vencer, portão firme, meta) e cristais extras na 1ª vitória de cada desafio; não entra no recorde nem no placar
-  const est3 = des ? PROG.estrelas(S, won) : null, nEst = est3 ? est3.filter(Boolean).length : 0, gf = des && des.fase ? PROG.guardarFase(des.fase, nEst) : null, primeira = des && !gf ? PROG.guardar(nEst) : 0;   /* fase: só as estrelas novas pagam */
+  const fd = des && des.fds ? PROG.guardarFds(won) : null, est3 = des && !fd ? PROG.estrelas(S, won) : null, nEst = est3 ? est3.filter(Boolean).length : 0, gf = des && des.fase ? PROG.guardarFase(des.fase, nEst) : null, primeira = des && !gf && !fd ? PROG.guardar(nEst) : 0;   /* fase: só as estrelas novas pagam */
   if (gf) cr = gf.cr;
-  const estr = des ? nEst : S.wave >= 12 ? 3 : S.wave >= 8 ? 2 : S.wave >= 4 ? 1 : 0;   /* a trilha do mago conta estrelas: no sem fim pelas ondas (4, 8, 12) */
+  if (fd) cr += fd.cr;   /* evento: o prêmio da trilha (ou do nível novo) por cima das ondas */
+  const estr = fd ? (won ? 2 : 0) : des ? nEst : S.wave >= 12 ? 3 : S.wave >= 8 ? 2 : S.wave >= 4 ? 1 : 0;   /* a trilha do mago conta estrelas: no sem fim pelas ondas (4, 8, 12) */
   const prog = PROG.fim(S.wave, estr);   // XP da trilha e presente
   SAVE.set('cristais', cristais() + cr + primeira);
   let lugar = 0; if (!des) { SAVE.set('melhor', { onda: Math.max(onda, antes), est: Math.max(estr, best.est || 0) }); lugar = salvaPlacar(onda, S.chances); }   /* guarda as estrelas também: a meta do saguão lia NaN */
-  S.mira = null; S.end = { won, onda, antes, recorde, lugar, cristais:cr + S.marcoCr + primeira, marco:S.marcoUlt, chances:S.chances, prog, des, est3, nEst, primeira, gf, sug:sugestoes(), miss:missaoFim(), t: won ? -1.2 : CENA.fim - CENA.painel, coin:false, compra:null };
+  S.mira = null; S.end = { won, onda, antes, recorde, lugar, cristais:cr + S.marcoCr + primeira, marco:S.marcoUlt, chances:S.chances, prog, des, est3, nEst, primeira, gf, fd, sug:sugestoes(), miss:missaoFim(), t: won ? -1.2 : CENA.fim - CENA.painel, coin:false, compra:null };
   S.banner = { text:'', t:0 }; S.fila = []; S.missaoOk = null;   /* missão completa no último lance: quem conta é o placar do fim */
 }
 // melhorias sugeridas no fim da partida: até 3 itens da loja ainda não no máximo; primeiro os que o saldo já paga, depois os mais baratos
@@ -635,7 +642,7 @@ function chefePoder(tr, a, dt) { tr.corre = Math.max(0, (tr.corre || 0) - dt);
       S.fx.push({ kind:'sopro', olhar:true, x0:hx, y0:hy, x1:sx, y1:sy - 95, t:0 }); SFX.play('boitata_olhar'); } }
   if (tr.kind === 'curupira' && Math.random() < PODER.assovio()) { tr.castCd = ASSOVIO.espera; SFX.play('assovio'); const [hx, hy] = Chefoes.cabeca({ kind:'curupira', x:a[0], y:a[1], view:tr.view });
     S.fx.push({ kind:'crit', x:hx, y:hy - 10, t:0, txt:'Fiiiu!' });
-    for (let j = 0; j < ASSOVIO.n; j++) { const e = makeEnemy(j % 2 ? 'saci' : 'gnomo', Math.max(0, tr.d + [70, 115, 160][j % 3]));   /* surgem em volta dele, na frente e atrás */ S.trolls.push(e); S.fx.push({ kind:'surge', x:at(e.d)[0], y:at(e.d)[1], t:0 }); } } }
+    for (let j = 0, n = cercoD() ? (S.wave < 5 ? 1 : 2) : ASSOVIO.n; j < n; j++) { const e = makeEnemy(j % 2 ? 'saci' : 'gnomo',   /* cerco: o Curupira vem cedo (ondas 4 e 6), então chama menos bichos (com 3 o robô novato caía sempre na onda 4) */ Math.max(0, tr.d + [70, 115, 160][j % 3]));   /* surgem em volta dele, na frente e atrás */ S.trolls.push(e); S.fx.push({ kind:'surge', x:at(e.d)[0], y:at(e.d)[1], t:0 }); } } }
 const chefeChegando = () => !window.__TUDO && S.list[0] && KIND[S.list[0].kind]?.chefe;   /* imagem do chefão ainda carregando: ele espera um pouco para entrar */
 function spawn() { const e = S.list.shift() || { kind:'troll', gap:1 }; S.trolls.push(makeEnemy(e.kind)); somMonstro(e.kind, 'voz'); return e.gap; }
 
@@ -1942,7 +1949,7 @@ function lines(s, size, w, weight = 600) { ctx.font = `${weight} ${size}px ${FT}
 function wrap(s, x, y, maxW, lh) { const L = lines(s, parseFloat(ctx.font.split(' ')[1]) || 22, maxW, ctx.font.split(' ')[0]); L.forEach((l, i) => ctx.fillText(l, x, y + (i - (L.length - 1)/2)*lh)); }
 // itens prontos para as pilhas
 const T = (s, size, o = {}) => ({ h: Math.round(size*1.3), draw: (r, box) => label(s, r, size, { box, ...o }) });
-const Para = (s, size, w, o = {}) => { const L = lines(s, size, w), lh = ENTRE_T(size), lb = Math.round(size*1.3), d = (lb - lh)/2;   // linhas a 1,15×; a primeira e a última ganham a folga da letra
+const Para = (s, size, w, o = {}) => { const L = o.viuva ? semViuva(lines(s, size, w)) : lines(s, size, w), lh = ENTRE_T(size), lb = Math.round(size*1.3), d = (lb - lh)/2;   // linhas a 1,15×; a primeira e a última ganham a folga da letra
   return { h: lh*(L.length - 1) + lb, draw: (r, box) => L.forEach((l, i) => label(l, R(r.x, r.y + d + i*lh, r.w, lh), size, { weight:600, box, ...o })) }; };
 const B = (s, w, fn, group, box, cor) => ({ h: BH, draw: r => btn(s, R(r.x + (r.w - w)/2, r.y, w, BH), fn, { group, box, cor }) });
 // botão 3D (regras visuais): azul por padrão, amarelo para a ação principal da tela
@@ -2096,9 +2103,9 @@ function relogio(x, y, r) { if (IM.ui_relogio) return icUI('relogio', x, y - 1, 
   ctx.beginPath(); ctx.moveTo(x, y - r*.6); ctx.lineTo(x, y); ctx.lineTo(x + r*.45, y + r*.2); ctx.stroke(); ctx.restore(); }
 const ARTE_DESAFIO = {}; ['inverno', 'noite', 'pressa', 'pobre', 'fragil', 'magia'].forEach(k => { const im = new Image(); im.src = 'assets/desafio/' + k + '.jpg'; ARTE_DESAFIO[k] = im; });
 // fundo dos cartões do saguão (desafio, fases): cor lisa à esquerda, arte do tema à direita; devolve onde vai o texto
-function fundoCartao(r, nome, id) { const arte = ARTE_DESAFIO[id] || ARTE_DESAFIO.magia, ok = arte && arte.complete && arte.naturalWidth;
+function fundoCartao(r, nome, id, folga = 40) { const arte = id === null ? null : ARTE_DESAFIO[id] || ARTE_DESAFIO.magia, ok = arte && arte.complete && arte.naturalWidth;
   const tx = r.x + SP.md + 4, my = r.y + r.h/2, l1 = my - 20, l2 = my + 13, VEU = BS ? '24,22,28' : '26,12,56';
-  ctx.font = `400 ${BS ? 30 : 34}px ${FD}`; let z = BS ? 30 : 34; while (z > 26 && ctx.measureText(nome).width > r.w - 2*SP.md - 40) { z -= 1; ctx.font = `400 ${z}px ${FD}`; }
+  ctx.font = `400 ${BS ? 30 : 34}px ${FD}`; let z = BS ? 30 : 34; while (z > 26 && ctx.measureText(nome).width > r.w - 2*SP.md - folga) { z -= 1; ctx.font = `400 ${z}px ${FD}`; }
   const fimTxt = tx + Math.max(ctx.measureText(nome).width, 200) + 10;   /* onde o texto acaba: daqui para a direita é só a arte */
   ctx.save(); if (BS) { const cx = r.x + r.w/2, cy = r.y + r.h/2; ctx.translate(cx, cy); ctx.transform(1, 0, TORTO, 1, 0, 0); ctx.translate(-cx, -cy); } const RD = BS ? 6 : 18; ctx.beginPath(); ctx.roundRect(r.x, r.y + 3, r.w, r.h, RD); ctx.fillStyle = 'rgba(20,8,44,.32)'; ctx.fill();
   ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, RD); ctx.clip(); ctx.fillStyle = `rgb(${VEU})`; ctx.fillRect(r.x, r.y, r.w, r.h);
@@ -2107,6 +2114,67 @@ function fundoCartao(r, nome, id) { const arte = ARTE_DESAFIO[id] || ARTE_DESAFI
   const g = ctx.createLinearGradient(r.x, 0, r.x + r.w, 0), a0 = (x0 - r.x)/r.w;
   g.addColorStop(0, `rgba(${VEU},1)`); const s0 = Math.min(.97, Math.max(0, a0)); g.addColorStop(s0, `rgba(${VEU},.96)`); g.addColorStop(Math.max(s0, Math.min(.98, a0 + 60/r.w)), `rgba(${VEU},.15)`);   /* nome comprido em tela pequena: a0 passa de 1 */ g.addColorStop(1, `rgba(${VEU},0)`);
   ctx.fillStyle = g; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.restore(); sup(r, '#1a0c33', false); return { tx, l1, l2, z }; }
+// fim de semana no saguão: cartão em cima das fases, com o tempo que falta (para acabar ou para abrir); toque abre a tela do evento
+const tempoTxt = ms => { const h = Math.floor(ms/36e5), d = Math.floor(h/24); return d >= 1 ? `${d}d ${h % 24}h` : h >= 1 ? `${h}h ${Math.floor(ms % 36e5/6e4)}m` : `${Math.max(1, Math.ceil(ms/6e4))}m`; };
+const nomeFds = e => e.nomeEvento;
+// busto do chefão recortado no disco: o corpo inteiro num disco pequeno virava um palito (revisor, 24/12)
+function bustoChefe(mon, x, y, rr, cinza) { const ret = bestRetrato(mon); if (!ret || !ret.c) return; const c = ret.c, f = ret.fit || { x:0, y:0, w:c.width, h:c.height }, q = Math.min(2*rr/(f.h*.58), 2.3*rr/f.w), dh = f.h*q;
+  ctx.save(); ctx.beginPath(); ctx.arc(x, y, rr, 0, 7); ctx.clip(); if (cinza) ctx.filter = 'grayscale(1) brightness(.95)';
+  ctx.drawImage(c, x - (f.x + f.w/2)*q, (dh <= 2*rr ? y - dh/2 : y - rr*.92) - f.y*q, c.width*q, c.height*q); ctx.restore(); }
+function marcaFds(e, x, y, s, cinza) { ctx.save(); if (e.tipo === 'cerco') { ctx.beginPath(); ctx.arc(x, y, s*.5, 0, 7); ctx.fillStyle = cinza ? '#2a2733' : '#3a2f63'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = cinza ? '#15131b' : '#ffd23f'; ctx.stroke(); bustoChefe(e.chefe, x, y, s*.5 - 2, cinza); }
+  else { if (cinza) ctx.filter = 'grayscale(1) brightness(.95)'; iconFit('espadas', x, y, s*.95, 0); } ctx.restore(); }   /* torneio: as espadas (o troféu já é do Placar, ao lado) */
+const tempoCurto = ms => { const h = Math.floor(ms/36e5); return h >= 24 ? `${Math.floor(h/24)}d` : h >= 1 ? `${h}h` : `${Math.max(1, Math.ceil(ms/6e4))}m`; };
+function fdsCard(r, b) { const e = PROG.fds(), nome = nomeFds(e), quando = e.aberto ? (e.acabou ? (e.completo ? 'completo' : 'sem vidas') : `termina em ${tempoTxt(e.ms)}`) : `abre em ${tempoTxt(e.ms)}`;
+  if (!VIBR) { const q = btn3d(r, BT.cinza, abrirFds, { box:b, group:'fds', label:'botão fim de semana' }); dlabel(`${nome} · ${quando}`, R(q.x + SP.md, q.y, q.w - 2*SP.md, q.h), 28, { box:b, parent:true }); return; }
+  const { tx, l1, l2, z } = fundoCartao(r, nome, null, 84), cor = BS ? 'rgba(255,255,255,.78)' : VIO.lil, feito = e.tipo === 'cerco' ? e.nivel : e.vit, N = e.tipo === 'cerco' ? PROG.NIVEIS_CERCO.length : PROG.TORNEIO_PREMIO.length, lw = txtV(!e.aberto ? 'EM BREVE' : `${e.tipo === 'cerco' ? 'NÍVEIS' : 'VITÓRIAS'} ${feito}/${N}`, tx, l1, 22, { leve:true, peso:700, esp:1, box:b, fill:cor, sombra:false });   /* aberto: o progresso e as vidas já no cartão */   /* folga: o retrato (ou troféu) fica à direita */
+  const vivo = e.aberto && !e.acabou; if (vivo) { const hx = tx + lw + SP.sm; imgC('coracao', hx + 10, l1, 20); reg('img', R(hx, l1 - 10, 20, 20), { box:b, label:'vidas do evento', parent:true }); txtV(String(e.vidas), hx + 24, l1, 22, { leve:true, peso:700, box:b, fill:'#ffffff', sombra:false }); }   /* um coração e o número: três corações não cabiam antes do ícone */
+  const st = e.acabou ? (e.completo ? 'Completo' : 'Sem vidas') : e.aberto ? `Termina em ${tempoTxt(e.ms)}` : `Abre em ${tempoTxt(e.ms)}`;   /* o tempo vai num selo na borda de cima, como o +20 do desafio */
+  ctx.font = `400 22px ${FD}`; const ic = !e.acabou, sw = (ic ? 26 : 0) + ctx.measureText(st).width + 2*SP.sm + 4, sx = r.x + r.w - SP.md - sw, sy = r.y - 6; seloDesafio(sx, sy, sw);   /* a mesma pílula escura do +20 (selo() era outra função: a pílula não aparecia) */
+  if (ic) relogio(sx + SP.sm + 9, sy, 9); txtV(st, sx + SP.sm + (ic ? 24 : 2), sy + 1,   /* acabado: só o estado, sem relógio */ 22, { leve:true, peso:600, box:b, fill: vivo ? '#ffd23f' : '#ffffff', sombra:false }); reg('img', R(sx, sy - 13, sw, 26), { box:b, label:'selo do tempo', parent:true });   /* preso na borda do cartão, como as estrelas do desafio */
+  txtV(nome, tx, l2, z, { box:b, sombra:'rgba(6,2,16,.7)' });
+  const ix = r.x + r.w - SP.md - 32; marcaFds(e, ix, r.y + r.h/2, 56, !e.aberto || e.acabou); reg('img', R(ix - 28, r.y + r.h/2 - 28, 56, 56), { box:b, label:'marca do evento', parent:true });
+  reg('btn', r, { box:b, group:'fds', hit:true, label:'botão fim de semana' }); addHit(r.x + r.w/2, r.y + r.h/2, r.w, r.h, abrirFds); }
+// tela do evento: a trilha (7 vitórias do torneio ou os 4 níveis do cerco), as vidas e, embaixo, a próxima partida com o botão de jogar
+function vidasFds(x, y, n, s = 30) { for (let k = 0; k < PROG.VIDAS; k++) { ctx.save(); if (k >= n) { ctx.globalAlpha *= .6; ctx.filter = 'grayscale(1) brightness(1.7)'; }   /* perdido: cinza claro, ainda visível no painel escuro */ imgC('coracao', x + k*(s + 6) + s/2, y, s); ctx.restore(); } return PROG.VIDAS*(s + 6) - 6; }
+function okMarca(x, y, r) { ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = '#2f9e44'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#0f2a14'; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - r*.45, y); ctx.lineTo(x - r*.1, y + r*.38); ctx.lineTo(x + r*.5, y - r*.38); ctx.lineWidth = Math.max(3, r*.28); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.restore(); }
+function drawFds(b) { const e = PROG.fds(), cerco = e.tipo === 'cerco', d = PROG.infoFds(e), pode = e.aberto && !e.acabou;
+  ctx.save(); ctx.fillStyle = 'rgba(14,10,30,.74)'; ctx.fillRect(UV[0], UV[1], UV[2] - UV[0], UV[3] - UV[1]); ctx.restore();
+  topo(b, nomeFds(e), () => go('menu'));
+  const rel = e.aberto ? (e.acabou ? '' : `Termina em ${tempoTxt(e.ms)}`) : `Abre em ${tempoTxt(e.ms)}`;   /* acabado: o quando-abre fica só no painel, num formato */
+  ctx.font = `400 26px ${FD}`; const rw = rel ? ctx.measureText(rel).width : -30, rx = b.x + b.w - SP.md - rw - 4; if (rel) dlabel(rel, R(rx, b.y, rw + 4, TB), 26, { align:'right', box:b, fill: pode ? '#ffd23f' : '#ffffff' }); if (rel) relogio(rx - 16, b.y + TB/2, 12); if (rel) reg('img', R(rx - 30, b.y + TB/2 - 14, 28, 28), { box:b, label:'relógio' });   /* o relógio, como no saguão */
+  const vw = PROG.VIDAS*36 - 6, vx = rx - 30 - SP.lg - vw; vidasFds(vx, b.y + TB/2, e.vidas, 30); reg('img', R(vx, b.y + TB/2 - 15, vw, 30), { box:b, label:'vidas' });   /* as vidas são do evento inteiro: ficam no topo, junto do relógio */
+  const PH = 132, py = b.y + b.h - PH, top = b.y + TB + SP.sm, ym = (top + 44 + py - SP.sm)/2 - 14;   /* a trilha fica no meio do que sobra embaixo da frase */
+  label(e.acabou ? (e.completo ? 'Todos os prêmios foram recebidos.' : 'As vidas acabaram. Os prêmios já ganhos ficam com você.') : cerco ? 'Cada vitória abre o próximo nível. Cada derrota tira uma vida.' : `Partidas de 5 ondas. Chegue a ${PROG.TORNEIO_PREMIO.length} vitórias antes de perder as ${PROG.VIDAS} vidas.`, R(b.x + SP.lg, top + SP.sm, b.w - 2*SP.lg, 32), 24, { align:'center', weight:600, fill:'#ffffff', stroke:'#1b1030', box:b });
+  const N = cerco ? PROG.NIVEIS_CERCO.length : PROG.TORNEIO_PREMIO.length, feito = cerco ? e.nivel : e.vit, rr = cerco ? 38 : 30, W = Math.min(b.w - 2*SP.lg, cerco ? 760 : 980), x0 = b.x + (b.w - W)/2;
+  const X = i => x0 + W*(i + .5)/N;
+  ctx.save(); ctx.lineWidth = 5; ctx.lineCap = 'round';   /* trilha: dourada até onde chegou, tracejada daí para a frente */
+  for (let i = 0; i < N - 1; i++) { ctx.beginPath(); ctx.setLineDash(i < feito ? [] : [10, 9]); ctx.strokeStyle = i < feito ? '#ffd23f' : 'rgba(233,220,192,.45)'; ctx.moveTo(X(i) + rr + 6, ym); ctx.lineTo(X(i + 1) - rr - 6, ym); ctx.stroke(); }
+  ctx.restore();
+  for (let i = 0; i < N; i++) { const x = X(i), ganho = i < feito, atual = i === feito && pode;
+    ctx.save(); if (atual) { ctx.beginPath(); ctx.arc(x, ym, rr + 7, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fill(); }
+    ctx.beginPath(); ctx.arc(x, ym, rr, 0, 7); ctx.fillStyle = ganho ? '#3a2f63' : atual ? '#ffc928' : '#2a2733'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = ganho ? '#ffd23f' : atual ? '#8a5a00' : '#15131b'; ctx.stroke(); ctx.restore();
+    if (cerco) bustoChefe(e.chefe, x, ym, rr - 2, !ganho && !atual);
+    else dlabel(String(i + 1), R(x - rr, ym - rr, 2*rr, 2*rr), 30, ganho ? { box:b, parent:true } : atual ? { box:b, parent:true, fill:'#5b3a0c', stroke:'#ffe9a0' } : { box:b, parent:true, fill:'#b9b4c6', stroke:'#15131b' });
+    if (ganho) okMarca(x + rr*.72, ym - rr*.72, 13);
+    reg('img', R(x - rr, ym - rr, 2*rr, 2*rr), { box:b, label: cerco ? 'nível do cerco' : 'degrau do torneio' });
+    let y2 = ym + rr + 12;   /* embaixo do disco: o nome do nível (cerco) e o prêmio */
+    if (cerco) { dlabel(PROG.NIVEIS_CERCO[i].nome, R(x - 80, y2, 160, 30), 26, { box:b, fill: ganho || atual ? '#ffffff' : '#b9b4c6' }); y2 += 32; }
+    const pr = cerco ? PROG.NIVEIS_CERCO[i].cr : PROG.TORNEIO_PREMIO[i]; ctx.save();   /* prêmio ganho fica na cor normal: o visto no disco já diz que foi recebido */
+    if (pr === 'p') { presente(x, y2 + 16, 13); reg('img', R(x - 18, y2, 36, 34), { box:b, label:'prêmio presente' }); }
+    else { ctx.font = `400 24px ${FD}`; const s = String(pr), w = 26 + 4 + ctx.measureText(s).width, gx = x - w/2; gem(gx + 13, y2 + 16, 12); reg('img', R(gx, y2 + 3, 26, 26), { box:b, label:'cristal' }); dlabel(s, R(gx + 30, y2, w - 30 + 4, 32), 24, { align:'left', box:b, fill:'#8fe0ff' }); }
+    ctx.restore(); }
+  // painel da próxima partida
+  const r = R(b.x, py, b.w, PH); painel(r); const ax = r.x + SP.md + 48, bw = 250, tx = ax + 48 + SP.md, tw = r.x + r.w - bw - 2*SP.md - tx;
+  marcaFds(e, ax, r.y + PH/2, 64, !e.aberto || e.acabou);
+  const outro = e.proxNome;   /* os eventos se alternam: o próximo é sempre o outro (com o chefão certo) */
+  if (!e.acabou && !cerco && d.forca > 1) { ctx.font = `400 30px ${FD}`; const t1 = `Valendo a vitória ${e.vit + 1}`, w1 = Math.min(tw - 160, ctx.measureText(t1).width); label(`· monstros ${Math.round((d.forca - 1)*100)}% mais fortes`, R(tx + w1 + 10, r.y + SP.sm + 4, tw - w1 - 10, 34), 22, { align:'left', weight:700, fill:'#ffd23f', stroke:'#1b1030', box:b }); }   /* torneio: a força sobe a cada vitória */
+  dlabel(e.acabou ? (e.completo ? (cerco ? `Você venceu o nível ${PROG.NIVEIS_CERCO[N - 1].nome}!` : `Você venceu as ${N} partidas!`) : `Suas ${PROG.VIDAS} vidas acabaram`) : cerco ? `Nível ${d.nomeNivel} · ${d.ondas} ondas` : `Valendo a vitória ${e.vit + 1}`, R(tx, r.y + SP.sm, tw, 40)   /* as 5 ondas ficam na frase de cima: o título é igual em toda partida */, 30, { align:'left', box:b });
+  const L2 = e.acabou ? [`Próximo evento: ${outro}`, 'Abre na sexta às 18h'] : cerco ? [`${e.art.toUpperCase()} ${e.nomeChefe} vem nas ondas 4 e 6, com escolta`, d.forca > 1 ? `Monstros ${Math.round((d.forca - 1)*100)}% mais fortes` : 'Monstros com a força de sempre'] : d.partes.map(x => `${x.nome}: ${x.regra[0].toLowerCase()}${x.regra.slice(1)}`);   /* uma linha por regra */
+  L2.forEach((t, i) => label(t, R(tx, r.y + SP.sm + 42 + 32*i, tw, 30), 22, { align:'left', weight:600, fill: i && !e.acabou && cerco && d.forca > 1 ? '#ffd23f' : '#ffffff', stroke:'#1b1030', box:b }));
+  const br = R(r.x + r.w - bw - SP.md, r.y + (PH - 72)/2, bw, 72);
+  if (pode) { const q = btn3d(br, BT.amarelo, jogarFds, { box:b, group:'jogarFds', label:'botão jogar evento' }); dlabel('Jogar', R(q.x, q.y, q.w, q.h), 32, { box:b, parent:true }); }
+  else if (!e.aberto) { const q = btn3d(br, BT.cinza, null, { box:b }); dlabel('Abre sexta às 18h', R(q.x + SP.sm, q.y, q.w - 2*SP.sm, q.h), 24, { box:b, parent:true }); } }   /* evento acabado: sem botão (o painel já diz o que houve e quando volta) */
 // cartão das fases no saguão: a próxima fase a jogar e as estrelas do capítulo; toque abre o mapa de fases
 function faseCard(r, b) { const n = PROG.faseAtual(), f = PROG.infoFase(n), nome = f.nome;   /* o número da fase vai na linha de cima: o nome inteiro cabe no cartão a 568 */
   if (!VIBR) { const q = btn3d(r, BT.cinza, () => abrirFases(n), { box:b, group:'fases', label:'botão fases' }); dlabel(`Fase ${n} · ${nome}`, R(q.x + SP.md, q.y, q.w - 2*SP.md, q.h), 28, { box:b, parent:true }); return; }
@@ -2300,9 +2368,9 @@ function drawSaguao(b) { const t = UI.t, zoom = 1.03 + .02*Math.sin(t*.35), Q = 
   const col = [[icLoja, 'Loja', () => { UI.aba = 'ofertas'; UI.modal = null; go('loja'); }, temAfford()], [icMissoes, 'Missões', () => go('missoes'), PROG.missProntas()], [icPlacar, 'Placar', () => go('scores')], BS ? [icAjuda, 'Catálogo', () => typeof abrirBestiario === 'function' ? abrirBestiario('menu') : go('howto')] : [icAjuda, 'Ajuda', () => go('howto')]]   /* brawl: o grimório vira o Bestiário, e o Como jogar passa a ser uma aba dentro dele (ao juntar com o mvp) */;
   col.forEach(([ic, n, fn, av], i) => quadBtn(R(b.x + (i % 2)*(Q + gap), b.y + b.h - (2 - Math.floor(i/2))*Q - (1 - Math.floor(i/2))*gap, Q, Q), ic, n, fn, b, av, 'atalho' + Math.floor(i/2)));   /* grade 2×2 embaixo à esquerda (um grupo por linha) */
   const jw = BS ? 300 : 330, jr = R(b.x + b.w - jw, b.y + b.h - AH, jw, AH), est = proxMarco(), dr = R(jr.x, jr.y - SP.md - AH, jw, AH);   /* mesma altura dos atalhos: topos das duas colunas alinhados */
-  const fr = R(jr.x, dr.y - SP.md - 14 - AH, jw, AH), py = fr.y - SP.md - 64 + 6;   /* presente → fases: o mesmo vão que sobra entre fases e o selo do desafio */   /* fases em cima do desafio */
-  faseCard(fr, b); desafioCard(dr, b);   /* vão maior entre os dois: o selo de estrelas do desafio fica sobre a borda de cima dele */ jogarBtn(jr, b, `Meta: onda ${est}`);
-  presenteBtn(py >= b.y + TB + SP.sm ? R(fr.x, py, jw, 64) : R(b.x, b.y + b.h - 2*Q - gap - (BS ? SP.md : SP.sm) - 64, 2*Q + gap, 64), b); }   /* tela baixa: o presente vai para cima dos atalhos */
+  const fr = R(jr.x, dr.y - SP.md - 14 - AH, jw, AH), er = R(jr.x, fr.y - SP.md - 14 - AH, jw, AH)   /* mesmo vão de fases → desafio: a coluna mantém o ritmo (revisor, 24/12) */, py = er.y - SP.md - 14 - 64 + 6;   /* +14: o selo do tempo fica sobre a borda de cima do cartão */   /* fim de semana em cima das fases */   /* presente → fases: o mesmo vão que sobra entre fases e o selo do desafio */   /* fases em cima do desafio */
+  fdsCard(er, b); faseCard(fr, b); desafioCard(dr, b);   /* vão maior entre os dois: o selo de estrelas do desafio fica sobre a borda de cima dele */ jogarBtn(jr, b, `Meta: onda ${est}`);
+  presenteBtn(py >= b.y + TB + SP.sm ? R(er.x, py, jw, 64) : R(b.x, b.y + b.h - 2*Q - gap - (BS ? SP.md : SP.sm) - 64, 2*Q + gap, 64), b); }   /* tela baixa: o presente vai para cima dos atalhos */
 
 // ---- mapa de fases: 10 por capítulo num caminho; a escolhida mostra o traço, as ondas e a meta embaixo, com o botão de jogar ----
 const TRACO_ARTE = { pressa:{ ic:'relogio' }, noite:{ ic:'lua' }, enxame:{ mon:'aranha' }, pobre:{ ic:'moeda' }, inverno:{ ic:'ic_gelo' }, neblina:{ nuvem:true }, meteoros:{ ic:'ic_meteoro' }, descanso:{ ic:'relogio' } };
@@ -2456,6 +2524,7 @@ function drawScreen() {
   if (UI.screen === 'menu') { drawSaguao(b); return; }   // saguão: menu principal vivo
   if (UI.screen === 'missoes') { drawMissoes(b); return; }
   if (UI.screen === 'fases') { drawFases(b); return; }
+  if (UI.screen === 'fds') { drawFds(b); return; }
   if (UI.screen === 'trilha') { drawTrilha(b); return; }
   if (UI.screen === 'presente') { drawPresente(b); return; }
   if (UI.screen === 'loja') { drawLoja(b); return; }
@@ -3030,7 +3099,7 @@ function drawBanner() {
   if (bn.tipo === 'catalogo') { catalogoAviso(bn, z, life); ctx.restore(); return; }
   const w = bn.hold ? 620 : z.w, iw = w - 2*SP.lg, F = bn.fase;
   const content = [avTitulo(bn.text, bn.icone, bn.hold ? 62 : 44, bn.hold ? 48 : 36, '#ffd23f'),
-                   bn.sub && Para(bn.sub, 24, iw), bn.meta && Para(bn.meta, 24, iw, { fill:'#ffd23f', stroke:'#1b1030' }),   /* a meta (vale estrela) em linha própria, dourada */
+                   bn.sub && Para(bn.sub, bn.sub2 ? 22 : 24, iw, bn.sub2 ? { viuva:true } : {}), bn.sub2 && Para(bn.sub2, 22, iw, { viuva:true }),   /* duas regras: um ponto menor, cada uma cabe numa linha no 568 */ bn.meta && Para(bn.meta, 24, iw, { fill:'#ffd23f', stroke:'#1b1030' }),   /* a meta (vale estrela) em linha própria, dourada */
                    F && avFase(F, iw)].filter(Boolean);   /* a estação junto: abaixo de um fio, compacta */
   const scroll = Scroll(w, content, SP.sm, 0, bn.hold ? SP.lg : SP.md);   // título e texto: separados por SP.sm, mais que a entrelinha
   if (bn.hold) vstack(b, [scroll, { h:36, draw: r => dlabel('Toque para continuar', r, 28, { box:b }) }], SP.sm);
@@ -3064,19 +3133,20 @@ function drawEnd() { const E = S.end; if (E && E.t < 0 && !E.won && S.gateFall >
   if (!E || E.t < 0) return; const t = E.t, Tm = END_T;
   ctx.save(); dimAll(.62*cl(t/.4)); ctx.setTransform(UT); const b = screenBox();
   const s = .8 + .2*backOut(cl(t/.45)); ctx.translate(UW/2, UH/2); ctx.scale(s, s); ctx.translate(-UW/2, -UH/2); ctx.globalAlpha = cl(t/.2);
-  const title = E.des ? (E.won ? (E.des.fase ? `Fase ${E.des.fase} vencida!` : 'Desafio vencido!') : `O portão caiu na onda ${E.onda}!`) : E.won ? `Você venceu ${S.wave} ondas!` : `O portão caiu na onda ${E.onda}!`;
+  const fd = E.fd, title = fd ? (E.won ? (fd.completo ? (E.des.cerco ? 'Cerco vencido!' : 'Torneio vencido!') : E.des.cerco ? `Nível ${E.des.nomeNivel} vencido!` : 'Vitória!')   /* o "N de 7" fica só no total, embaixo */ : fd.vidas ? 'Perdeu uma vida!' : 'Acabaram as vidas!') : E.des ? (E.won ? (E.des.fase ? `Fase ${E.des.fase} vencida!` : 'Desafio vencido!') : `O portão caiu na onda ${E.onda}!`) : E.won ? `Você venceu ${S.wave} ondas!` : `O portão caiu na onda ${E.onda}!`;
   // linhas: o que a partida conquistou (recorde, marco, chances); embaixo, grande, a onda alcançada
-  const LIN = E.des ? [[`Vencer as ${ondasDes()} ondas`, E.est3[0]], [E.des.fase && E.chances ? 'Portão firme · perdido com a chance' : `Portão firme · perdeu ${Math.round(S.danoPortao)} (máx. ${PROG.FIRME})`, E.est3[1]], [E.des.meta.txt, E.est3[2]], E.primeira && ['Primeira vitória neste desafio', `+${E.primeira} cristais`]].filter(Boolean)   /* desafio: uma linha por estrela */
+  const LIN = fd ? [fd.premio && [E.des.cerco ? `Prêmio do nível ${E.des.nomeNivel}` : 'Prêmio do torneio', fd.premio.tipo === 'presente' ? 'Presente' : `+${fd.premio.v} cristais`], ['Vidas', { vidas:fd.vidas }], fd.acabou && ['Próximo evento', 'sexta às 18h']].filter(Boolean)   /* vidas em corações, como na tela do evento */
+    : E.des ? [[`Vencer as ${ondasDes()} ondas`, E.est3[0]], [E.des.fase && E.chances ? 'Portão firme · perdido com a chance' : `Portão firme · perdeu ${Math.round(S.danoPortao)} (máx. ${PROG.FIRME})`, E.est3[1]], [E.des.meta.txt, E.est3[2]], E.primeira && ['Primeira vitória neste desafio', `+${E.primeira} cristais`]].filter(Boolean)   /* desafio: uma linha por estrela */
     : [['Recorde anterior', E.antes ? String(E.antes) : '–'], E.marco && [`Marco da onda ${E.marco}`, `+${CRISTAL.marco} cristais`]].filter(Boolean);
   if (E.miss) { if (!E.des && LIN.length > 1) LIN.shift();   /* com marco, o recorde anterior sai (o troféu do canto já mostra): o placar cabe no 568 */
     LIN.push([`Missão: ${E.miss.txt}`, E.miss.ok ? 'Completa!' : `${E.miss.n}/${E.miss.max}`, E.miss.ok]); }   /* a missão aparece só aqui (o HUD da partida não mostra) */   /* uma linha só: recorde e, se houver, o marco ao lado */
   const cell = (i, r, box) => { if (!LIN[i]) return; const [k, v, ok] = LIN[i]; ctx.save(); ctx.globalAlpha *= cl((t - Tm.line - i*Tm.lineGap)/.25);
-    label(k, R(r.x, r.y, r.w*(ok === undefined ? .62 : .78), r.h), 24, { align:'left', box });   /* a missão tem texto longo e valor curto */ if (typeof v === 'boolean') { const sx = r.x + r.w - 16, sy = r.y + r.h/2; ctx.save(); if (!v) ctx.globalAlpha *= .22; starC(sx, sy, 15); ctx.restore(); reg('img', R(sx - 16, sy - 16, 32, 32), { box, label:'estrela' }); }   /* estrela ganha cheia; a que faltou, apagada */
+    label(k, R(r.x, r.y, r.w*(ok === undefined ? .62 : .78), r.h), 24, { align:'left', box }); if (v && v.vidas !== undefined) { const vw = PROG.VIDAS*32 - 6, vx = r.x + r.w - vw; vidasFds(vx, r.y + r.h/2, v.vidas, 26); reg('img', R(vx, r.y + r.h/2 - 13, vw, 26), { box, label:'vidas' }); ctx.restore(); return; }   /* a missão tem texto longo e valor curto */ if (typeof v === 'boolean') { const sx = r.x + r.w - 16, sy = r.y + r.h/2; ctx.save(); if (!v) ctx.globalAlpha *= .22; starC(sx, sy, 15); ctx.restore(); reg('img', R(sx - 16, sy - 16, 32, 32), { box, label:'estrela' }); }   /* estrela ganha cheia; a que faltou, apagada */
     else label(v, R(r.x + r.w*.64, r.y, r.w*.36, r.h), 26, v[0] === '+' ? { align:'right', fill:'#8fe0ff', stroke:'#1b1030', box } : ok ? { align:'right', fill:'#7dff8a', stroke:'#1b1030', box } : { align:'right', fill:'#ffffff', box });   /* cristais em ciano, como na faixa de baixo */ ctx.restore(); };   /* neutro: o destaque é da onda alcançada */
-  const total = { h:48, draw: (r, box) => { ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(r.x, r.y, r.w, 3); if (t < Tm.total) return; const v = Math.round((E.des ? E.nEst : E.onda)*ease(cl((t - Tm.total)/Tm.count)));
-    label(E.des ? (E.chances ? 'Estrelas · 1 chance' : 'Estrelas') : E.chances ? `Onda alcançada · ${E.chances > 1 ? E.chances + ' chances' : '1 chance'}` : 'Onda alcançada', R(r.x, r.y + 4, r.w*.6, r.h - 4), 28, { align:'left', box }); if (E.gf && E.gf.novas && !E.chances) label(`+${E.gf.novas} ${E.gf.novas > 1 ? 'novas' : 'nova'}`, R(r.x + 126, r.y + 4, r.w*.3, r.h - 4), 24, { align:'left', weight:700, fill:'#ffd23f', stroke:'#1b1030', box });   /* estrelas novas em dourado, ao lado do total */
-    label(E.des ? `${v} de 3` : String(v), R(r.x + r.w*.6, r.y + 2, r.w*.4, r.h), 40, { align:'right', fill:INK2, box }); } };
-  const fz = E.des && E.des.fase, prox = fz && PROG.faseAberta(fz + 1), btns = fz ? (E.won ? [prox ? ['Próxima fase', () => jogarFase(fz + 1), BT.amarelo] : ['Fases', () => abrirFases(fz + 1), BT.amarelo], E.nEst < 3 ? ['Tentar 3 estrelas', () => jogarFase(fz)] : prox ? ['Fases', () => abrirFases(fz + 1)] : ['Menu', () => go('menu')]] : [['Jogar de novo', () => jogarFase(fz), BT.amarelo], ['Fases', () => abrirFases(fz)]])   /* fase: seguir, ou voltar pela estrela que faltou */
+  const total = { h:48, draw: (r, box) => { ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(r.x, r.y, r.w, 3); if (t < Tm.total) return; const v = Math.round((fd ? (E.des.cerco ? fd.nivel : fd.vit) : E.des ? E.nEst : E.onda)*ease(cl((t - Tm.total)/Tm.count)));
+    label(fd ? (E.des.cerco ? 'Níveis vencidos' : 'Vitórias') : E.des ? (E.chances ? 'Estrelas · 1 chance' : 'Estrelas') : E.chances ? `Onda alcançada · ${E.chances > 1 ? E.chances + ' chances' : '1 chance'}` : 'Onda alcançada', R(r.x, r.y + 4, r.w*.6, r.h - 4), 28, { align:'left', box }); if (E.gf && E.gf.novas && !E.chances) label(`+${E.gf.novas} ${E.gf.novas > 1 ? 'novas' : 'nova'}`, R(r.x + 126, r.y + 4, r.w*.3, r.h - 4), 24, { align:'left', weight:700, fill:'#ffd23f', stroke:'#1b1030', box });   /* estrelas novas em dourado, ao lado do total */
+    label(fd ? `${v} de ${E.des.cerco ? PROG.NIVEIS_CERCO.length : PROG.TORNEIO_PREMIO.length}` : E.des ? `${v} de 3` : String(v), R(r.x + r.w*.6, r.y + 2, r.w*.4, r.h), 40, { align:'right', fill:INK2, box }); } };
+  const fz = E.des && E.des.fase, prox = fz && PROG.faseAberta(fz + 1), btns = fd ? (fd.acabou ? [['Evento', abrirFds, BT.amarelo], ['Menu', () => go('menu')]] : [[E.won ? (E.des.cerco ? 'Próximo nível' : 'Próxima partida') : 'Tentar de novo', jogarFds, BT.amarelo], ['Evento', abrirFds], ['Menu', () => go('menu')]]) : fz ? (E.won ? [prox ? ['Próxima fase', () => jogarFase(fz + 1), BT.amarelo] : ['Fases', () => abrirFases(fz + 1), BT.amarelo], E.nEst < 3 ? ['Tentar 3 estrelas', () => jogarFase(fz)] : prox ? ['Fases', () => abrirFases(fz + 1)] : ['Menu', () => go('menu')]] : [['Jogar de novo', () => jogarFase(fz), BT.amarelo], ['Fases', () => abrirFases(fz)]])   /* fase: seguir, ou voltar pela estrela que faltou */
     : [['Jogar de novo', S.desafio ? jogarDesafio : newGame, BT.amarelo], ['Menu', () => go('menu')]];   /* o placar salva sozinho: sem botão de salvar */
   const rowItem = t >= 1 ? Row(btns, 250, SP.md, 'fim', b) : { h:BH, draw: () => {} };
   // melhorias para comprar já aqui: o jogador acabou de perder e vê o que o deixa mais forte na próxima
@@ -3109,7 +3179,7 @@ function drawEnd() { const E = S.end; if (E && E.t < 0 && !E.won && S.gateFall >
 
 // ---- mais uma chance ----
 const chanceGratis = () => SAVE.get('chanceGratis', '') !== PROG.hoje();   // a 1ª do dia sai de graça: todo mundo descobre que existe
-const podeChance = () => !!S.snap && S.chances < (S.desafio ? SEGUNDA.maxDesafio : SEGUNDA.max);
+const podeChance = () => !!S.snap && !PROG.fdsD() && S.chances < (S.desafio ? SEGUNDA.maxDesafio : SEGUNDA.max);
 const precoChance = () => chanceGratis() ? 0 : SEGUNDA.preco[Math.min(S.chances, SEGUNDA.preco.length - 1)];
 function usarChance() { const c = precoChance();
   if (c > cristais()) { UI.aba = 'ofertas'; UI.modal = null; go('loja'); return; }   /* sem saldo: vai à loja; a partida espera com a oferta aberta */
