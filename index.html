@@ -8,9 +8,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Castelo">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="manifest" href="manifest.webmanifest">
 <title>Defenda o Castelo</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icones/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icones/icone-192.png">
 <meta name="claude:search" content="Defenda o Castelo: protótipo jogável de tower defense para celular, com tela de abertura, menu, pontuação, estrelas e placar. Trolls andam por uma estrada sinuosa até o portão de uma escola de magia, e o jogador constrói torres de mago (raio num alvo) e de mago de fogo (bola de fogo com dano em área) nas plataformas de pedra. As torres evoluem de madeira a pedra em três níveis, e os trolls das últimas ondas vêm de capacete e armadura. Ondas sem fim, ouro e HUD. Cristais ganhos em cada partida ficam guardados e compram, numa loja do menu, novas torres, armas do castelo, bônus e uma habilidade. Ondas sem fim com ciclo do tempo: noite escura com tochas e monstros de olhos acesos, e inverno com o mapa coberto de neve.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Signika:wght@600;700&family=Lilita+One&display=swap" rel="stylesheet">
@@ -355,6 +356,8 @@ const UW = 1000, UH = 560; let UT = new DOMMatrix(), UV = [0, 0, UW, UH];
 const SAFEBOX = document.getElementById('safe');
 // tela cheia: onde o navegador deixa (Android, computador); no iPhone, só adicionando à Tela de Início
 // iPhone/iPad no Safari, fora do claude.ai e fora do app da Tela de Início: só lá a dica de tela cheia funciona
+// instalado na tela de início: guarda o jogo para abrir sem internet (só no site; o app das lojas e os testes ficam de fora)
+if ('serviceWorker' in navigator && window.top === window && !window.Capacitor && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 const IOS_DICA = /iP(hone|od|ad)/.test(navigator.userAgent) && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches && window.top === window;
 const FS = { can: !!(document.fullscreenEnabled || document.webkitFullscreenEnabled),
   on: () => !!(document.fullscreenElement || document.webkitFullscreenElement),
