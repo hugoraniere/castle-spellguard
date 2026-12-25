@@ -503,7 +503,7 @@ async function confirmarPacote(p) { UI.modal = { tipo:'pagando', p, t:UI.modal ?
   ganhou({ qtd:p.qtd, k:p.ic }, de); return true; }
 
 // o que a loja muda no jogo
-const tiposOk = () => { const so = PROG.regra('so'), em = PROG.regra('emprestada'); if (so) return [so.tipo];   /* desafios de torre: só uma, ou uma emprestada */
+const tiposOk = () => { if (S && S.tiposTeste) return TIPOS; const so = PROG.regra('so'), em = PROG.regra('emprestada'); if (so) return [so.tipo];   /* desafios de torre: só uma, ou uma emprestada */
   return TIPOS.filter(k => !LOJA.some(it => it.id === k) || lojaLv(k) || (em && em.tipo === k)); };
 const armaOk = i => !!lojaLv(ARMA_SPOT[i]);
 const maxLvl = () => S && S.lvlTeste || 2 + lojaLv('nivel3');   // 3, 4 (caminho A ou B) e 5 (o caminho mais forte)
@@ -2060,7 +2060,14 @@ function zonaOnda() { const hs = HUD.s, b = BTN.wave; return BAR.on ? { x0: b.x 
 const naOnda = m => { const z = zonaOnda(), hs = HUD.s; return m.x + Math.max(m.r, 50*hs) > z.x0 && m.y + m.r + 40*hs > z.y0; };   // 40: preço embaixo e um respiro   // 50: meia largura do nome; 30: preço embaixo
 const fugirOnda = L => { const z = zonaOnda(), hs = HUD.s, d = Math.max(0, ...L.filter(naOnda).map(m => m.x + Math.max(m.r, 50*hs) - z.x0 + 4*hs)); return d ? L.map(m => ({ ...m, x: m.x - d })) : L; };
 // botões do menu: plataforma vazia mostra os tipos; torre mostra a melhoria (ou os dois caminhos no nível 4) e destruir
-function menuBtns(i) { return fugirOnda(menuBtns0(i)); }
+function menuBtns(i) { return desviaHud(fugirOnda(menuBtns0(i))); }
+// o que fica por cima do menu no alto da tela: poderes (com a pílula de baixo) e pausa/velocidade/som. Nenhum botão do menu, com nome e preço, cai embaixo deles
+function hudCaixas() { const hs = HUD.s; return [...habBtns().map(b => [b.x - b.r, b.y - b.r - 4*hs, b.x + b.r, b.y + b.r + 11*hs]), ...[BTN.pause, BTN.speed, BTN.sound].map(b => [b.x - b.r, b.y - b.r, b.x + b.r, b.y + b.r])]; }
+const sobHud = (m, C, dx = 0, dy = 0) => { const hs = HUD.s, w = Math.max(m.r, 46*hs), x = m.x + dx, y = m.y + dy; return C.some(c => x + w > c[0] && x - w < c[2] && y + m.r + 28*hs > c[1] && y - m.r - 28*hs < c[3]); };
+function desviaHud(L) { const C = hudCaixas(), hs = HUD.s; if (!L.some(m => sobHud(m, C) || m.x - m.r < HUD.x + PAINEL.w*hs && m.y - m.r - 28*hs < HUD.y + PAINEL.h*hs)) return L;
+  const ok = (dx, dy) => L.every(m => { const q = { x:m.x + dx, y:m.y + dy, r:m.r }; return !sobHud(m, C, dx, dy) && !naOnda(q) && q.x - 46*hs >= VR[0] && q.x + 46*hs <= VR[2] && q.y - q.r - (m.build ? 50 : 28)*hs >= VR[1] && q.y + q.r + 28*hs <= VR[3] && !(q.x - Math.max(q.r, 46*hs) < HUD.x + PAINEL.w*hs && q.y - q.r - 28*hs < HUD.y + PAINEL.h*hs); });
+  let melhor = null, p = 6*hs; for (let a = -40; a <= 40; a++) for (let b = -40; b <= 40; b++) { const d = Math.abs(a)*1.6 + Math.abs(b); if ((!melhor || d < melhor.d) && ok(a*p, b*p)) melhor = { d, dx:a*p, dy:b*p }; }   /* o menor passo que sai de baixo; de preferência para cima ou para baixo, para seguir na torre */
+  return melhor ? L.map(m => ({ ...m, x:m.x + melhor.dx, y:m.y + melhor.dy })) : L; }
 function menuBtns0(i) { const [x, y] = SPOTS[i], t = S.towers[i];
   const hs = HUD.s, cx = v => Math.max(VR[0] + 62*hs, Math.min(VR[2] - 62*hs, v));
   if (S.fechada.has(i)) { const up = y - 78*hs - 38*hs - 62*hs >= VR[1] + 4 && !(cx(x) - 38*hs < HUD.x + PAINEL.w*hs && y - 78*hs - 88*hs < HUD.y + PAINEL.h*hs);   /* embaixo do painel do canto não: vai para baixo da plataforma */
@@ -2075,12 +2082,12 @@ function menuBtns0(i) { const [x, y] = SPOTS[i], t = S.towers[i];
     const T = tiposOk(); if (T.length <= 4) return T.map((k, j) => ({ x: ox + (j % 2 ? d : -d), y: oy + (j < 2 ? -d : d), r:34*hs, build:k, img:ICONE[k], cost:custoTorre(k) }));
     const dx = 112*hs, ox3 = Math.max(VR[0] + dx + 46*hs, Math.min(VR[2] - dx - 46*hs, ox)), cols = Math.ceil(T.length/2);   /* mais de 4 tipos: duas fileiras de 3, acima e abaixo da plataforma */
     return T.map((k, j) => { const c = j % cols, lin = Math.floor(j/cols), nl = lin ? T.length - cols : cols; return { x: ox3 + (c - (nl - 1)/2)*dx, y: oy + (lin ? d : -d), r:34*hs, build:k, img:ICONE[k], cost:custoTorre(k) }; }); }
-  const n = t.lvl + 1, sob = L => L.some(m => m.x - m.r < HUD.x + PAINEL.w*hs && m.y - m.r - 28*hs < HUD.y + PAINEL.h*hs);   // nenhum botão embaixo do painel do canto
+  const n = t.lvl + 1, cx2 = hudCaixas(), sob = L => L.some(m => sobHud(m, cx2) || m.x - m.r < HUD.x + PAINEL.w*hs && m.y - m.r - 28*hs < HUD.y + PAINEL.h*hs);   // nenhum botão embaixo do painel do canto
   const cima = torreBtns(t, x, y - 62*hs, n, y), cabe = y - 62*hs - 38*hs - 62*hs >= VR[1] + 4 && !sob(cima);
   if (cabe && !cima.some(naOnda)) return cima;
   { const uy = Math.min(y - 62*hs, zonaOnda().y0 - 78*hs), alta = torreBtns(t, x, uy, n, y);   // perto do canto da onda: o menu sobe um pouco em vez de fugir para longe da torre
     if (uy - 38*hs - 62*hs >= VR[1] + 4 && !sob(alta) && !alta.some(naOnda)) return alta; }
-  let baixo = torreBtns(t, x, y + 40*hs, n, y); if (sob(baixo)) { const dx = HUD.x + (PAINEL.w + 6)*hs - Math.min(...baixo.map(m => m.x - m.r)); baixo = torreBtns(t, x + dx, y + 40*hs, n, y); }   // embaixo do painel do canto: o menu de baixo anda para a direita
+  let baixo = torreBtns(t, x, y + 40*hs, n, y); if (baixo.some(m => m.x - m.r < HUD.x + PAINEL.w*hs && m.y - m.r - 28*hs < HUD.y + PAINEL.h*hs)) { const dx = HUD.x + (PAINEL.w + 6)*hs - Math.min(...baixo.map(m => m.x - m.r)); baixo = torreBtns(t, x + dx, y + 40*hs, n, y); }   // embaixo do painel do canto: o menu de baixo anda para a direita
   // em cima; se cair no canto da onda, embaixo; se os dois caem, fica e foge para a esquerda
   return !baixo.some(naOnda) || !cabe ? baixo : cima; }
 function torreBtns(t, x, uy, n, ty) { const hs = HUD.s, cx = v => Math.max(VR[0] + 62*hs, Math.min(VR[2] - 62*hs, v));
@@ -3717,13 +3724,14 @@ function gameAudit() { const k = SC/DPR, out = [], hs = HUD.s, ins = (x, y, r) =
   touch('plataforma', 2*Math.max(42, 26*hs)); touch('ícone de debuff', 50*hs); font('balão do debuff', 22*hs);
   const sel = S.sel, keep = S.towers.slice();
   const fech = S.fechada; S.fechada = new Set(); S.lvlTeste = 5;   // todas as plataformas abertas e os 5 níveis liberados: testa todo menu possível
-  for (let i = 0; i < SPOTS.length; i++) for (const tw of [null, { type:'mago', lvl:0 }, { type:'mago', lvl:2 }, { type:'mago', lvl:2, runa:'A' }, { type:'mago', lvl:0, obra:2, gasto:70 }, { type:'mira', lvl:0 }, { type:'alqui', lvl:2 }]) {   /* mira nível 1: botões de caminho (balista e bando) */ if (ARMA_SPOT[i] && tw) continue; S.towers[i] = tw; S.sel = i;
+  for (let i = 0; i < SPOTS.length; i++) for (const tw of [null, 'todos', { type:'mago', lvl:0 }, { type:'mago', lvl:2 }, { type:'mago', lvl:2, runa:'A' }, { type:'mago', lvl:0, obra:2, gasto:70 }, { type:'mira', lvl:0 }, { type:'alqui', lvl:2 }]) {   /* mira nível 1: botões de caminho (balista e bando) */ if (ARMA_SPOT[i] && tw) continue; S.tiposTeste = tw === 'todos';   /* 'todos': plataforma vazia com os 6 tipos comprados */ S.towers[i] = S.tiposTeste ? null : tw; S.sel = i;
     const B = menuBtns(i);
     for (const m of B) { touch('menu da torre', 2*m.r); font('nome/custo da torre', 20*hs); if (!ins(m.x, m.y - (m.build ? 50*hs : 0), m.r + (m.build ? 0 : 14*hs))) out.push(`menu da plataforma ${i} sai da tela`);   // nome em cima e preço embaixo
       if (m.x - m.r < HUD.x + PAINEL.w*hs && m.y - m.r - 28*hs < HUD.y + PAINEL.h*hs)   /* 28: altura do nome acima do botão */ out.push(`menu da plataforma ${i} fica embaixo do painel`);
-      if (naOnda(m)) out.push(`menu da plataforma ${i} cobre a pílula da onda`); }
+      if (naOnda(m)) out.push(`menu da plataforma ${i} cobre a pílula da onda`);
+      if (sobHud(m, hudCaixas())) out.push(`menu da plataforma ${i} fica embaixo dos botões do alto`); }
     for (let a = 0; a < B.length; a++) for (let b = a + 1; b < B.length; b++) if (Math.abs(B[a].x - B[b].x) < B[a].r + B[b].r + 40*hs && Math.abs(B[a].y - B[b].y) < B[a].r + B[b].r) out.push(`botões do menu da plataforma ${i} se encostam`); }   // +40: os nomes ("Raio rápido") são mais largos que o botão
-  S.towers = keep; S.sel = sel; S.fechada = fech; S.lvlTeste = 0;
+  S.towers = keep; S.sel = sel; S.fechada = fech; S.lvlTeste = 0; S.tiposTeste = false;
   const pb = portaoBtn(); touch('portão', 2*pb.r); if (!ins(pb.x, pb.y - 14*hs, pb.r + 14*hs)) out.push('botão do portão sai da tela');
   // o mapa jogável inteiro: nenhuma plataforma cortada pela borda ou atrás do entalhe, nem coberta por botão, painel ou aviso do HUD
   const plat = SPOTS.map(([x, y], i) => ARMA_SPOT[i] ? [x - 26, y - 30, x + 26, y + 14] : [x - 50, y - 34, x + 50, y + 26])   /* vagas no castelo, menores */, portao = [GATE_BOX[0], GATE_BOX[1], GATE_BOX[0] + GATE_BOX[2], GATE_BOX[1] + GATE_BOX[3]];
