@@ -323,7 +323,7 @@ const IM = {};
 const load = (k, src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => { IM[k] = i; res(); }; i.onerror = () => rej(src); i.src = src; });
 const ASSETS = { fundo_patio:'assets/fundo_patio.jpg', fundo_muralha:'assets/fundo_muralha.jpg', fundo_sala:'assets/fundo_sala.jpg', portao1:'assets/mapa/portao1.png', portao2:'assets/mapa/portao2.png', obst0:'assets/mapa/obst0.png', obst1:'assets/mapa/obst1.png', obst2:'assets/mapa/obst2.png', mapa:'assets/mapa.jpg?v=3', mapa_ext:'assets/mapa_ext.jpg?v=4', logo:'assets/logo.png', logo_curto:'assets/logo_curto.png', abertura:'assets/abertura.jpg', torre:'assets/torre/torre.png', torre_n1:'assets/torre/torre_n1.png', torre_n2:'assets/torre/torre_n2.png',
   bal_base:'assets/castelo/bal_base.png', bal_corpo:'assets/castelo/bal_corpo.png', lanca:'assets/castelo/lanca.png', oleo_caldeirao:'assets/castelo/oleo_caldeirao.png', oleo_cavalete:'assets/castelo/oleo_cavalete.png', oleo_fogo:'assets/castelo/oleo_fogo.png', ic_balista:'assets/castelo/ic_balista.png', ic_oleo:'assets/castelo/ic_oleo.png',
-  ic_terremoto:'assets/hud/ic_terremoto.png', ic_vendaval:'assets/hud/ic_vendaval.png', ic_reparo:'assets/hud/ic_reparo.png', ic_bencao:'assets/hud/ic_bencao.png', ic_mago:'assets/hud/ic_mago.png', ic_fogo:'assets/hud/ic_fogo.png', ic_gelo:'assets/hud/ic_gelo.png', ic_mira:'assets/hud/ic_mira.png', ic_obra:'assets/hud/ic_obra.png', ic_raio:'assets/hud/ic_raio.png', ic_meteoro:'assets/hud/ic_meteoro.png', ic_tempo:'assets/hud/ic_tempo.png', ic_escudo:'assets/hud/ic_escudo.png', pac0:'assets/loja/pac0.png', pac2:'assets/loja/pac2.png', pac3:'assets/loja/pac3.png', pac4:'assets/loja/pac4.png', pac5:'assets/loja/pac5.png', diamante:'assets/loja/diamante.png', presente:'assets/loja/presente.png', obra1:'assets/obra/obra1.png', obra2:'assets/obra/obra2.png', obra3:'assets/obra/obra3.png', andaime:'assets/obra/andaime.png', ruina:'assets/torre/ruina.png', ic_alqui:'assets/hud/ic_alqui.png', ic_druida:'assets/hud/ic_druida.png', ic_bando:'assets/hud/ic_bando.png', ic_lanca:'assets/hud/ic_lanca.png', ic_chefe:'assets/hud/ic_chefe.png',
+  ic_terremoto:'assets/hud/ic_terremoto.png', ic_vendaval:'assets/hud/ic_vendaval.png', ic_reparo:'assets/hud/ic_reparo.png', ic_bencao:'assets/hud/ic_bencao.png', ic_mago:'assets/hud/ic_mago.png', ic_fogo:'assets/hud/ic_fogo.png', ic_gelo:'assets/hud/ic_gelo.png', ic_mira:'assets/hud/ic_mira.png', ic_mira_cartao:'assets/hud/ic_mira_cartao.png', ic_obra:'assets/hud/ic_obra.png', ic_raio:'assets/hud/ic_raio.png', ic_meteoro:'assets/hud/ic_meteoro.png', ic_tempo:'assets/hud/ic_tempo.png', ic_escudo:'assets/hud/ic_escudo.png', pac0:'assets/loja/pac0.png', pac2:'assets/loja/pac2.png', pac3:'assets/loja/pac3.png', pac4:'assets/loja/pac4.png', pac5:'assets/loja/pac5.png', diamante:'assets/loja/diamante.png', presente:'assets/loja/presente.png', obra1:'assets/obra/obra1.png', obra2:'assets/obra/obra2.png', obra3:'assets/obra/obra3.png', andaime:'assets/obra/andaime.png', ruina:'assets/torre/ruina.png', ic_alqui:'assets/hud/ic_alqui.png', ic_druida:'assets/hud/ic_druida.png', ic_bando:'assets/hud/ic_bando.png', ic_lanca:'assets/hud/ic_lanca.png', ic_chefe:'assets/hud/ic_chefe.png',
   gelo1:'assets/torre/gelo1.png', gelo2:'assets/torre/gelo2.png', gelo3:'assets/torre/gelo3.png', mago_gelo:'assets/torre/mago_gelo.png', braco_gelo:'assets/torre/braco_gelo.png',
   mira1:'assets/torre/mira1.png', mira2:'assets/torre/mira2.png', mira3:'assets/torre/mira3.png', mago_mira:'assets/torre/mago_mira.png', braco_mira:'assets/torre/braco_mira.png', virote:'assets/torre/virote.png',
   alqui1:'assets/torre/alqui1.png', alqui2:'assets/torre/alqui2.png', alqui3:'assets/torre/alqui3.png', mago_alqui:'assets/torre/mago_alqui.png', braco_alqui:'assets/torre/braco_alqui.png', proj_alqui:'assets/torre/proj_alqui.png', imp_alqui:'assets/torre/imp_alqui.png',
@@ -411,7 +411,7 @@ const SEGUNDA = { preco:[15, 30], max:2, maxDesafio:1 };
 // aba 0 torres, 1 bônus, 2 escola. preco = um valor por nível do item
 const LOJA = [
   { id:'gelo',     aba:0, nome:'Torre de gelo',   desc:'Deixa monstros mais lentos',    preco:[30],          ic:'ic_gelo' },
-  { id:'mira',     aba:0, nome:'Torre de mira',   desc:'Acerta forte e longe',   preco:[45],          ic:'mago_mira' },
+  { id:'mira',     aba:0, nome:'Torre de mira',   desc:'Acerta forte e longe',   preco:[45],          ic:'ic_mira_cartao' },
   { id:'alqui',    aba:0, nome:'Alquimista',      desc:'Veneno que passa a armadura', preco:[55],   ic:'ic_alqui' },
   { id:'druida',   aba:0, nome:'Druida',          desc:'Raízes que prendem monstros', preco:[55],   ic:'ic_druida' },
   { id:'lanca',    aba:4, nome:'Balista',         desc:'O arqueiro vira balista: fura a fila', preco:[50], ic:'ic_lanca' },
@@ -1782,7 +1782,7 @@ function painelNovo() { const hb = 1 + .35*Math.sin(cl(S.heartBump/.4)*Math.PI),
     if (rc) w1 += gap + valorHud('ui_trofeu', String(rc), w1 + gap, L1, { is:34, fill:rcF });
     if (debuffIcons(19, 112, true)) h = 137;   /* floco e lua na altura dos poderes (2ª linha) */ }
   else { const wd = debuffIcons(19, 50, false); if (wd) h = 50 + wd; }   // tela deitada: debuffs em coluna embaixo da vida
-  PAINEL.w = Math.ceil(Math.max(w1, 50) + 4); PAINEL.h = h; ctx.restore();
+  PAINEL.w = Math.ceil(Math.max(w1, 50) + 4); PAINEL.h = h; missaoHud(0, h + 8); ctx.restore();
   if (!BAR.on) { const B = ondaBaixo(); ctx.save(); ctx.translate(B.x, B.y); ctx.scale(hs, hs);   // canto de baixo à esquerda: onda e recorde
     const w = valorHud('bandeira', onda, 0, B.col && rc ? -50 : 0, { is:34, sz:28, dx:-8 }); if (rc) valorHud('ui_trofeu', String(rc), B.col ? 0 : w + gap, 0, { is:34, sz:28, fill:rcF }); ctx.restore(); } }
 // onda e recorde no canto de baixo à esquerda: em linha; se a linha encostar na plataforma do canto, um em cima do outro
@@ -1835,6 +1835,20 @@ function artMissao(m, cx, cy, s) { const ret = m.mon && bestRetrato(m.mon);
     star(cx - s*.29, cy + s*.13, r); star(cx + s*.29, cy + s*.13, r); star(cx, cy - s*.11, r*1.3); ctx.restore(); return; }   /* leque bem arqueado, ~80% do disco */   /* missões de estrelas das fases: 3 em leque, como a nota da fase (a estrela única é a do XP) */
   if (!IM[m.ic]) { if (typeof icUI === 'function') icUI(m.ic, cx, cy, s); return; }   /* relógio: ícone da interface, não do HUD */
   iconFit(m.ic, cx, cy, s*({ ic_fogo:.82, ic_raio:.9 }[m.ic] || 1), 2); }
+// a missão mais perto de acabar, embaixo da placa da estação, do tamanho das pílulas do painel: a arte (monstro + efeito) e a barra;
+// o texto inteiro aparece no aviso de missão completa e na tela de missões. Some quando o menu de uma torre está aberto.
+function missaoHud(px, py) { if (S.sel != null || S.portaoSel || S.mode === 'lost' || S.end) return; const m = PROG.emAndamento(); if (!m) return;
+  const w = PAINEL.w - 4, h = 48, k = cl(m.n/m.max), mais = S.missaoMais;   /* PAINEL.w tem 4 de folga: a borda direita bate com a pílula de vida */
+  pilulaD(px, py, w, h, BAR.on); artMissao(m, px + 27, py + h/2, 38);   /* 38: mesmo tamanho do coração e da moeda da pílula de vida */
+  ctx.font = `400 34px ${FD}`; const nw = Math.ceil(ctx.measureText(`${m.max}/${m.max}`).width) + 4, bx = px + 54, by = py + 11, bw = w - 54 - 12 - nw - 6, bh = 26;   /* número ao lado da barra, na altura dos números da vida */
+  ctx.save(); ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 7); ctx.fillStyle = 'rgba(255,246,224,.22)'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,246,224,.6)'; ctx.stroke();   /* trilho claro com borda clara: não se confunde com a placa escura do número */
+  if (k > 0) { ctx.beginPath(); ctx.roundRect(bx, by, Math.max(bh, bw*k), bh, 7); ctx.fillStyle = '#ffc928'; ctx.fill(); }
+  if (mais > 0) { const al = cl(mais/.4); ctx.beginPath(); ctx.roundRect(bx - 2, by - 2, bw + 4, bh + 4, 9); ctx.lineWidth = 2; ctx.strokeStyle = `rgba(14,12,18,${al})`; ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(bx - 5, by - 5, bw + 10, bh + 10, 11); ctx.lineWidth = 3; ctx.strokeStyle = `rgba(255,255,255,${al})`; ctx.shadowColor = '#fff6c8'; ctx.shadowBlur = 16; ctx.stroke(); }   /* aro branco separado por um fio escuro */ ctx.restore();   /* ao progredir, a barra acende em volta */
+  ctx.save(); ctx.beginPath(); ctx.roundRect(px + w - 10 - nw - 6, by + bh/2 - 21, nw + 12, 42, 10); ctx.fillStyle = 'rgba(20,14,8,.9)'; ctx.fill(); ctx.restore();   /* fundo escuro atrás do número: lê no creme */
+  txtV(`${m.n}/${m.max}`, px + w - 10, by + bh/2 + 1, 34, { align:'right', ol:true, olw:.24, sombra:false });   /* contorno escuro: lê no amarelo e no trilho */
+  if (mais > 0) { ctx.save(); ctx.globalAlpha = cl(mais/.3); txtV('+1', px + w + 10, py + h/2 - (1 - mais/.8)*20, 36, { fill:'#ffd23f', ol:true, olw:.28, sombra:false }); ctx.restore(); }
+}
 // missão completa: um cartão na zona dos avisos, com o prêmio (não pausa o jogo). A chamada em drawHUD não desenha nada:
 // quem desenha é drawBanner, quando a missão chega na vez dela na fila.
 function missaoAviso(z) { const a = S.banner; if (!z || !a || a.tipo !== 'missao') return;
