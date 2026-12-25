@@ -52,7 +52,13 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
     { id:'tempo6',      ic:'ic_tempo',   txt:n => `Segure ${n} monstros com a Ampulheta`,       n:{ f:6 }, ok:hab('tempo') },
     { id:'escudoSalva', ic:'ic_escudo',  txt:() => 'Salve uma torre quase caindo com o Escudo', n:{ m:1 }, ok:hab('escudo') },
     { id:'rapida',      ic:'relogio',    txt:() => 'Vença uma onda em menos de 25 segundos',    n:{ m:1 } },
-    { id:'combo',       ic:'espadas',    txt:() => 'Derrote 5 monstros em 3 segundos',          n:{ m:1 } } ];
+    { id:'combo',       ic:'espadas',    txt:() => 'Derrote 5 monstros em 3 segundos',          n:{ m:1 } },
+    // modos (passo 5 da pontuação): levam o jogador às fases, ao desafio do dia e ao evento do fim de semana
+    { id:'fase',         ic:'pergaminho', txt:() => 'Vença uma fase',                            n:{ f:1 } },
+    { id:'estrelasFase', ic:'estrelas3',   txt:n => `Ganhe ${n} estrelas novas nas fases`,       n:{ m:4 } },
+    { id:'fase3',        ic:'estrelas3',   txt:() => 'Vença uma fase com as 3 estrelas',          n:{ d:1 }, ok:() => totalEst() > 0 },
+    { id:'desafio3',     ic:'lua',       txt:() => 'Ganhe as 3 estrelas do desafio do dia',     n:{ d:1 } },
+    { id:'evento',       ic:'espadas',   txt:() => 'Vença no evento do fim de semana', n:{ m:1 }, ok:() => { const e = fds(); return e.aberto && !e.acabou && e.ms > 12*36e5; } } ];   /* evento: só com ele aberto e tempo para jogar */
   const NIVEIS = ['f', 'm', 'd'];
   const semanaChave = () => { const d = BR(), j = Date.UTC(d.getUTCFullYear(), 0, 1), dj = new Date(j).getUTCDay(); return `${d.getUTCFullYear()}-s${Math.floor(((d - j)/864e5 + dj)/7)}`; };
   const pode = p => !p.ok || p.ok();
@@ -239,7 +245,14 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
     if (won) { if (e.tipo === 'torneio') { premio = premioTorneio(s.vit); s.vit++; } else { premio = { tipo:'diamante', v:NIVEIS_CERCO[s.nivel].cr }; s.nivel++; }
       if (premio.tipo === 'presente') SAVE.set('presentes', SAVE.get('presentes', 0) + 1); }
     else s.vidas--;
-    SAVE.set('fds', s); const f = fds(); return { won, premio, cr: premio && premio.tipo === 'diamante' ? premio.v : 0, vit:f.vit, vidas:f.vidas, nivel:f.nivel, acabou:f.acabou, completo:f.completo }; }
+    SAVE.set('fds', s); const f = fds(); guardarHist(f);
+    return { won, premio, cr: premio && premio.tipo === 'diamante' ? premio.v : 0, vit:f.vit, vidas:f.vidas, nivel:f.nivel, acabou:f.acabou, completo:f.completo }; }
+
+  // histórico do fim de semana (para o placar): um registro por evento jogado, o mais novo primeiro, até 8
+  function guardarHist(f) { const H = SAVE.get('fdsHist', []).filter(h => h.chave !== f.chave), sem = +f.chave.slice(3);
+    H.unshift({ chave:f.chave, tipo:f.tipo, chefe:f.chefe, nome:f.nomeEvento, vit:f.vit, nivel:f.nivel, vidas:f.vidas, completo:f.completo, sexta:(sem*7 + 1)*864e5 });
+    SAVE.set('fdsHist', H.slice(0, 8)); }
+  const fdsHist = () => SAVE.get('fdsHist', []);
 
   // ---- presentes: 1 por partida de 4 ondas ou mais, e dos níveis da trilha ----
   const PRESENTE_ONDAS = 4;
@@ -255,6 +268,6 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
     if (des) ev('desafio'); if (ondas > SAVE.get('ondaMax', 0)) SAVE.set('ondaMax', ondas); return { xp, niveis, presente }; }
 
   return { hoje, diaBR, msVirada, missoes, ev, marca, morte, emAndamento, missProntas, pegarMissao, podeTrocar, trocar, PREMIO, trilha, trilhaProntos, pegarNivel, premioNivel, precisa, desafio, aplicar, fase, vel, mult, MULT, regra, estrelas, guardar, forcar, melhorHoje, novo, semana, DESAFIOS, ONDAS_DESAFIO, FIRME, PRIMEIRA, PACTO,
-           fds, infoFds, fdsD, aplicarFds, guardarFds, forcarFds, janela, NIVEIS_CERCO, TORNEIO_PREMIO, VIDAS,
-           infoFase, estFase, totalEst, estCap, capAberto, faseAberta, faseAtual, faseD, forca, aplicarFase, guardarFase, FASES_CAP, CR_ESTRELA,
+           fds, infoFds, fdsD, aplicarFds, guardarFds, forcarFds, janela, fdsHist, NIVEIS_CERCO, TORNEIO_PREMIO, VIDAS,
+           infoFase, estFase, estFases, totalEst, estCap, capAberto, faseAberta, faseAtual, faseD, forca, aplicarFase, guardarFase, FASES_CAP, CR_ESTRELA,
            presentes:() => SAVE.get('presentes', 0), abrirPresente, fim, PRESENTE_ONDAS }; }

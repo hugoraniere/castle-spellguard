@@ -40,7 +40,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script src="chefoes.js?v=32"></script>
 <script src="ambiente.js?v=3"></script>
 <script src="som.js?v=5"></script>
-<script src="progresso.js?v=7"></script>
+<script src="progresso.js?v=8"></script>
 <script>
 (() => {
 const W = 1268, H = 712;                     // mundo = pixels do mapa do Gemini
@@ -573,6 +573,8 @@ function finish(won) {
   const fd = des && des.fds ? PROG.guardarFds(won) : null, est3 = des && !fd ? PROG.estrelas(S, won) : null, nEst = est3 ? est3.filter(Boolean).length : 0, gf = des && des.fase ? PROG.guardarFase(des.fase, nEst) : null, primeira = des && !gf && !fd ? PROG.guardar(nEst) : 0;   /* fase: só as estrelas novas pagam */
   if (gf) cr = gf.cr;
   if (fd) cr += fd.cr;   /* evento: o prêmio da trilha (ou do nível novo) por cima das ondas */
+  if (gf && won) { PROG.ev('fase'); if (nEst === 3) PROG.ev('fase3'); } if (gf && gf.novas) PROG.ev('estrelasFase', gf.novas);   /* missões dos modos: contam antes do placar do fim, que mostra o que andou */
+  if (des && !des.fase && !fd && nEst === 3) PROG.ev('desafio3'); if (fd && won) PROG.ev('evento');
   const estr = fd ? (won ? 2 : 0) : des ? nEst : S.wave >= 12 ? 3 : S.wave >= 8 ? 2 : S.wave >= 4 ? 1 : 0;   /* a trilha do mago conta estrelas: no sem fim pelas ondas (4, 8, 12) */
   const prog = PROG.fim(S.wave, estr);   // XP da trilha e presente
   SAVE.set('cristais', cristais() + cr + primeira);
@@ -1652,6 +1654,8 @@ function artMissao(m, cx, cy, s) { const ret = m.mon && bestRetrato(m.mon);
     if (m.ic && IM[m.ic]) iconFit(m.ic, cx + s*.42, cy + s*.3, s*.5, 2); return; }
   if (!m.ic) return;   /* retrato do chefão ainda carregando (chega depois no celular): não desenha nada */
   if (m.ic === 'lua') { ctx.save(); ctx.translate(cx, cy); icLua(s); ctx.restore(); return; }
+  if (m.ic === 'estrelas3') { const r = s*.23; ctx.save(); { const o = Math.max(1, s*.022)*DPR, c = '#2a1a10'; ctx.filter = `drop-shadow(${o}px 0 0 ${c}) drop-shadow(${-o}px 0 0 ${c}) drop-shadow(0 ${o}px 0 ${c}) drop-shadow(0 ${-o}px 0 ${c})`; }   /* contorno escuro, como o pergaminho e as espadas */
+    star(cx - s*.29, cy + s*.13, r); star(cx + s*.29, cy + s*.13, r); star(cx, cy - s*.11, r*1.3); ctx.restore(); return; }   /* leque bem arqueado, ~80% do disco */   /* missões de estrelas das fases: 3 em leque, como a nota da fase (a estrela única é a do XP) */
   if (!IM[m.ic]) { if (typeof icUI === 'function') icUI(m.ic, cx, cy, s); return; }   /* relógio: ícone da interface, não do HUD */
   iconFit(m.ic, cx, cy, s*({ ic_fogo:.82, ic_raio:.9 }[m.ic] || 1), 2); }
 // missão completa: um cartão na zona dos avisos, com o prêmio (não pausa o jogo). A chamada em drawHUD não desenha nada:
@@ -2560,8 +2564,27 @@ function drawScreen() {
       label(e.nome, R(r.x + 52, r.y, r.w - 52 - 160 - 130 - 2*SP.md, r.h), 28, { align:'left', box });
       if (e.chances) label(e.chances > 1 ? `${e.chances} chances` : '1 chance', R(r.x + r.w - 160 - SP.md - 130, r.y, 130, r.h), 22, { align:'right', fill:'#7a4a22', box });   /* quem usou mais uma chance fica marcado */
       label(`Onda ${e.onda || 0}`, R(r.x + r.w - 160, r.y, 160, r.h), 30, { align:'right', fill:INK2, box }); } });   /* modo sem fim: até onde chegou */
-    const body = tab.length ? tab.map(row) : BS ? [T('Ninguém no placar ainda.', 32, { align:'left' }), T('Jogue uma partida: ela entra aqui sozinha!', 24, { fill:'#7a4a22', align:'left' })] : [Para('Ninguém no placar ainda. Jogue uma partida: ela entra aqui sozinha!', 26, 560)];
-    panel = Scroll(BS ? 680 : 820, body, SP.sm);
+    const vazio = (a, b2) => BS ? [T(a, 32, { align:'left' }), T(b2, 24, { fill:'#7a4a22', align:'left' })] : [Para(`${a} ${b2}`, 26, 560)];
+    const faixa = r => { if (!BS) return; ctx.save(); ctx.beginPath(); ctx.roundRect(r.x - SP.sm, r.y, r.w + 2*SP.sm, r.h, 6); ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fill(); ctx.restore(); };   /* a mesma faixa das linhas do sem fim */
+    const linha = (k, v, o = {}) => ({ h:42, draw: (r, box) => { faixa(r); const kw = r.w*.6;
+      if (o.data) { ctx.font = `400 26px ${FD}`; const dw = ctx.measureText('00/00').width + 26*.24 + SP.sm; label(o.data, R(r.x, r.y, dw, r.h), 26, { align:'left', fill:'#a9a3b8', box }); label(k, R(r.x + dw, r.y, kw - dw, r.h), 26, { align:'left', box }); }   /* data apagada: o nome do evento manda */
+      else label(k, R(r.x, r.y, kw, r.h), 26, { align:'left', box });
+      label(v, R(r.x + kw, r.y, r.w - kw, r.h), 26, { align:'right', fill:o.fill || INK2, box }); } });
+    const filete = { h:14, draw: r => { ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fillRect(r.x, r.y + r.h/2 - 1, r.w, 2); ctx.restore(); } };   /* separa o resumo dos capítulos */
+    // placar por modo (passo 5 da pontuação): sem fim (até onde chegou), fases (estrelas) e fim de semana (resultado de cada evento)
+    const aba = UI.placarAba || 'semfim', ABAS_P = [['Sem fim', 'semfim'], ['Fases', 'fases'], ['Fim de semana', 'fds']];
+    const abas = { h:60, draw: (r, box) => { const g = SP.sm, w = (r.w - 2*g)/3; ABAS_P.forEach(([n, k], i) => { const q = btn3d(R(r.x + i*(w + g), r.y, w, r.h), k === aba ? BT.amarelo : BT.cinza, () => { UI.placarAba = k; }, { box, group:'abasPlacar', label:'aba ' + n }); dlabel(n, R(q.x + SP.xs, q.y, q.w - 2*SP.xs, q.h), 24, { box, parent:true }); }); } };
+    const corpo = k => {
+      if (k === 'fases') { const F = PROG.estFases(), venc = Object.values(F).filter(x => x > 0).length, tot = PROG.totalEst(), FC = PROG.FASES_CAP, caps = [];
+        for (let c = 1; c <= 20 && PROG.capAberto(c); c++) { let e = 0; for (let n = (c - 1)*FC + 1; n <= c*FC; n++) e += F[n] || 0; caps.push(linha(`Capítulo ${c}`, `${e} de ${3*FC} estrelas`)); }
+        return venc ? [linha('Estrelas', String(tot), { fill:'#ffd23f' }), linha('Fases vencidas', String(venc)), linha('Fase atual', `Fase ${PROG.faseAtual()}`), filete, ...caps] : vazio('Nenhuma fase vencida ainda.', 'Vença a fase 1 para ver seu progresso aqui.'); }
+      if (k === 'fds') { const H = PROG.fdsHist(), N = PROG.TORNEIO_PREMIO.length;
+        const res = h => h.completo ? 'Completo!' : h.tipo === 'cerco' ? (h.nivel ? `Nível ${PROG.NIVEIS_CERCO[h.nivel - 1].nome}` : `0 de ${PROG.NIVEIS_CERCO.length} níveis`) : `${h.vit} de ${N} vitórias`;
+        const dia = t => { const d = new Date(t); return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
+        return H.length ? H.map(h => linha(h.nome, res(h), { data:dia(h.sexta), fill: h.completo ? '#ffd23f' : INK2 })) : vazio('Nenhum evento jogado ainda.', 'O evento abre toda sexta às 18h.'); }
+      return tab.length ? tab.map(row) : vazio('Ninguém no placar ainda.', 'Jogue uma partida: ela entra aqui sozinha!'); };
+    const altH = k => stackH([abas, ...corpo(k)], SP.sm), sobra = Math.max(...ABAS_P.map(([, k]) => altH(k))) - altH(aba);   /* a caixa tem a altura da aba mais cheia: não pula (nem muda a inclinação) ao trocar de aba */
+    panel = Scroll(BS ? 680 : 820, [abas, ...corpo(aba), sobra > SP.sm && { h:sobra - SP.sm, draw: () => {} }].filter(Boolean), SP.sm);   /* vão no fim (não minH, que centraliza): as abas ficam no mesmo lugar */
   }
   topo(b, { howto:'Como jogar', ajustes:'Configurações' }[UI.screen] || 'Placar', () => go(UI.screen === 'ajustes' ? AJUSTE.volta : 'menu'));
   panel.draw(R(b.x, b.y + TB + SP.md, b.w, panel.h));   /* mesma caixa nas duas telas: não pula ao trocar */
