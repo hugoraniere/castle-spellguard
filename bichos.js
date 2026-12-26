@@ -7,7 +7,7 @@ const Q = new URLSearchParams(location.search), ON = Q.get('bichos') === '1', MA
 if (ON && !Q.get('mapa')) { const u = new URL(location.href); u.searchParams.set('mapa', 'campo'); history.replaceState(null, '', u); }
 const cl = k => Math.max(0, Math.min(1, k));
 // recorte de cada versão no atlas: [x, y, largura, altura, largura no mundo, altura no mundo]
-const REC = {calango:[[0,0,175,115,75.9,49.9],[181,0,189,144,82.0,62.5],[376,0,210,160,91.1,69.4]],carcara:[[0,166,155,143,67.2,62.0],[161,166,186,167,80.7,72.4],[353,166,224,204,97.5,88.8]],tatu:[[0,376,171,108,74.3,46.9],[177,376,205,152,89.1,66.1],[388,376,248,160,107.7,69.5]],bode:[[0,542,140,138,60.7,59.9],[146,542,168,186,72.9,80.7],[320,542,203,223,88.1,96.7]],sapo:[[0,0,130,97,56.3,42.0],[136,0,155,119,67.6,51.9],[297,0,188,151,81.7,65.6]],jacare:[[0,157,182,92,79.2,40.0],[188,157,219,111,95.0,48.2],[413,157,264,161,114.9,70.0]],jabuti:[[0,324,156,106,67.7,46.0],[162,324,187,171,81.3,74.3],[355,324,226,179,98.2,77.8]],rasga:[[0,509,150,133,65.3,57.9],[156,509,180,163,78.4,71.0],[342,509,218,214,94.7,93.0]],queixada:[[0,0,145,120,63.2,52.3],[151,0,174,153,75.8,66.7],[331,0,211,178,91.6,77.3]]};
+const REC = {calango:[[0,0,175,115,75.9,49.9],[181,0,189,144,82.0,62.5],[376,0,210,160,91.1,69.4]],carcara:[[0,166,155,143,67.2,62.0],[161,166,216,191,94.1,83.2],[383,166,224,204,97.5,88.8]],tatu:[[0,376,171,108,74.3,46.9],[177,376,205,151,89.1,65.6],[388,376,248,160,107.7,69.5]],bode:[[0,542,135,138,58.5,59.8],[141,542,182,166,78.9,72.0],[329,542,202,222,87.7,96.4]],sapo:[[0,0,130,97,56.3,42.0],[136,0,155,166,67.6,72.4],[297,0,188,151,81.7,65.6]],jacare:[[0,172,182,92,79.2,40.0],[188,172,219,174,95.0,75.5],[413,172,264,161,114.9,70.0]],jabuti:[[0,352,156,106,67.7,46.0],[162,352,187,171,81.3,74.3],[355,352,226,179,98.2,77.8]],rasga:[[0,537,171,153,74.4,66.6],[177,537,179,160,77.6,69.4],[362,537,216,212,93.8,92.0]],queixada:[[0,0,145,120,63.2,52.3],[151,0,174,135,75.8,58.8],[331,0,211,178,91.6,77.3]]};
 const DE = {}; for (const [l, ks] of [['sertao', ['calango', 'carcara', 'tatu', 'bode']], ['pantano', ['sapo', 'jacare', 'jabuti', 'rasga']], ['floresta', ['queixada']]]) for (const k of ks) DE[k] = l;
 // voo: altura do chão; f: passos por ciclo; pula e gira: o gingado
 const JEITO = { calango:{ f:2, pula:3, gira:.05 }, tatu:{ f:2.2, pula:2.5, gira:.05 }, bode:{ f:1.6, pula:5, gira:.07 }, queixada:{ f:2, pula:5, gira:.08 }, jacare:{ f:1.3, pula:1.5, gira:.035 }, jabuti:{ f:1.2, pula:2, gira:.04 },
@@ -39,7 +39,7 @@ function registra(jogo) { J = jogo; if (!ON) return; const { KIND, TIER, GATE, N
     TIER[k].size = R.map(r => (r[5] + voo)/h); }
   if (MAPA === 'pantano') { NOMES.jabuti = 'Cágado'; PLURAL.jabuti = 'cágados'; INTRO.jabuti = ['Cágado do lodo!', INTRO.jabuti[1]]; } }
 function load(dir, MAPA) { if (!ON) return null;
-  return Promise.all(LUGARES.filter(l => MAPA_DE[l] === MAPA).map(l => new Promise((ok, no) => { const i = new Image(); i.onerror = () => no(i.src); i.src = `${dir}${l}.webp?v=1`;
+  return Promise.all(LUGARES.filter(l => MAPA_DE[l] === MAPA).map(l => new Promise((ok, no) => { const i = new Image(); i.onerror = () => no(i.src); i.src = `${dir}${l}.webp?v=2`;
     i.onload = () => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); BRANCO[l] = c; IMG[l] = i; ok(); }; }))); }
 
 // ---- fases ----
