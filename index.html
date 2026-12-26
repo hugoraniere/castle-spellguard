@@ -46,6 +46,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script src="som.js?v=5"></script>
 <script src="progresso.js?v=13"></script>
 <script src="pantano.js?v=9"></script>
+<script src="bichos.js?v=1"></script>
 <script src="mapas.js?v=22"></script>
 <script src="loja.js?v=3"></script>
 <script src="modos.js?v=2"></script>
@@ -110,7 +111,7 @@ const TIER = { aranha:{ hp:[1, 1.5, 2.2], speed:[1, .9, .8], size:[1, 1.3, 1.6] 
                saci:{ hp:[1, 1, 1], speed:[1, 1, 1], size:[1, 1, 1] }, mula:{ hp:[1, 1, 1], speed:[1, 1, 1], size:[1, 1, 1] }, boitata:{ hp:[1, 1, 1], speed:[1, 1, 1], size:[1, 1, 1] }, curupira:{ hp:[1, 1, 1], speed:[1, 1, 1], size:[1, 1, 1] }, corposeco:{ hp:[1, 1, 1], speed:[1, 1, 1], size:[1, 1, 1] }, sapo:{ hp:[1, 1, 1], speed:[1, 1, 1], size:[1, 1, 1] }, cuia:{ hp:[1, 1, 1], speed:[1, 1, 1], size:[1, 1, 1] }, jabuti:{ hp:[1, 1.35, 1.75], speed:[1, 1, .95], size:[1, 1.1, 1.2] } };
 const tierFor = i => { const a = WAVE(Math.max(0, i - 4)).arm, u = Math.random()/.75; return u < a[2] ? 3 : u < a[2] + a[1] ? 2 : 1; };
 const hgt = tr => KIND[tr.kind].h*TIER[tr.kind].size[(tr.tier || 1) - 1]*(tr.state === 'caido' ? .4 : tr.state === 'levanta' ? .4 + .6*Math.min(1, tr.t/CAIDO.levanta) : 1);   // corpo-seco caído: a barra desce até o corpo e sobe junto quando ele levanta
-const wid = tr => hgt(tr)*(tr.kind === 'aranha' || tr.kind === 'filhote' ? 1.5 : tr.kind === 'jabuti' || tr.kind === 'sapo' ? 1.5 : tr.state === 'caido' ? 2 : tr.kind === 'mula' ? 1.1 : tr.kind === 'boitata' ? 1.3 : .65);   // largura no mundo (vulto, frio, escudo)
+const wid = tr => Bichos.larg(tr) || hgt(tr)*(tr.kind === 'aranha' || tr.kind === 'filhote' ? 1.5 : tr.kind === 'jabuti' || tr.kind === 'sapo' ? 1.5 : tr.state === 'caido' ? 2 : tr.kind === 'mula' ? 1.1 : tr.kind === 'boitata' ? 1.3 : .65);   // largura no mundo (vulto, frio, escudo)
 const CHANCE = { filhote: l => Math.min(.75, .3 + .08*l),      // aranha solta filhotes ao morrer
                  feitico: l => Math.min(.5, .08 + .06*l),      // gnomo perto de torre, a cada segundo: trava a torre
                  cura: l => Math.min(.8, .45 + .05*l),          // curandeiro com ferido por perto, a cada segundo: cura em volta
@@ -159,7 +160,9 @@ function waveCounts(i) { const b = waveCountsFixa(i); if (S && PROG.regra('enxam
 function waveCountsFixa(i) { const w = WAVE(i); let ns = i >= 2 ? Math.round(Math.min(3 + Math.round(1.6*(i - 2)), 24)*(fase(i).noite ? NOITE.aranhas : 1)) : 0, ng = i >= 4 ? Math.min(6 + 2*Math.floor((i - 4)/2), 16) : 0, nc = nCura(i), nd = nDragao(i), nsa = nSaci(i), nj = nJabuti(i);
   const nt0 = Math.max(4, w.n - Math.round(ns*.5) - Math.round(ng*.4) - 2*nd - Math.round(nsa*.2) - nj);
   return { nt: Math.max(4, nt0), ns, ng, nc, nd, nsa, nj }; }
-function waveList(i) { const w = WAVE(i), { nt, ns, ng, nc, nd, nsa, nj, nz = 0, nsp = 0, ncu = 0 } = waveCounts(i), L = Array.from({ length: nt }, () => ({ kind:'troll', gap:w.gap }));
+function waveList(i) { if (!Bichos.ON || !S || !PROG.faseD()) return waveListBase(i); S.bOndas = S.bOndas || {};   /* teste dos bichos novos: a mesma lista na prévia e na onda */
+  return (S.bOndas[i] = S.bOndas[i] || Bichos.onda(i, waveListBase(i), PROG.faseD(), k => PANT && Pantano.KINDS.has(k) && MP.vida ? MP.vida(i) : 1, PROG.faseD().id)).map(x => ({ ...x })); }
+function waveListBase(i) { const w = WAVE(i), { nt, ns, ng, nc, nd, nsa, nj, nz = 0, nsp = 0, ncu = 0 } = waveCounts(i), L = Array.from({ length: nt }, () => ({ kind:'troll', gap:w.gap }));
   for (let k = 0; k < ns; k++) L.splice(1 + Math.floor(Math.random()*L.length), 0, { kind:'aranha', gap:.55 });   // aranhas espalhadas
   const bands = ng > 9 ? 2 : ng ? 1 : 0;                                                                             // gnomos em bando
   for (let b = 0; b < bands; b++) { const n = Math.round(ng/bands), at = Math.floor(L.length*(b + 1)/(bands + 1));
@@ -176,7 +179,7 @@ function waveList(i) { const w = WAVE(i), { nt, ns, ng, nc, nd, nsa, nj, nz = 0,
   const ch = chefeDe(i); if (ch) L.splice(Math.floor(L.length*.6), 0, { kind:ch, gap:2.5 });   // o chefão vem depois da metade, com espaço em volta
   return L; }
 function waveDesc(i) { if (S && PROG.regra('neblina')) return 'A neblina esconde o que vem'; return waveDesc0(i); }
-function waveDesc0(i) { const { nt, ns, ng, nc, nd, nsa, nj, nz, nsp, ncu } = waveCounts(i), p = nt ? [`${nt} trolls`] : [];   /* enxame: sem trolls */ if (ns) p.push(ns > 1 ? `${ns} aranhas` : '1 aranha'); if (ng) p.push(`${ng} gnomos`);
+function waveDesc0(i) { if (Bichos.ON && S && PROG.faseD()) { S.bTxt = S.bTxt || {}; return S.bTxt[i] = S.bTxt[i] || Bichos.conta(waveList(i)); } const { nt, ns, ng, nc, nd, nsa, nj, nz, nsp, ncu } = waveCounts(i), p = nt ? [`${nt} trolls`] : [];   /* enxame: sem trolls */ if (ns) p.push(ns > 1 ? `${ns} aranhas` : '1 aranha'); if (ng) p.push(`${ng} gnomos`);
   if (nc) p.push(nc > 1 ? `${nc} curandeiros` : '1 curandeiro'); if (nd) p.push(nd > 1 ? `${nd} dragões` : '1 dragão');
   if (nsa) p.push(nsa > 1 ? `${nsa} sacis` : '1 saci'); if (nj) p.push(nj > 1 ? `${nj} jabutis` : '1 jabuti');
   if (nz) p.push(`${nz} corpos-secos`); if (nsp) p.push(`${nsp} sapos`); if (ncu) p.push(ncu > 1 ? `${ncu} cabeças-de-cuia` : '1 cabeça-de-cuia');
@@ -406,8 +409,8 @@ function resize() { DPR = Math.min(window.devicePixelRatio || 1, 2.5); cv.width 
   BAR.on = -y0 >= topH - 6 && (y0 + vh) - H >= botH - 6;
   if (BAR.on) { BAR.top = y0 + topH; BAR.bot = y0 + vh - botH; BTN.wave.x = (L + R)/2; BTN.wave.y = BAR.bot + 68*hs; } }
 
-const SAVE = { get(k, d) { try { const v = localStorage.getItem('spellguard-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-               set(k, v) { try { localStorage.setItem('spellguard-' + k, JSON.stringify(v)); } catch (e) {} } };
+const SAVE = { get(k, d) { try { const v = localStorage.getItem('spellguard-' + k), b = Bichos.ON ? localStorage.getItem('spellguard-bichos-' + k) : null; return b != null ? JSON.parse(b) : v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+               set(k, v) { try { localStorage.setItem('spellguard-' + (Bichos.ON ? 'bichos-' : '') + k, JSON.stringify(v)); } catch (e) {} } };
 
 // ---- loja: cristais ficam guardados no aparelho entre partidas e compram melhorias para sempre ----
 // ganho por partida: cada onda vencida, e um marco a cada 5 ondas (pago só na primeira vez que o jogador passa por ele)
@@ -548,7 +551,7 @@ function jogarDesafio() { newGame(); const d = PROG.aplicar(); if (d.id === 'mag
   avisar({ tipo:'desafio', text:`${d.nome} · ${PROG.ONDAS_DESAFIO} ondas`, sub:`${d.regra}.`, meta:`Meta: ${d.meta.txt.toLowerCase()}` }); }
 // fase: partida curta com o traço da fase (o aviso grande diz o número, a regra e a meta)
 const ondasDes = () => S.desafioD.ondas || PROG.ONDAS_DESAFIO;   /* fase: 5, 6 ou 8 ondas; desafio do dia: 8 */
-function jogarFase(n) { if (!PROG.faseAberta(n)) { abrirFases(n); return; } newGame(); const f = PROG.aplicarFase(n);
+function jogarFase(n) { if (!PROG.faseAberta(n)) { abrirFases(n); return; } if (Bichos.troca(n)) return; newGame(); const f = PROG.aplicarFase(n);
   avisar({ tipo:'desafio', text:`Fase ${n} · ${f.nome}`, sub:`${f.ondas} ondas${f.chefe ? ' e chefão no fim' : ''} · ${f.regra}`, meta:`Meta: ${f.meta.txt.toLowerCase()}` }); }
 // fim de semana: torneio (2 regras juntas) ou cerco do chefão; o aviso grande diz a partida (ou o nível) e as vidas
 function jogarFds() { const e = PROG.fds(); if (!e.aberto || e.acabou) { abrirFds(); return; } newGame(); const d = PROG.aplicarFds();
@@ -616,17 +619,17 @@ function startWave() { if (S.mode !== 'build') return; if (Math.random() < .7) A
   S.list = waveList(S.wave); S.queue = S.list.length; S.spawnT = 0; S.mode = 'wave'; S.waveHurt = false; S.ondaT = 0;
   S.snap = { gold:S.gold, towers:S.towers.map(t => t && { ...t, atk:null }) };   /* para a "mais uma chance": torres e ouro de quando a onda começou */
   const ch = chefeDe(S.wave); SFX.play(ch ? 'chefe_onda' : 'onda');
-  const nv = ch ? null : bestIntro(S.list), fixo0 = { 2:'aranha', 4:'gnomo', 5:'cura', 7:'dragao', [ESTREIA.saci]:'saci', [ESTREIA.jabuti]:'jabuti', ...MP.estreias }[S.wave], fixo = (PANT && !S.list.some(x => x.kind === fixo0) ? null : fixo0) || nv;   // monstro novo: apresentação com o retrato
+  const nv = ch ? null : bestIntro(S.list), fixo0 = { 2:'aranha', 4:'gnomo', 5:'cura', 7:'dragao', [ESTREIA.saci]:'saci', [ESTREIA.jabuti]:'jabuti', ...MP.estreias }[S.wave], fixo = Bichos.ON && PROG.faseD() ? Bichos.estreia(S.list, SAVE) : (PANT && !S.list.some(x => x.kind === fixo0) ? null : fixo0) || nv;   // monstro novo: apresentação com o retrato
   // chefão e monstros novos entram todos na fila (antes o chefão escondia o monstro que estreava junto, como o jabuti com a Mula)
   if (ch) avisar({ tipo:'chefe', text:'Chefão: ' + NOMES[ch] + '!', sub: CHEFE_DICA[ch], kind:ch });
   for (const k of new Set([fixo, bestIntro(S.list)])) if (k) avisar({ tipo:'monstro', text: BEST_INTRO[k][0], sub: BEST_INTRO[k][1], kind:k });
   if (!ch && !fixo) avisar({ tipo:'onda', text:`Onda ${S.wave + 1}${FASE().noite ? ' · Noite' : ''}`, sub: waveDesc(S.wave) }); }
 const armNote = w => w.arm[2] > 0 ? ', alguns de armadura' : w.arm[1] > 0 ? ', alguns de capacete' : '';
 function makeEnemy(kind, d = 0, tier) { const K = KIND[kind], w = WAVE(S.wave); let arm = 0; bestMonstro(kind);   // bestiário: conheceu o monstro
-  if (kind === 'troll') { const u = Math.random(); arm = u < w.arm[2] ? 2 : u < w.arm[2] + w.arm[1] ? 1 : 0; }
+  if (kind === 'troll') { const u = Math.random(); arm = tier ? tier - 1 : u < w.arm[2] ? 2 : u < w.arm[2] + w.arm[1] ? 1 : 0; tier = 1; }   /* tier no troll: armadura escolhida (bichos.js) */
   tier = tier || (kind === 'aranha' || kind === 'gnomo' ? tierFor(S.wave) : kind === 'jabuti' ? tierFor(S.wave - 4) : 1); const T = TIER[kind];
   const proprio = PANT && Pantano.KINDS.has(kind), noiteT = FASE().noite && (kind === 'troll' || proprio), hp = Math.max(8, Math.round(w.hp*K.hp*ARMOR[arm].hp*T.hp[tier - 1]*(noiteT ? NOITE.trollHp : 1)*(K.chefe ? chefeK(S.wave) : 1)*(proprio && MP.vida ? MP.vida(S.wave) : 1)*PROG.forca(S.wave)));   /* MP.vida: os monstros próprios do mapa crescem com as ondas (mapas.js); fase: monstros mais fortes a cada fase */
-  return { kind, tier, lvl: NIVEL(S.wave) + 2*(tier - 1), d, hp, max:hp, arm, gold: kind === 'filhote' ? 1 : Math.round(trollGold(w.hp*T.hp[tier - 1], arm)*K.gold), state:'walk', stop: STOP - (kind === 'saci' ? 30 + 4*Math.random() : kind === 'dragao' ? 118 + 24*Math.random() : Math.random()*(kind === 'troll' ? 30 : kind === 'jabuti' ? 0 : 46) + (kind === 'jabuti' ? 22 : 0)),   // jabuti: casco no chão, à frente da porta   // saci: a um corpo da porta, para a cabeçada alcançar; dragão: longe o bastante para o jato aparecer inteiro
+  return { kind, tier, lvl: NIVEL(S.wave) + 2*(tier - 1), d, hp, max:hp, arm, gold: kind === 'filhote' ? 1 : Math.round(trollGold(w.hp*T.hp[tier - 1], arm)*K.gold), state:'walk', stop: STOP - (Bichos.tem(kind) ? Bichos.larg({ kind, tier })*.5 + Math.random()*20 : kind === 'saci' ? 30 + 4*Math.random() : kind === 'dragao' ? 118 + 24*Math.random() : Math.random()*(kind === 'troll' ? 30 : kind === 'jabuti' ? 0 : 46) + (kind === 'jabuti' ? 22 : 0)),   // jabuti: casco no chão, à frente da porta   // saci: a um corpo da porta, para a cabeçada alcançar; dragão: longe o bastante para o jato aparecer inteiro
     t:0, flash:0,
     view:'right', hold:0, ang:0, castCd: 1 + Math.random()*2, walk:Math.random()*3, speed: TROLL_SPEED*K.speed*T.speed[tier - 1]*(1 + .04*Math.min(S.wave, 12))*(0.94 + Math.random()*.12)*PROG.vel() }; }
 // poderes dos chefões: um sorteio por segundo
@@ -659,7 +662,7 @@ function chefePoder(tr, a, dt) { tr.corre = Math.max(0, (tr.corre || 0) - dt);
     S.fx.push({ kind:'crit', x:hx, y:hy - 10, t:0, txt:'Fiiiu!' });
     for (let j = 0, n = cercoD() ? (S.wave < 5 ? 1 : 2) : ASSOVIO.n; j < n; j++) { const e = makeEnemy(j % 2 ? 'saci' : 'gnomo',   /* cerco: o Curupira vem cedo (ondas 4 e 6), então chama menos bichos (com 3 o robô novato caía sempre na onda 4) */ Math.max(0, tr.d + [70, 115, 160][j % 3]));   /* surgem em volta dele, na frente e atrás */ S.trolls.push(e); S.fx.push({ kind:'surge', x:at(e.d)[0], y:at(e.d)[1], t:0 }); } } }
 const chefeChegando = () => !window.__TUDO && S.list[0] && KIND[S.list[0].kind]?.chefe;   /* imagem do chefão ainda carregando: ele espera um pouco para entrar */
-function spawn() { const e = S.list.shift() || { kind:'troll', gap:1 }; S.trolls.push(makeEnemy(e.kind)); somMonstro(e.kind, 'voz'); return e.gap; }
+function spawn() { const e = S.list.shift() || { kind:'troll', gap:1 }; S.trolls.push(makeEnemy(e.kind, 0, e.tier)); somMonstro(e.kind, 'voz'); return e.gap; }
 
 // 8 vistas, uma a cada 45 graus da direção na tela; a vista atual vale até 8 graus além do seu setor,
 // para não ficar trocando quando a estrada está bem na divisa
@@ -691,7 +694,7 @@ function caiCorpo(tr, src) { const fogo = tr.burn > 0 || src === 'fogo' || src =
 function incoming(tr) { let d = 0; for (const sh of S.shots) if (sh.target === tr) d += sh.dmg*ARMOR[tr.arm].mul*efeito(tr.kind, sh.kind || 'mago');
   for (const t of S.towers) if (t && (t.type === 'mago' || t.type === 'mira') && t.atk && !t.atk.fired && t.atk.target === tr) d += LVL(t).dmg*ARMOR[tr.arm].mul*efeito(tr.kind, t.type); return d; }
 // número de dano em cima do monstro: soma os acertos que chegam juntos (vários magos, poça, flechas) num número só
-function numero(tr, v, k) { const [x, y] = at(tr.d); let ny = Math.max(VR[1] + 50, y - topoDes(tr) - 34 - (KIND[tr.kind].voa ? Inimigos.DR_ALT : 0));   // nasce acima da barra de vida
+function numero(tr, v, k) { const [x, y] = at(tr.d); let ny = Math.max(VR[1] + 50, y - topoDes(tr) - 34 - (tr.kind === 'dragao' ? Inimigos.DR_ALT : 0));   // nasce acima da barra de vida
   const f = S.fx.find(f => f.kind === 'dano' && f.tr === tr && f.t < .65);   // golpes seguidos no mesmo monstro: o número soma e recomeça, sem formar coluna
   if (f) { f.v += v; f.k = Math.max(f.k, k); if (k < 1 && f.k <= 1) f.k = Math.min(f.k, k); if (f.t > .3) { f.t = .12; f.x = x; f.y = ny; } return; }
   // vários monstros juntos (explosão, poça): um número só por lugar, sem formar coluna; o golpe forte ganha do comum
@@ -737,6 +740,7 @@ function update(dt) { if (S.mode === 'chance') { S.oferta.t += dt; return; }   /
       if (tr.vaiD != null && tr.d >= tr.vaiD) { const t = tr.target; tr.vaiD = null; const [ex, ey] = alvoFogo(t), m = Inimigos.dragaoMira(...at(tr.d), ex, ey);   // chegou no ponto bom: a vista e o giro ficam fixos durante o ataque
         if (S.mode !== 'lost' && S.towers[t.spot] === t && !t.ruina && m.frente > 30 && m.falta < 10) { tr.state = 'sopro'; tr.t = 0; tr.mira = m; tr.zapped = tr.barrou = false; tr.dado = 0; tr.castCd = SOPRO.espera; SFX.play('dragao_voz', { vol:.55, gap:.6 }); } }
       if (KIND[tr.kind].chefe && S.mode !== 'lost') chefePoder(tr, a, dt);
+      if (Bichos.tem(tr.kind) && S.mode !== 'lost' && tr.kind !== 'jabuti' && tr.kind !== 'sapo') Bichos.poder(tr, dt, () => S.fx.push({ kind:'poeira', x:a[0], y:a[1], t:0 }));
       if (tr.kind === 'saci' && S.mode !== 'lost') {   // a cada segundo, um sorteio: some num redemoinho
         if (tr.invis > 0) { tr.invisT -= dt; tr.invis = tr.invisT > .25 ? Math.min(1, tr.invis + dt*2) : Math.max(.01, tr.invisT/.25); if (tr.invisT <= 0) { tr.invis = 0; tr.castCd = SUMICO.espera; } }
         else if ((tr.castCd -= dt) <= 0) { tr.castCd = 1; if (Math.random() < CHANCE.some(tr.lvl)) { tr.invis = .01; tr.invisT = SUMICO.dura(tr.lvl); SFX.play('sumico'); } } }
@@ -785,6 +789,7 @@ function update(dt) { if (S.mode === 'chance') { S.oferta.t += dt; return; }   /
         somMonstro(tr.kind, 'golpe');
         const [gx, gy] = GATE_AT; S.fx.push({ kind:'lasca', x:gx + (Math.random() - .5)*30, y:gy - 20 - Math.random()*40, t:0, n:tr.kind === 'troll' ? 6 : 3 });
         if (tr.kind === 'saci' || tr.kind === 'jabuti') { const [x, y] = at(tr.d); S.fx.push({ kind:'lasca', x:(x + gx)/2, y:y - hgt(tr)*.4, t:0, n:5 }, { kind:'pow', x:tr.kind === 'jabuti' ? x + Math.cos(tr.ang)*34 : x + 42, y:tr.kind === 'jabuti' ? y - 14 + Math.sin(tr.ang)*20 : y - 36, t:0 }); }   // impacto no portão: lascas e estrela
+        if (Bichos.tem(tr.kind) && tr.kind !== 'jabuti') S.fx.push({ kind:'pow', x:gx - 6, y:gy - 22, t:0 });
         if (tr.kind === 'gnomo') { const [x, y] = at(tr.d), [x0, y0] = Inimigos.gnomoGem({ x, y, view:tr.view, tier:tr.tier }); S.fx.push({ kind:'zap', x0, y0, x1:gx, y1:gy - 30, t:0, tier:tr.tier }); } }
     } else if (tr.state === 'caido') {   // corpo-seco no chão: o gelo atrasa a volta; a raiz do druida afunda o corpo de vez
       if (tr.lentoT > 0) tr.t -= dt*.5; if (tr.preso > 0) { const [x, y] = at(tr.d); hurt(tr, tr.hp/efeito(tr.kind, 'druida') + 1, x, y - 10, 'druida'); continue; }
@@ -907,7 +912,7 @@ function update(dt) { if (S.mode === 'chance') { S.oferta.t += dt; return; }   /
     if (!S.desafio && S.wave % MARCO === 0 && S.wave > SAVE.get(KM('marco'), 0)) { SAVE.set(KM('marco'), S.wave); darEssencia(CRISTAL.marco); darDiamante(CRISTAL.marcoDm); S.marcoCr += CRISTAL.marco; S.marcoUlt = S.wave;   /* marco novo: cristais na hora */
       avisar({ tipo:'onda', text:`Marco da onda ${S.wave}!`, sub:`+${CRISTAL.marco} de essência e ${CRISTAL.marcoDm} diamantes · próximo: onda ${S.wave + MARCO}` }); SFX.play('moedas', { delay:.2 }); }
     const av = avisoFase(FASE(), fase(S.wave - 1)); if (av) avisar({ tipo:'fase', ...av });   // junta com o "Onda vencida" num cartão só
-    if (!S.desafio) for (const id of MAPA_ORDEM) { const lb = MAPAS[id].libera; if (!lb || lb.de !== MAPA || S.wave < lb.onda || mapasLiberados().includes(id)) continue;   // mapa novo: abre ao vencer a onda marcada (mapas.js)
+    if (!S.desafio && !Bichos.ON) for (const id of MAPA_ORDEM) { const lb = MAPAS[id].libera; if (!lb || lb.de !== MAPA || S.wave < lb.onda || mapasLiberados().includes(id)) continue;   // mapa novo: abre ao vencer a onda marcada (mapas.js)
       SAVE.set('liberados', [...mapasLiberados(), id]); MAPA_NOVO = id; avisar({ tipo:'mapa', icone:'mapa', titulo:'Novo mapa: ' + MAPAS[id].nome, sub:'Escolha no saguão, no botão em cima do Jogar' }); }
     if (S.desafio && S.wave >= ondasDes()) { S.avisoFase = null; finish(true); } }   // desafio do dia: 8 ondas e acabou   // a troca de fase aparece grande no meio da tela
   // placar do fim: as moedas soam quando o total aparece
@@ -1431,7 +1436,9 @@ function drawEnemy(tr, ghost) { if (tr.kind === 'troll') return drawTroll(tr, gh
   const [x, y0] = posDes(tr), salto = festa(tr), y = y0 - salto, o = { x, y, salto, tier: tr.tier, lt: S.mode === 'lost' && tr.state === 'walk' && S.gateFall < CENA.entra ? 0 : tr.walk, flash: tr.flash > 0 || (tr.choque > 0 && Estados.pisca(S.time)) };
   if (tr.state === 'die') o.die = tr.t/(tr.kind === 'saci' ? .85 : KIND[tr.kind].chefe ? 1.8 : 1.2);   // o saci some mais rápido
   if (ghost < 1) o.alpha = ghost;
-  if (tr.kind === 'gnomo' || tr.kind === 'cura') { o.view = tr.view; if (tr.kind === 'cura') o.pref = 'cura'; if (tr.state === 'cast') o.cast = tr.t/.9; if (tr.state === 'atk') o.cast = (tr.t % 1.1)/1.1; Inimigos.gnomo(ctx, WT, o); }
+  if (Bichos.tem(tr.kind)) { o.kind = tr.kind; o.ref = tr; o.tempo = S.time; o.view = tr.state === 'atk' ? 'right' : tr.view; o.corre = tr.corre > 0; if (tr.pulo > 0) o.pulo = 1 - tr.pulo/PULO.dura;
+    if (tr.state === 'atk') { const per = GATE.golpe[tr.kind][1]; o.atk = ((tr.t + (tr.kind === 'jabuti' ? .2*per : 0)) % per)/per; } Bichos.draw(ctx, WT, o); }
+  else if (tr.kind === 'gnomo' || tr.kind === 'cura') { o.view = tr.view; if (tr.kind === 'cura') o.pref = 'cura'; if (tr.state === 'cast') o.cast = tr.t/.9; if (tr.state === 'atk') o.cast = (tr.t % 1.1)/1.1; Inimigos.gnomo(ctx, WT, o); }
   else if (tr.kind === 'saci') { o.view = tr.view; o.lt = o.lt*.55; o.invis = tr.invis || 0; if (tr.state === 'atk') { o.atk = (tr.t % GATE.golpe.saci[1])/GATE.golpe.saci[1]; o.queda = (tr.queda || 0)*(1 - cl(tr.t/.14)**2); } Inimigos.saci(ctx, WT, o); }
   else if (tr.kind === 'jabuti') { o.ang = tr.ang; o.view = tr.view; if (tr.state === 'atk') o.lt = tr.walk + tr.t*.35;   // patas firmam no chão durante a cabeçada
     o.glow = tr.brilho || 0; if (tr.state === 'atk') o.atk = (tr.t % GATE.golpe.jabuti[1])/GATE.golpe.jabuti[1];
@@ -1781,7 +1788,7 @@ function drawHUD() { if (S.end && S.end.t >= 0) return;   /* placar do fim: vida
       const one = fit(info, base); ctx.font = FF(one);
       if (ctx.measureText(info).width + one*.24 <= maxW) dtxt(info, x, b.y, one, { align:'right' });
       else { const c = waveCounts(S.wave), l1 = info.slice(0, info.indexOf(':') + 1); let l2 = info.slice(info.indexOf(':') + 2), sz = Math.min(fit(l1, base*.85), fit(l2, base*.85));
-        ctx.font = FF(sz); if (ctx.measureText(l2).width > maxW) { l2 = `${PANT ? Object.values(c).reduce((a, n) => a + n, 0) : c.nt + c.ns + c.ng} inimigos`; sz = Math.min(fit(l1, base*.85), fit(l2, base*.85)); }
+        ctx.font = FF(sz); if (ctx.measureText(l2).width > maxW) { l2 = `${Bichos.ON && PROG.faseD() ? (S.bOndas && S.bOndas[S.wave] || waveList(S.wave)).length : PANT ? Object.values(c).reduce((a, n) => a + n, 0) : c.nt + c.ns + c.ng} inimigos`; sz = Math.min(fit(l1, base*.85), fit(l2, base*.85)); }
         dtxt(l1, x, b.y - sz*.62, sz, { align:'right', fill:'#ffd23f' }); dtxt(l2, x, b.y + sz*.62, sz, { align:'right' }); } }
     else if (info) dtxt(info, b.x, b.y, 28*HUD.s, { align:'center' }); }
   painelNovo();
@@ -3356,9 +3363,9 @@ const TARDE = new Set([...Object.values(TT).flatMap(T => T.img.slice(1)).filter(
 const SEM_PRESSA = window.parent !== window;
 function carregarTarde() { for (const k of TARDE) if (!IM[k]) IM[k] = k.startsWith('p_') ? IM[k.slice(2)] : IM[Object.values(TT).find(T => T.img.includes(k)).img[0]];
   return Promise.all([...[...TARDE].map(k => load(k, ASSETS[k]).catch(() => {})), Chefoes.load('assets/chefoes/'), PANT ? null : Pantano.load('assets/pantano/').catch(() => {})]).then(() => { window.__TUDO = true; }); }   /* no campo, o pântano só carrega para o catálogo */
-Promise.all([...Object.entries(ASSETS).filter(([k]) => !TARDE.has(k) && k !== 'mapa_ext').map(([k, s]) => load(k, s)),   /* mapa_ext (sobra de cenário) só carrega em tela que mostra sobra: o celular deitado não baixa */ Troll.load('assets/troll/'), Inimigos.load('assets/inimigos/'), Estados.load('assets/fx/estados/'), Ambiente.load(MP.amb.dir), PANT ? Pantano.load('assets/pantano/') : null, carregarModos(SEM_PRESSA), document.fonts ? Promise.all([document.fonts.load('600 20px "Signika"'), document.fonts.load('700 20px "Signika"'), document.fonts.load('400 20px "Lilita One"')]).catch(() => {}) : 0])
+Promise.all([...Object.entries(ASSETS).filter(([k]) => !TARDE.has(k) && k !== 'mapa_ext').map(([k, s]) => load(k, s)),   /* mapa_ext (sobra de cenário) só carrega em tela que mostra sobra: o celular deitado não baixa */ Troll.load('assets/troll/'), Inimigos.load('assets/inimigos/'), Estados.load('assets/fx/estados/'), Ambiente.load(MP.amb.dir), Bichos.load('assets/bichos/', MAPA), PANT ? Pantano.load('assets/pantano/') : null, carregarModos(SEM_PRESSA), document.fonts ? Promise.all([document.fonts.load('600 20px "Signika"'), document.fonts.load('700 20px "Signika"'), document.fonts.load('400 20px "Lilita One"')]).catch(() => {}) : 0])
   .then(() => SEM_PRESSA ? carregarTarde() : 0)
-  .then(() => { Ambiente.init({ W, H, PATH, SPOTS, amb: MP.amb, mapa: IM.mapa, obst: Object.keys(FECHADA).map(i => SPOTS[i]), portao: GATE_BOX }); Ambiente.on = AJUSTE.cenario; window.__READY = true; requestAnimationFrame(frame); if (!SEM_PRESSA) { carregarTarde(); carregarModos(true); } })
+  .then(() => { Ambiente.init({ W, H, PATH, SPOTS, amb: MP.amb, mapa: IM.mapa, obst: Object.keys(FECHADA).map(i => SPOTS[i]), portao: GATE_BOX }); Ambiente.on = AJUSTE.cenario; window.__READY = true; requestAnimationFrame(frame); if (Bichos.ON && !SEM_PRESSA) Bichos.comeca(jogarFase, abrirFases); if (!SEM_PRESSA) { carregarTarde(); carregarModos(true); } })
   .catch(err => { ctx.fillStyle = '#fff'; ctx.font = '20px sans-serif'; ctx.fillText('Não carregou: ' + err, 20, 40); });
 // confere no jogo o mesmo mínimo das telas: toque >= 40 px e letra >= 12 px, tudo dentro da tela
 function gameAudit() { const k = SC/DPR, out = [], hs = HUD.s, ins = (x, y, r) => x - r >= VR[0] - 1 && x + r <= VR[2] + 1 && y - r >= VR[1] - 1 && y + r <= VR[3] + 1;
@@ -3483,13 +3490,14 @@ const BEST_RET = {};
 // miniatura pintada (assets/bestiario/<monstro>.png, fundo transparente): se o arquivo existir, entra no lugar do desenho do esqueleto
 const BEST_MINI = {}, BEST_MINIS = [];   // BEST_MINIS: monstros que já têm o arquivo (assim nenhum pedido falha no console)
 for (const k of BEST_MINIS) { const im = new Image(); im.onload = () => { BEST_MINI[k] = im; delete BEST_RET[k]; }; im.src = `assets/bestiario/${k}.png?v=1`; }
-function bestRetrato(kind) { if (BEST_RET[kind]) return BEST_RET[kind]; const mini = BEST_MINI[kind];
+function bestRetrato(kind) { if (BEST_RET[kind]) return BEST_RET[kind]; const mini = !Bichos.tem(kind) && BEST_MINI[kind];
   if (mini) { const c = document.createElement('canvas'); c.width = mini.naturalWidth; c.height = mini.naturalHeight; c.getContext('2d').drawImage(mini, 0, 0);
     return BEST_RET[kind] = { c, sil:bestChapa(c) }; }
   if (!window.__READY) return null;
   const N = 720, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently:true });
   const pinta = M => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, N, N); const o = { x:0, y:0, lt:0, tier:1, view:'qfront_r', ang:.6 };
-    if (kind === 'troll') Troll.draw(g, M, { x:0, y:0, k:TROLL_K, view:'qfront_r', anim:'idle', lt:0 });
+    if (Bichos.tem(kind)) Bichos.draw(g, M, { ...o, kind });
+    else if (kind === 'troll') Troll.draw(g, M, { x:0, y:0, k:TROLL_K, view:'qfront_r', anim:'idle', lt:0 });
     else if (kind === 'gnomo' || kind === 'cura') { if (kind === 'cura') o.pref = 'cura'; Inimigos.gnomo(g, M, o); }
     else if (kind === 'saci') Inimigos.saci(g, M, { ...o, lt:.17 });   // .17: de pé
     else if (kind === 'jabuti') Inimigos.jabuti(g, M, o);
@@ -3510,8 +3518,8 @@ function bestRetrato(kind) { if (BEST_RET[kind]) return BEST_RET[kind]; const mi
     return BEST_RET[kind] = { c:out, sil:bestChapa(out), fit:{ x:t.x - b.x + 4, y:t.y - b.y + 4, w:t.w, h:t.h } }; }   /* fit: o corpo, sem o brilho */ catch (err) { return null; } }
 // desenha o retrato (ou a silhueta) de pé dentro do retângulo: brilho atrás, sombra no chão
 function bestFigura(e, r, bloq) { const kind = e.tipo || e.hab ? null : e.id;
-  if (kind) { const P = bestRetrato(kind); if (!P) return; const F = P.fit || { x:0, y:0, w:P.c.width, h:P.c.height }, s = Math.min(r.w*(kind === 'sapo' ? .76 : 1)/F.w, r.h*.9/F.h), w = P.c.width*s, h = P.c.height*s;
-    const x = r.x + (r.w - F.w*s)/2 - F.x*s, y = r.y + r.h*.96 - (F.y + F.h)*s;   // o corpo de pé no chão e centrado; o brilho pode passar um pouco
+  if (kind) { const P = bestRetrato(kind); if (!P) return; const F = P.fit || { x:0, y:0, w:P.c.width, h:P.c.height }, s = Math.min(r.w*(Bichos.tem(kind) ? .88 : kind === 'sapo' ? .76 : 1)/F.w, r.h*.9/F.h), w = P.c.width*s, h = P.c.height*s;
+    const x = r.x + (r.w - F.w*s)/2 - F.x*s, y = r.y + r.h*(Bichos.tem(kind) ? Math.min(.96, .56 + F.h*s/r.h/2) : .96) - (F.y + F.h)*s;   /* bicho baixo e comprido: no meio do clarão */   // o corpo de pé no chão e centrado; o brilho pode passar um pouco
     bestFundo(r, bloq, true); ctx.drawImage(bloq ? P.sil : P.c, x, y, w, h); return; }
   bestFundo(r, bloq, false); const sz = Math.min(r.w, r.h)*.86;   // ícone de torre ou poder: solto no meio, sem chão
   if (bloq) { const im = IM[e.ic], [bx, by, bw, bh] = bboxOf(e.ic), q = sz/Math.max(bw, bh);
@@ -3677,6 +3685,7 @@ function bannerMonstro(bn, b, z) {   // na zona dos avisos: abaixo da fileira do
   dlabel(tit, R(tx0, ty, tw, 44), 38, { align:'left', fill:'#ffd23f', box:r }); ty += 44 + SP.sm;
   L.forEach(s2 => { label(s2, R(tx0, ty, tw, lh), 22, { align:'left', fill:tc, box:r }); ty += lh; }); }
 
+Bichos.registra({ KIND, TIER, GATE, NOMES, PLURAL, ELEM, INTRO:BEST_INTRO, ARMOR, MAPA });
 window.__T = { fase: i => fase(i), sim: (n, dt = 1/20) => { for (let i = 0; i < n && UI.screen === 'game' && !S.end; i++) update(dt); }, K: { SPOTS, FECHADA, ARMA_SPOT, OBRA, TORRE_HP, PATH, limparCusto, consertoCusto, rangeOf, LVL, TIPOS }, ev: src => eval(src),   /* só para testes e simulação */ icone: (c, nome, x, y, r) => { const k = ctx; ctx = c; nome === 'raio' ? raioIcon(x, y, r) : nome === 'desconto' ? descontoIcon(x, y, r) : gem(x, y, r); ctx = k; }, LOJA, HAB_LIBERADAS, lojaLv, comprar, cristais, lojaSync, AJUSTE, Amb: Ambiente, ambiente: dt => ambiente(dt), audit: () => audit(), gameAudit: () => gameAudit(), AUD: () => AUD, SFX, UI, go, newGame, finish, SAVE, UIB: () => UIB, tick: (n, dt = 1/30) => { for (let i = 0; i < n; i++) { UI.t += dt; if (UI.screen === 'game' && !S.paused) { update(dt); ambiente(dt); } } somTela(); draw(); }, reset: () => reset(), at, WAVE, WV, WAIT, TT, ARMOR, GATE, PREMIO, ELEM, RUNA, RUNA_CUSTO, LVL, NIVEL5, ECON, custoTorre, custoSobe, consertoCusto, waveCounts, menuBtns, portaoBtn, S: () => S, wave: () => startWave(), step: (n, dt = 1/60) => { for (let i = 0; i < n; i++) { update(dt); ambiente(dt); } draw(); },
   hab: { usar: (k, x, y) => lancar(k, x, y), ouro: k => habOuro(k), pronta: k => habPronta(k), tocar: k => tocarHab(k), btns: () => habBtns(), HAB,
     nivel: (k, n) => { S.habNivel[k] = n; },

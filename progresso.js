@@ -197,10 +197,10 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
   const estCap = c => c <= 1 ? 0 : 20 + 30*(c - 2), ondasFase = n => n <= 5 ? 5 : n <= 10 ? 6 : 8, FT = ['pressa', 'pobre'];   /* as 2 primeiras são fixas e mansas; daí em diante, sorteio */
   function tracoFase(n) { for (let k = FT.length + 1; k <= n; k++) { const L = TRACOS.filter(id => (TEMPO_ON || !DESAFIOS.find(d => d.id === id).tempo) && id !== FT[k - 2]); FT.push(pick(rnd('f' + k), L)); } return FT[n - 1]; }
   function infoFase(n) { const d = DESAFIOS.find(x => x.id === tracoFase(n));
-    return { ...d, nome:d.nomeFase || NOME_TRACO[d.id] || d.nome, fase:n, cap:Math.ceil(n/FASES_CAP), ondas:ondasFase(n), chefe:n % FASES_CAP === 0, forca:1 + .01*(n - 1) }; }
+    const b = Bichos.traco(d, n); return { ...d, ...b, nome:(b || d).nomeFase || NOME_TRACO[d.id] || d.nome, fase:n, cap:Math.ceil(n/FASES_CAP), ondas:ondasFase(n), chefe:n % FASES_CAP === 0, forca:1 + .01*(n - 1) }; }
   const estFases = () => SAVE.get('fases', {}), estFase = n => estFases()[n] || 0, totalEst = () => Object.values(estFases()).reduce((a, b) => a + b, 0);
-  const capAberto = c => totalEst() >= estCap(c);
-  const faseAberta = n => n === 1 || (estFase(n - 1) > 0 && capAberto(Math.ceil(n/FASES_CAP)));
+  const capAberto = c => Bichos.ON || totalEst() >= estCap(c);
+  const faseAberta = n => Bichos.ON ? n <= Bichos.ultima : n === 1 || (estFase(n - 1) > 0 && capAberto(Math.ceil(n/FASES_CAP)));
   const faseAtual = () => { let n = 1; while (faseAberta(n + 1)) n++; return n; };   /* a mais alta aberta */
   const faseD = () => { const d = ativo(); return d && d.fase ? d : null; };
   const forca = w => { const e = fdsD(); if (e) return e.cerco ? e.forca : 1 + (e.forca - 1)*Math.min(1, w/Math.max(1, e.ondas - 1));   /* torneio: sobe da 1ª onda à última, como nas fases (a +42% já na 1ª onda o robô caía na hora) */ const d = faseD(); return d ? 1 + (d.forca - 1)*Math.min(1, w/Math.max(1, d.ondas - 1)) : 1; };   // vida dos monstros: até +1% por fase, subindo da 1ª onda (normal) à última (simulador 24/12: 4% e já na 1ª onda travavam a economia)
