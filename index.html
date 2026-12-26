@@ -410,7 +410,6 @@ const PROG = criarProgresso({ SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cristais: 
   tipos: () => ({ todos:TIPOS, faltam:TIPOS.filter(k => LOJA.some(it => it.id === k) && !lojaLv(k)) }), nomeTipo: k => TT[k].nome,
 
   torresOk: () => torrePosse(), visto: k => bestTem(k), ondaMax: () => Math.max(SAVE.get('ondaMax', 0), SAVE.get('melhor', {}).onda || 0, ...SAVE.get('placar', []).map(e => e.onda || 0)),
-  progrediu: () => { if (S && UI.screen === 'game') S.missaoMais = .8; },
   completou: m => { if (S && UI.screen === 'game') { S.missaoOk = { m, t:0 }; SFX.play('brilho', { vary:0 }); } } });   /* missão completa no meio da partida: o aviso desce no alto */
 if (MP.enxame) Object.assign(PROG.DESAFIOS.find(d => d.id === 'enxame'), { regra:MP.enxame.regra, nomeFase:MP.enxame.nomeFase });   // o Enxame com os monstros deste mapa
 // ---- loja: em loja.js ----
@@ -510,7 +509,7 @@ function reset() { CEU.n = CEU.neve = CEU.rn = CEU.rneve = CEU.queda = 0; FLOCOS
   S = { gold:OURO_INICIO + 20*lojaLv('ouro'), lives:vidaPortao(), livesMax:vidaPortao(), gateHit:0, gateFall:-1, fechada:new Set(Object.keys(FECHADA).map(Number)), limpos:0, wave:0, mode:'build', next:WAIT.first, trolls:[], extra:[], list:[], pocas:[], towers:SPOTS.map(() => null), shots:[], fire:[], trail:[], fx:[], queue:0, spawnT:0, time:0,
         sel:null, paused:false, speed:1, fila:[], banner:{text:'Defenda o castelo!', sub:'Construa torres nas plataformas. ' + MP.inimigos, t:0, dur:4.5}, shake:0, hurt:0, heartBump:0, coinBump:0,
         kills:0, perfect:0, waveHurt:false, end:null, chances:0, snap:null, oferta:null, marcoCr:0, marcoUlt:0, danoPortao:0, magias:0, torresMax:0, construidas:0, porTipo:{}, ruinas:0, chuvaT:8, reforcos:0, reparos:0, portaoSel:false, pre:null,
-        ondaT:0, killTs:[], metN:0, usouMagia:false, melhorou:false, maxTorres:0, soFogo:true, portaoApanhou:false, torreCaiu:false, missaoOk:null, missaoMais:0,   /* o que as missões do dia precisam saber da partida */
+        ondaT:0, killTs:[], metN:0, usouMagia:false, melhorou:false, maxTorres:0, soFogo:true, portaoApanhou:false, torreCaiu:false, missaoOk:null,   /* o que as missões do dia precisam saber da partida */
         hab:Object.fromEntries(HAB_ORDEM.map(k => [k, { cd:HAB[k].cd*HAB_INICIO, pronta:0 }])), habNivel:Object.fromEntries(HAB_ORDEM.map(k => [k, Math.max(1, Math.min(3, TESTE_LIBERAR ? 3 : lojaLv('hab_' + k)))])), temp:null, lentoFim:0, tempoRapido:false, mira:null, miraPos:null, parado:0, paradoMax:0, escPortao:0, met:[], aviso:null };
 }
 reset();
@@ -674,7 +673,7 @@ function numero(tr, v, k) { const [x, y] = at(tr.d); let ny = Math.max(VR[1] + 5
   if (perto) { if (k > perto.k) { perto.k = k; perto.v = v; } return; }
   S.fx.push({ kind:'dano', tr, x, y: ny, v, k, t:0 }); }
 function update(dt) { if (S.mode === 'chance') { S.oferta.t += dt; return; }   // a oferta de mais uma chance espera o jogador, sem contagem
-  S.time += dt; if (S.mode === 'wave') S.ondaT += dt; if (S.missaoOk) S.missaoOk.t += dt/S.speed; S.missaoMais = Math.max(0, S.missaoMais - dt/S.speed); ceuUpdate(dt); avisosUpdate(dt);   /* o cartão do monstro conta em tempo real: no 2x continua 6,6 s para ler */ S.shake = Math.max(0, S.shake - dt); S.hurt = Math.max(0, S.hurt - dt); S.heartBump = Math.max(0, S.heartBump - dt); S.coinBump = Math.max(0, S.coinBump - dt);
+  S.time += dt; if (S.mode === 'wave') S.ondaT += dt; if (S.missaoOk) S.missaoOk.t += dt/S.speed; ceuUpdate(dt); avisosUpdate(dt);   /* o cartão do monstro conta em tempo real: no 2x continua 6,6 s para ler */ S.shake = Math.max(0, S.shake - dt); S.hurt = Math.max(0, S.hurt - dt); S.heartBump = Math.max(0, S.heartBump - dt); S.coinBump = Math.max(0, S.coinBump - dt);
   if (!S.end && S.mode !== 'lost') for (const k of HAB_ORDEM) { const h = S.hab[k]; h.pronta = Math.max(0, h.pronta - dt); h.aperto = Math.max(0, (h.aperto || 0) - dt); if (h.cd > 0 && (h.cd -= dt) <= 0) { h.cd = 0; h.pronta = PRONTA_T; } }   /* sem som ao recarregar: o brilho do botão basta */   // recarga
   if (S.aviso) S.aviso.t += dt; { const p0 = S.parado; S.parado = Math.max(0, S.parado - dt); if (p0 > 0 && S.parado <= 0) { S.tempoRapido = false; if (S.lentoFim) { for (const o of S.trolls) if (alive(o)) { o.lento = Math.max(o.lentoT > 0 ? o.lento : 0, .5); o.lentoT = Math.max(o.lentoT || 0, S.lentoFim); o.areia = S.lentoFim; } S.lentoFim = 0; } } } if (S.escPortao > 0) { const e0 = S.escPortao; S.escPortao -= dt; if (protPortao()) { if (e0 > .25 && S.escPortao <= .25) apagaEscudo(GATE_AT[0], GATE_AT[1] - 30, 22, 36); if (S.escPortao <= 0) S.escPortao = 0; } else if (S.escPortao <= 0) { S.escPortao = 0; quebraEscudo(...CUP_PORTAO, 'portao'); } }   /* proteção pintada: os brilhos saem quando a saída começa */
   if (S.mode === 'wave' && S.queue > 0) { S.spawnT -= dt; if (S.spawnT <= 0) { if (chefeChegando()) S.spawnT = .25; else { S.spawnT = spawn(); S.queue--; } } }
@@ -1696,7 +1695,7 @@ function painelNovo() { const hb = 1 + .35*Math.sin(cl(S.heartBump/.4)*Math.PI),
     if (rc) w1 += gap + valorHud('ui_trofeu', String(rc), w1 + gap, L1, { is:34, fill:rcF });
     if (debuffIcons(19, 112, true)) h = 137;   /* floco e lua na altura dos poderes (2ª linha) */ }
   else { const wd = debuffIcons(19, 50, false); if (wd) h = 50 + wd; }   // tela deitada: debuffs em coluna embaixo da vida
-  PAINEL.w = Math.ceil(Math.max(w1, 50) + 4); PAINEL.h = h; missaoHud(0, h + 8); ctx.restore();
+  PAINEL.w = Math.ceil(Math.max(w1, 50) + 4); PAINEL.h = h; ctx.restore();
   if (!BAR.on) { const B = ondaBaixo(); ctx.save(); ctx.translate(B.x, B.y); ctx.scale(hs, hs);   // canto de baixo à esquerda: onda e recorde
     const w = valorHud('bandeira', onda, 0, B.col && rc ? -50 : 0, { is:34, sz:28, dx:-8 }); if (rc) valorHud('ui_trofeu', String(rc), B.col ? 0 : w + gap, 0, { is:34, sz:28, fill:rcF }); ctx.restore(); } }
 // onda e recorde no canto de baixo à esquerda: em linha; se a linha encostar na plataforma do canto, um em cima do outro
@@ -1749,20 +1748,6 @@ function artMissao(m, cx, cy, s) { const ret = m.mon && bestRetrato(m.mon);
     star(cx - s*.29, cy + s*.13, r); star(cx + s*.29, cy + s*.13, r); star(cx, cy - s*.11, r*1.3); ctx.restore(); return; }   /* leque bem arqueado, ~80% do disco */   /* missões de estrelas das fases: 3 em leque, como a nota da fase (a estrela única é a do XP) */
   if (!IM[m.ic]) { if (typeof icUI === 'function') icUI(m.ic, cx, cy, s); return; }   /* relógio: ícone da interface, não do HUD */
   iconFit(m.ic, cx, cy, s*({ ic_fogo:.82, ic_raio:.9 }[m.ic] || 1)); }
-// a missão mais perto de acabar, embaixo da placa da estação, do tamanho das pílulas do painel: a arte (monstro + efeito) e a barra;
-// o texto inteiro aparece no aviso de missão completa e na tela de missões. Some quando o menu de uma torre está aberto.
-function missaoHud(px, py) { if (S.sel != null || S.portaoSel || S.mode === 'lost' || S.end) return; const m = PROG.emAndamento(); if (!m) return;
-  const w = PAINEL.w - 4, h = 48, k = cl(m.n/m.max), mais = S.missaoMais;   /* PAINEL.w tem 4 de folga: a borda direita bate com a pílula de vida */
-  pilulaD(px, py, w, h, BAR.on); artMissao(m, px + 27, py + h/2, 38);   /* 38: mesmo tamanho do coração e da moeda da pílula de vida */
-  ctx.font = `400 34px ${FD}`; const nw = Math.ceil(ctx.measureText(`${m.max}/${m.max}`).width) + 4, bx = px + 54, by = py + 11, bw = w - 54 - 12 - nw - 6, bh = 26;   /* número ao lado da barra, na altura dos números da vida */
-  ctx.save(); ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 7); ctx.fillStyle = 'rgba(255,246,224,.22)'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,246,224,.6)'; ctx.stroke();   /* trilho claro com borda clara: não se confunde com a placa escura do número */
-  if (k > 0) { ctx.beginPath(); ctx.roundRect(bx, by, Math.max(bh, bw*k), bh, 7); ctx.fillStyle = '#ffc928'; ctx.fill(); }
-  if (mais > 0) { const al = cl(mais/.4); ctx.beginPath(); ctx.roundRect(bx - 2, by - 2, bw + 4, bh + 4, 9); ctx.lineWidth = 2; ctx.strokeStyle = `rgba(14,12,18,${al})`; ctx.stroke();
-    ctx.beginPath(); ctx.roundRect(bx - 5, by - 5, bw + 10, bh + 10, 11); ctx.lineWidth = 3; ctx.strokeStyle = `rgba(255,255,255,${al})`; ctx.shadowColor = '#fff6c8'; ctx.shadowBlur = 16; ctx.stroke(); }   /* aro branco separado por um fio escuro */ ctx.restore();   /* ao progredir, a barra acende em volta */
-  ctx.save(); ctx.beginPath(); ctx.roundRect(px + w - 10 - nw - 6, by + bh/2 - 21, nw + 12, 42, 10); ctx.fillStyle = 'rgba(20,14,8,.9)'; ctx.fill(); ctx.restore();   /* fundo escuro atrás do número: lê no creme */
-  txtV(`${m.n}/${m.max}`, px + w - 10, by + bh/2 + 1, 34, { align:'right', ol:true, olw:.24, sombra:false });   /* contorno escuro: lê no amarelo e no trilho */
-  if (mais > 0) { ctx.save(); ctx.globalAlpha = cl(mais/.3); txtV('+1', px + w + 10, py + h/2 - (1 - mais/.8)*20, 36, { fill:'#ffd23f', ol:true, olw:.28, sombra:false }); ctx.restore(); }
-}
 // missão completa: um cartão na zona dos avisos, com o prêmio (não pausa o jogo). A chamada em drawHUD não desenha nada:
 // quem desenha é drawBanner, quando a missão chega na vez dela na fila.
 function missaoAviso(z) { const a = S.banner; if (!z || !a || a.tipo !== 'missao') return;
@@ -2966,8 +2951,7 @@ function avisosAudit() { const bn = S.banner, out = [], hs = HUD.s; if (!avVivo(
   const iv = WT.inverse(), a = iv.transformPoint(new DOMPoint(bn.caixa[0], bn.caixa[1])), c = iv.transformPoint(new DOMPoint(bn.caixa[2], bn.caixa[3])), card = [a.x, a.y, c.x, c.y];
   const circ = (b, e = 0) => [b.x - b.r, b.y - b.r, b.x + b.r, b.y + b.r + e], cruza = (p, q) => p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3], P = painelHud();
   const hud = [['pausa', circ(BTN.pause)], ['velocidade', circ(BTN.speed)], ['som', circ(BTN.sound)], ['painel', [HUD.x, HUD.y, HUD.x + P.w*hs, HUD.y + P.h*hs]], ...habBtns().map(b => ['poder', circ(b, 14*hs)])];
-  if (typeof PAINEL !== 'object') { if (TEMPO_ON) hud.push(['placa da estação', [HUD.x, HUD.y + 112*hs, HUD.x + 202*hs, HUD.y + 162*hs]]); if (PROG.emAndamento()) hud.push(['rastreador da missão', [HUD.x, HUD.y + 166*hs, HUD.x + 202*hs, HUD.y + 216*hs]]); }
-  else if (typeof missaoBox === 'function') { const mb = missaoBox(); if (mb) hud.push(['pílula da missão', mb]); }   // frente do HUD: caixa da missão no mundo, ou null
+  if (typeof PAINEL !== 'object') { if (TEMPO_ON) hud.push(['placa da estação', [HUD.x, HUD.y + 112*hs, HUD.x + 202*hs, HUD.y + 162*hs]]); }
   if (!BAR.on) hud.push(['botão da onda', circ(BTN.wave)], ['aviso da onda', [BTN.wave.x - BTN.wave.r - 212*hs, BTN.wave.y - 24*hs, BTN.wave.x - BTN.wave.r - 12*hs, BTN.wave.y + 26*hs]]);
   const ch = S.trolls.find(o => KIND[o.kind].chefe && alive(o)); if (ch && ch.barCaixa) hud.push(['barra do chefão', ch.barCaixa]);
   for (const [n, r] of hud) if (cruza(card, r)) out.push(`${bn.tipo || 'aviso'} cobre ${n}`);
