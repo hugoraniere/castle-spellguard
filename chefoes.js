@@ -65,7 +65,7 @@ function chefe(ctx, WT, o) {
   const pc = f ? { body:img, legs:[] } : PEC[chave], pcw = f ? { body:IMG[chave + '_w'], legs:[] } : PEC[chave + '_w'];   // quadro de passo: as pernas já vêm desenhadas, não giram
   ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y);
   // sombra
-  ctx.save(); ctx.scale(1, .4); ctx.globalAlpha = .3*(o.alpha ?? 1); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(0, 0, { mula:46, boitata:58, curupira:34 }[n]*(o.k || 1), 0, 7); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.translate(0, (o.salto || 0) - (n === 'boitata' ? 6 : 0)); Sombra.chao(ctx, { mula:43, boitata:58, curupira:29 }[n]*(o.k || 1), o.salto || 0, o.alpha ?? 1, n === 'boitata' ? .28 : .4); ctx.restore();
   ctx.globalAlpha = o.alpha ?? 1;
   // golpe no portão: recua e investe (a mula dá coice girando para a frente; o curupira bate o porrete; o boitatá dá o bote)
   const a = o.atk, inv = a == null ? 0 : a < .3 ? -Math.sin(Math.PI*.5*a/.3) : a < .42 ? -1 + 2.2*ease((a - .3)/.12) : 1.2*(1 - ease(cl((a - .45)/.5)));
@@ -100,7 +100,7 @@ function morte(ctx, WT, o, mir, die) {
   const n = o.kind, s = escala(n, o.k, 'qfront'), q = die < MORTE.m1 ? 0 : die < MORTE.m2 ? 1 : 2, I = J[n + '_m']['m' + q], img = IMG[n + '_m' + q], P = img.pad;
   const kn = (die - MORTE.nuvem)/(1 - MORTE.nuvem), some = kn > .13;   // a nuvem cresce na frente do corpo caído por uns 4 quadros; o corpo sai quando o miolo já o cobre
   if (!some) { ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y);
-    ctx.save(); ctx.scale(1, .4); ctx.globalAlpha = .3*(o.alpha ?? 1); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(0, 0, Math.max(34, s*I.w*.45), 30, 0, 0, 7); ctx.fill(); ctx.restore();
+    ctx.save(); ctx.translate(0, -7); Sombra.chao(ctx, Math.max(34, s*I.w*.43), 0, o.alpha ?? 1, .3); ctx.restore();
     ctx.globalAlpha = o.alpha ?? 1;
     const tranco = q === 0 ? -10*Math.sin(Math.PI*cl(die/MORTE.m1)) : 0;   // o golpe empurra o chefão para trás
     ctx.scale(mir*s, s); ctx.translate(tranco, q === 1 ? 4*(1 - cl((die - MORTE.m1)/.04)) : 0); ctx.translate(-I.ax, -I.ay); ctx.drawImage(img, -P, -P);

@@ -4,7 +4,8 @@
 // Sem ctx.filter (o Safari do iPhone não tem): a versão branca do acerto é pré-calculada.
 const Inimigos = (() => {
 const RAD = Math.PI/180, cl = k => Math.max(0, Math.min(1, k)), ease = k => k < .5 ? 2*k*k : 1 - ((-2*k + 2) ** 2)/2;
-const IMG = {}; let AR = null, GN = null, DR = null, SA = null, JB = null;
+const SACI_TRACO = 2.2;   // contorno somado ao desenho do saci (px da folha); com 7 ficava duro e grosseiro (Hugo, 26/12)
+const IMG = {}; let AR = null, GN = null, DR = null, SA = null, JB = null; const SP = {};   // SP: poses do saci (c agachado, a no ar, h cabeçada)
 function white(img) { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d');
   g.drawImage(img, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); return c; }
 // variações da aranha só por cor (sem imagem nova): a runa laranja muda de cor e o corpo ganha um tom
@@ -17,13 +18,15 @@ function recolor(img, T) { const c = document.createElement('canvas'); c.width =
   g.putImageData(d, 0, 0); return c; }
 const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 async function load(base = 'assets/inimigos/') {
-  [AR, GN, DR, SA, JB] = await Promise.all([fetch(base + 'aranha.json?v=1').then(r => r.json()), fetch(base + 'gnomo.json?v=4').then(r => r.json()), fetch(base + 'dragao34.json?v=3').then(r => r.json()),
-    fetch(base + 'saci.json?v=1').then(r => r.json()), fetch(base + 'jabuti34.json?v=1').then(r => r.json())]);
-  const names = ['aranha_corpo', ...AR.legs.map((_, i) => 'aranha_pata' + i), ...Object.keys(GN).map(n => /^(gnomo\d|cura)_/.test(n) ? n : 'gnomo_' + n), 'gnomo_perna_f', 'gnomo_perna_t', ...Object.keys(DR).flatMap(v => [0, 1, 2, 3].map(k => 'dragao34_' + v + '_' + k)),
-    ...Object.keys(SA).map(n => 'saci_' + n), ...Object.keys(JB).map(n => 'jabuti34_' + n)];
+  [AR, GN, DR, SA, JB] = await Promise.all([fetch(base + 'aranha34.json?v=1').then(r => r.json()), fetch(base + 'gnomo.json?v=4').then(r => r.json()), fetch(base + 'dragao34.json?v=3').then(r => r.json()),
+    fetch(base + 'saci.json?v=3').then(r => r.json()), fetch(base + 'jabuti34.json?v=2').then(r => r.json())]);
+  await Promise.all(['c', 'a', 'h'].map(k => fetch(base + 'saci_' + k + '.json?v=1').then(r => r.json()).then(j => { SP[k] = j; })));
+  const POSES_SACI = ['c', 'a', 'h'].flatMap(k => Object.keys(SP[k]).map(v => 'saci_' + k + '_' + v));
+  const names = ['aranha34', ...Object.keys(GN).map(n => /^(gnomo\d|cura)_/.test(n) ? n : 'gnomo_' + n), 'gnomo_perna_f', 'gnomo_perna_t', ...Object.keys(DR).flatMap(v => [0, 1, 2, 3, 's0', 's1', 's2'].map(k => 'dragao34_' + v + '_' + k)),
+    ...Object.keys(SA).map(n => 'saci_' + n), ...POSES_SACI, ...Object.keys(JB).map(n => 'jabuti34_' + n)];
   await Promise.all(names.map(async n => { IMG[n] = await loadImg(base + n + '.png?v=8'); IMG[n + '_w'] = white(IMG[n]); }));
-  for (const n of names.filter(n => n.startsWith('saci_'))) { IMG[n] = contorno(vivo(IMG[n]), 7, '#1e140c', true); IMG[n + '_w'] = white(IMG[n]); }   // contorno grosso: lê no celular
-  for (const t of [2, 3]) for (const n of names.filter(n => n.startsWith('aranha'))) { IMG[n + '_t' + t] = recolor(IMG[n], AR_TIER[t]); IMG[n + '_t' + t + '_w'] = IMG[n + '_w']; }
+  for (const n of names.filter(n => n.startsWith('saci_'))) { IMG[n] = contorno(vivo(IMG[n]), SACI_TRACO, '#1e140c'); IMG[n + '_w'] = white(IMG[n]); IMG[n + '_w'].pad = IMG[n].pad; }
+  for (const t of [2, 3]) for (const n of names.filter(n => n === 'aranha34')) { IMG[n + '_t' + t] = recolor(IMG[n], AR_TIER[t]); IMG[n + '_t' + t + '_w'] = IMG[n + '_w']; }
   for (const n of names.filter(n => n.startsWith('dragao34'))) { IMG[n] = contorno(IMG[n], 4, '#2a0d06'); IMG[n + '_w'] = white(IMG[n]); IMG[n].pad = IMG[n + '_w'].pad = 4; }   // contorno grosso: lê no celular
   for (const n of names.filter(n => n.startsWith('jabuti'))) { IMG[n] = contorno(IMG[n], 6, '#24180e'); IMG[n + '_w'] = white(IMG[n]); IMG[n + '_w'].pad = 6; }   // contorno grosso, como o do gnomo
   for (const t of [2, 3]) for (const n of names.filter(n => n.startsWith('jabuti'))) { IMG[n + '_t' + t] = recolorJB(IMG[n], JB_TIER[t]); IMG[n + '_t' + t].pad = 6; IMG[n + '_t' + t + '_w'] = IMG[n + '_w']; }
@@ -31,33 +34,39 @@ async function load(base = 'assets/inimigos/') {
 const im = (n, flash, tier) => IMG[(tier > 1 ? n + '_t' + tier : n) + (flash ? '_w' : '')];
 
 // ---- aranha -------------------------------------------------------------------------------
-// o: { x, y (pés no mundo), ang (rad, direção do movimento), tier (1..3), k (tamanho: 1 = adulta, filhote .55), lt (passos), flash, alpha, die (0..1 ou null), atk (0..1 ou null) }
-const AR_K = .072;   // px do mundo por px da folha original
-function aranha(ctx, WT, o) {
-  const tier = o.tier || 1, K = (o.k || 1)*(tier > 1 ? AR_TIER[tier].k : 1), F = AR.f, s = AR_K*K, [cx, cy] = AR.body.c, die = o.die == null ? -1 : o.die, w = o.lt*11;
-  ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y);
-  // sombra
-  ctx.save(); ctx.scale(1, .5); ctx.globalAlpha = .28*(o.alpha ?? 1)*(die < 0 ? 1 : 1 - die); ctx.fillStyle = '#000';
-  ctx.beginPath(); ctx.arc(0, 0, 230*s, 0, 7); ctx.fill(); ctx.restore();
-  ctx.globalAlpha = (o.alpha ?? 1)*(die < 0 ? 1 : 1 - cl((die - .55)/.45));
-  const bob = die < 0 ? Math.abs(Math.sin(w))*1.2 : 0;
-  ctx.translate(0, -8*K - bob); ctx.rotate(o.ang); ctx.scale(1, .8);   // um pouco achatada, pela câmera inclinada
-  if (die >= 0) { const sp = ease(cl(die/.5)); ctx.rotate(sp*.9); ctx.scale(1 - .15*sp, 1 - .15*sp); }
-  if (o.atk != null) ctx.translate(8*Math.sin(Math.PI*cl(o.atk)), 0);
-  ctx.scale(s, s); ctx.translate(-cx, -cy);
-  for (const L of AR.legs) {
-    const grp = (L.j + (L.side > 0 ? 1 : 0)) % 2, ph = Math.sin(w + grp*Math.PI);
-    let a = (die >= 0 ? -L.side*55*ease(cl(die/.4)) : L.side*13*ph + (o.atk != null ? -L.side*10*Math.sin(Math.PI*cl(o.atk)) : 0))*RAD;
-    const g = im('aranha_pata' + AR.legs.indexOf(L), o.flash, tier);
-    ctx.save(); ctx.translate(L.sock[0], L.sock[1]); ctx.rotate(a);
-    const lift = die >= 0 ? 1 - .35*ease(cl(die/.4)) : 1 - .06*Math.max(0, ph);   // pata no ar encurta um pouco
-    ctx.scale(lift, lift); ctx.translate(-L.root[0], -L.root[1]);
-    ctx.drawImage(g, L.x, L.y, g.width/F, g.height/F); ctx.restore(); }
-  const b = im('aranha_corpo', o.flash, tier); ctx.drawImage(b, AR.body.x, AR.body.y, b.width/F, b.height/F);
+// Vista 3/4, na câmera do mapa: corpo e 8 patas por vista, num atlas só (frentes/animacoes-check/ferramentas/prep_aranha.py).
+// A pata gira na raiz para o pé ir aonde deve: apoiado, ele fica parado no chão enquanto o corpo anda; no ar, levanta e vai para a frente.
+// o: { x, y (pés no mundo), view, ang (rad, direção do movimento), tier (1..3), k (tamanho: 1 = adulta, filhote .55), lt (passos), passo (px do mundo por unidade de lt), flash, alpha, die (0..1 ou null), atk (0..1 ou null) }
+const AR_K = .215, AR_ABRE = 21, AR_ERGUE = 15;   // px do mundo por px da folha; quanto o pé vai e sobe (px da folha)
+function patasAranha(ctx, img, V, perto, w, dx, dy, die, atk) {
+  const cai = die < 0 ? 0 : ease(cl(die/.45)), bote = atk == null ? 0 : Math.sin(Math.PI*cl(atk*1.6));
+  for (const L of V.patas) { if (L.perto !== perto) continue;
+    const p = ((w + ((L.i + (L.lado === 'b' ? 1 : 0)) % 2)*.5) % 1 + 1) % 1, ar = p >= .5, q = ar ? ease((p - .5)*2) : p*2, ex = L.ponta[0] - L.raiz[0], ey = L.ponta[1] - L.raiz[1];
+    const curta = Math.min(1, Math.hypot(ex, ey)/70), vai = (ar ? 2*q - 1 : 1 - 2*q)*AR_ABRE*curta;   // pata com a ponta escondida atrás de outra: mexe menos, senão estica
+    let tx = ex + dx*vai, ty = ey + dy*vai - (ar ? Math.sin(Math.PI*(p - .5)*2)*AR_ERGUE*curta : 0);
+    if (bote && L.i === 0) { tx += dx*20*bote; ty += dy*12*bote - 36*bote; }   // bote: as duas patas da frente sobem e batem
+    if (cai) { const s = 1 - .5*cai, a = (ex > 0 ? 1 : -1)*.75*cai, c = Math.cos(a), n = Math.sin(a); tx += ((ex*c - ey*n)*s - tx)*cai; ty += ((ex*n + ey*c)*s - ty)*cai; }   // morta: as patas encolhem para dentro
+    const m = ex*ex + ey*ey, a = (tx*ex + ty*ey)/m, b = (ty*ex - tx*ey)/m, [sx, sy, sw, sh, x0, y0] = L.q;
+    ctx.save(); ctx.translate(L.raiz[0], L.raiz[1]); ctx.transform(a, b, -b, a, 0, 0); ctx.drawImage(img, sx, sy, sw, sh, x0 - L.raiz[0], y0 - L.raiz[1], sw, sh); ctx.restore(); }
+}
+function aranha(ctx, WT, o) { corpoAranha(ctx, WT, o); if (o.die > .52) { ctx.save(); ctx.setTransform(WT); poeira(ctx, o.x + 6*(GVIEW[o.view] || GVIEW[drVista(o.ang || 0)])[1], o.y - 2, (o.die - .52)/.48, 2*(o.k || 1)*(o.tier > 1 ? AR_TIER[o.tier].k : 1)); ctx.restore(); } }
+function corpoAranha(ctx, WT, o) {
+  const tier = o.tier || 1, K = (o.k || 1)*(tier > 1 ? AR_TIER[tier].k : 1), s = AR_K*K, die = o.die == null ? -1 : o.die, [nm, mir] = GVIEW[o.view] || GVIEW[drVista(o.ang || 0)], V = AR[nm];
+  const ang = o.ang || 0, dx = Math.cos(ang)*mir, dy = Math.sin(ang), w = o.lt*(o.passo || 30)/(4*AR_ABRE*s), img = im('aranha34', o.flash, tier), al = o.alpha ?? 1;
+  ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y); ctx.scale(mir*s, s);
+  // sombra: pequena, no chão entre as patas (grande e solta fazia a aranha parecer flutuar)
+  { const pulo = die < 0 ? 0 : 34*s*Math.sin(Math.PI*cl(die/.4)); ctx.save(); ctx.translate(0, 2 + (o.salto || 0)/s); Sombra.chao(ctx, 64, pulo + (o.salto || 0), al*(die < 0 ? 1 : 1 - cl((die - .55)/.2)), .44); ctx.restore(); }
+  ctx.globalAlpha = al*(die < 0 ? 1 : 1 - cl((die - .68)/.08));   // some de uma vez no pico da nuvem, nunca transparente aos poucos
+  const cai = die < 0 ? 0 : ease(cl(die/.45)), sobe = die < 0 ? Math.abs(Math.sin(w*2*Math.PI))*3 : 0, bote = o.atk == null ? 0 : Math.sin(Math.PI*cl(o.atk*1.6))*26;
+  if (bote) ctx.translate(dx*bote, dy*bote);
+  if (die >= 0) { ctx.translate(0, -34*Math.sin(Math.PI*cl(die/.4)) - 6*cai); ctx.translate(0, -34); ctx.rotate(-Math.PI*.94*cai); ctx.translate(0, 34); }   // morta: dá um salto, cai de costas e encolhe as patas para cima
+  ctx.translate(-V.pe[0], -V.pe[1] - sobe);
+  patasAranha(ctx, img, V, 0, w, dx, dy, die, o.atk);
+  const [sx, sy, sw, sh, x0, y0] = V.corpo; ctx.drawImage(img, sx, sy, sw, sh, x0, y0, sw, sh);
   if (tier === 3 && !o.flash && die < 0) {   // rainha: a runa pulsa com brilho
-    const p = .5 + .5*Math.sin(o.lt*3 + o.x), rx = AR.body.c[0] - 75, ry = AR.body.c[1];
-    ctx.globalCompositeOperation = 'lighter'; const gr = ctx.createRadialGradient(rx, ry, 0, rx, ry, 170);
-    gr.addColorStop(0, `rgba(200,90,255,${.35 + .25*p})`); gr.addColorStop(1, 'rgba(120,40,200,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(rx, ry, 170, 0, 7); ctx.fill(); }
+    const p = .5 + .5*Math.sin(o.lt*3 + o.x), [rx, ry] = V.runa; ctx.save(); ctx.globalCompositeOperation = 'lighter'; const gr = ctx.createRadialGradient(rx, ry, 0, rx, ry, 34);
+    gr.addColorStop(0, `rgba(200,90,255,${.3 + .25*p})`); gr.addColorStop(1, 'rgba(120,40,200,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(rx, ry, 34, 0, 7); ctx.fill(); ctx.restore(); }
+  patasAranha(ctx, img, V, 1, w, dx, dy, die, o.atk);
   ctx.restore();
 }
 
@@ -76,7 +85,7 @@ function gnomo(ctx, WT, o) {
   const size = GN_H*(1 + .08*(tier - 1)), s = size/I.h, w = o.lt*8.5, die = o.die == null ? -1 : o.die, L = I.legs, Hh = img.height, Ww = img.width;
   const side = nm === 'right' || nm === 'qfront' || nm === 'qback', walking = die < 0 && o.cast == null;
   ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y); ctx.imageSmoothingQuality = 'high';   // imagem grande reduzida a 19%: sem isso serrilha
-  ctx.save(); ctx.scale(1, .45); ctx.globalAlpha = .28*(o.alpha ?? 1)*(die < 0 ? 1 : 1 - die); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(0, 0, 15*size/GN_H, 0, 7); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.translate(0, o.salto || 0); Sombra.chao(ctx, 14.5*size/GN_H, o.salto || 0, (o.alpha ?? 1)*(die < 0 ? 1 : 1 - die)); ctx.restore();
   ctx.globalAlpha = (o.alpha ?? 1)*(die < 0 ? 1 : 1 - cl((die - .5)/.5));
   let rot = 0, hop = 0, sx = 1, sy = 1;
   const sw = Math.sin(w), cw = Math.cos(w);
@@ -126,41 +135,54 @@ function gnomoGem(o) { const tier = o.tier || 1, [nm, mir] = GVIEW[o.view] || GV
 // o: { x, y (chão), ang (rumo ou alvo do sopro), view (opcional: fixa a vista), lt, flash, alpha, die (0..1), sopro, k }
 const DR_S = .42, DR_ALT = 80;   /* envergadura ~3x o troll (medido no jogo) */
 const DR_V = { right:['right',1], left:['right',-1], qfront_r:['qfront',1], qfront_l:['qfront',-1], qback_r:['qback',1], qback_l:['qback',-1] };
-const DR_BOCA = { qfront:[280,248], right:[322,220], qback:[272,125] };   // boca na imagem (px)
 function drVista(ang) { const a = ((ang/RAD) % 360 + 540) % 360 - 180, lado = Math.abs(a) > 90 ? '_l' : '_r';
   if (Math.abs(a) <= 28 || Math.abs(a) >= 152) return Math.abs(a) > 90 ? 'left' : 'right';
   return (a > 0 ? 'qfront' : 'qback') + lado; }
-function dragaoPose(o) { const die = o.die == null ? -1 : o.die, [nm, mir] = DR_V[o.view] || DR_V[drVista(o.ang || 0)], s = DR_S*(o.k || 1);
-  const ph = o.lt*(o.sopro != null ? 11 : 8), q = ((ph/(2*Math.PI)) % 1 + 1) % 1;
+// Ataque: 3 vistas com a boca aberta (s0 puxa o ar, s1 sopra com as asas em cima, s2 com as asas embaixo). c = meio do corpo, b = boca, n = para onde a boca
+// aponta no desenho (graus abaixo da horizontal). A vista mais próxima do ângulo do alvo é escolhida e o corpo gira até DR_GIRO para a boca mirar certo:
+// juntas, as três cobrem de 54° para cima a 64° para baixo, dos dois lados.
+const DR_A = { qfront:{ c:[147,106], b:[236,112], n:42 }, right:{ c:[144,110], b:[244,97], n:14 }, qback:{ c:[119,106], b:[211,53], n:-32 } }, DR_GIRO = 22;
+const DR_T = { abre:.4, fecha:1.3, fim:1.6 };   // segundos do ataque: abre a boca, fecha, acaba
+const bocaDe = (nm, mir, rot) => { const A = DR_A[nm], r = rot*RAD, x = (A.b[0] - A.c[0])*DR_S, y = (A.b[1] - A.c[1])*DR_S; return [mir*(x*Math.cos(r) - y*Math.sin(r)), x*Math.sin(r) + y*Math.cos(r)]; };
+function dragaoMira(x, y, ex, ey) { const mir = ex >= x ? 1 : -1, cy = y - DR_ALT, a0 = Math.atan2(ey - cy, Math.abs(ex - x))/RAD, nm = a0 < -9 ? 'qback' : a0 > 28 ? 'qfront' : 'right', lim = v => Math.max(-DR_GIRO, Math.min(DR_GIRO, v));
+  let rot = lim(a0 - DR_A[nm].n), falta = 0;
+  for (let i = 0; i < 3; i++) { const [bx, by] = bocaDe(nm, mir, rot), a = Math.atan2(ey - cy - by, Math.max(1, mir*(ex - x - bx)))/RAD; rot = lim(a - DR_A[nm].n); falta = Math.abs(a - DR_A[nm].n - rot); }
+  const [bx, by] = bocaDe(nm, mir, rot); return { nm, mir, rot, falta, dist: Math.hypot(ex - x - bx, ey - cy - by), frente: mir*(ex - x - bx) }; }   // falta: graus que sobram fora do alcance do giro
+function dragaoPose(o) { const die = o.die == null ? -1 : o.die, sp = die < 0 && o.mira && o.sopro != null ? o.sopro : -1; let [nm, mir] = DR_V[o.view] || DR_V[drVista(o.ang || 0)], rot = 0, rec = 0, c = DR[nm].c;
+  const s = DR_S*(o.k || 1), ph = o.lt*8, q = ((ph/(2*Math.PI)) % 1 + 1) % 1;
   let fr = [0, 1, 3, 2, 3, 1][Math.floor(q*6)];   /* cima, abertas, horizontal, embaixo, horizontal, abertas */
   if (die >= 0) fr = die < .55 ? [0, 2][Math.floor(die*16) % 2] : 2;   // cai se debatendo; no chão, asas caídas
-  const fim = 22, alt = die < 0 ? DR_ALT + 6*Math.sin(ph + 1) : fim + (DR_ALT - fim)*(1 - cl(die/.55)**2) + 12*Math.sin(Math.PI*cl((die - .55)/.12));   // quica uma vez no chão
-  return { die, nm, mir, s, fr, alt }; }
+  if (sp >= 0) { ({ nm, mir, rot } = o.mira); c = DR[nm].c;
+    if (sp < DR_T.abre) { rot *= ease(cl(sp/.3)); rec = -10*ease(cl(sp/.34)); if (sp > .1) { fr = 's0'; c = DR_A[nm].c; } }   // puxa o ar e recua
+    else if (sp < DR_T.fecha) { fr = Math.floor((sp - DR_T.abre)/.19) % 2 ? 's2' : 's1'; c = DR_A[nm].c; rec = -10 + 15*ease(cl((sp - DR_T.abre)/.1)) - 3*cl((sp - .5)/.6) + .7*Math.sin(sp*70); }   // avança a cabeça e segura o jato
+    else { const k = 1 - ease(cl((sp - DR_T.fecha)/(DR_T.fim - DR_T.fecha))); rot *= k; rec = 2*k; } }   // fecha a boca e volta a voar
+  const fim = 22, alt = die < 0 ? DR_ALT + 5*Math.sin(ph + 1) : fim + (DR_ALT - fim)*(1 - cl(die/.55)**2) + 12*Math.sin(Math.PI*cl((die - .55)/.12));   // quica uma vez no chão
+  const dir = (DR_A[nm].n + rot)*RAD; return { die, nm, mir, s, fr, alt, rot, c, dx: mir*rec*Math.cos(dir), dy: rec*Math.sin(dir), dir: mir > 0 ? dir : Math.PI - dir }; }
 function dragao(ctx, WT, o) {
-  const { die, nm, mir, s, fr, alt } = dragaoPose(o), I = DR[nm], A = o.alpha ?? 1, n = 'dragao34_' + nm + '_' + fr, g = IMG[n]; if (!g) return; const p = g.pad || 0;
-  const some = die < 0 ? 0 : cl((die - .8)/.2);   /* só some depois do pouso, não no ar */
+  const P = dragaoPose(o), { die, s, alt } = P, A = o.alpha ?? 1; let { nm, mir, fr, c, rot, dx, dy } = P, giro = 1;
+  // meia-volta: em vez de virar espelho num quadro só, o corpo estreita, troca de lado no meio e abre de novo
+  if (o.ref && die < 0) { const z = o.ref.giro || (o.ref.giro = { nm, mir, t:-9 }); if (z.mir !== mir) { z.ant = [z.nm, z.mir]; z.t = o.tempo; } z.nm = nm; z.mir = mir;
+    const f = (o.tempo - z.t)/.24; if (f >= 0 && f < 1) { giro = 1 - .35*Math.sin(Math.PI*f); if (f < .5) { [nm, mir] = z.ant; if (typeof fr === 'string') fr = 1; c = DR[nm].c; rot = 0; } } }
+  const I = DR[nm], n = 'dragao34_' + nm + '_' + fr, g = IMG[n]; if (!g) return; const p = g.pad || 0;
+  const some = die < 0 ? 0 : cl((die - .78)/.08);   /* some de uma vez no pico da poeira, que passa na frente; nunca vira fantasma */
   ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y); ctx.imageSmoothingQuality = 'high';
-  ctx.save(); ctx.scale(1, .38); ctx.globalAlpha = .26*A*(1 - some)*(.75 + .25*(1 - alt/DR_ALT)); ctx.fillStyle = '#000';   // sombra sob o tronco
-  ctx.beginPath(); ctx.ellipse(0, 0, I.w*s*(fr === 1 ? .36 : .3), I.w*s*.2, 0, 0, 7); ctx.fill(); ctx.restore();
-  if (die > .6) poeira(ctx, 0, 2, (die - .6)/.4, 2.8);   // poeira no impacto, embaixo do corpo
-  ctx.save(); ctx.globalAlpha = A*(1 - .9*some); ctx.translate(0, -alt);
-  if (o.sopro != null) { const k = 7*Math.sin(Math.PI*cl(o.sopro/.3)); ctx.translate(-k*Math.cos(o.ang), -k*Math.sin(o.ang)); }   // recua antes de soltar o fogo
+  ctx.translate(0, o.salto || 0); Sombra.chao(ctx, I.w*s*(die >= 0 ? .2 + .2*cl(die/.55) : fr === 1 ? .23 : .2), alt - 22 + (o.salto || 0), A*(1 - cl((die - .72)/.12)), .36); ctx.translate(0, -(o.salto || 0));   // sob o tronco: larga e borrada no voo; quando cai, escurece e fica do tamanho do corpo deitado (22: altura do corpo já pousado)
+  ctx.save(); ctx.globalAlpha = A*(1 - some); ctx.translate(dx, dy - alt); ctx.scale(giro, 1); if (rot) ctx.rotate(mir*rot*RAD);
   if (die >= 0) { const tomb = ease(cl(die/.55)), esm = Math.sin(Math.PI*cl((die - .55)/.12)), enc = 1 - .45*some;
     ctx.rotate(mir*(.3*Math.sin(Math.PI*cl(die/.1)) + .5*tomb + (die < .55 ? .22*Math.sin(die*38) : 0)));   /* se debate na queda */   // leva o golpe (cabeça para trás) e tomba de lado
     ctx.scale(enc*(1 + .12*esm), enc*(1 - .15*esm)); }
-  ctx.scale(mir*s, s); ctx.drawImage(g, -I.c[0] - p, -I.c[1] - p);
-  if (o.flash || (die >= 0 && die < .08)) { ctx.globalAlpha = A; ctx.drawImage(IMG[n + '_w'], -I.c[0] - p, -I.c[1] - p); }   // clarão opaco: nada translúcido
-  ctx.restore(); ctx.restore();
+  ctx.scale(mir*s, s); ctx.drawImage(g, -c[0] - p, -c[1] - p);
+  if (o.flash || (die >= 0 && die < .08)) { ctx.globalAlpha = A; ctx.drawImage(IMG[n + '_w'], -c[0] - p, -c[1] - p); }   // clarão opaco: nada translúcido
+  ctx.restore(); if (die > .56) poeira(ctx, 0, 16, (die - .56)/.44, 4.4); ctx.restore();
 }
-// boca do dragão no mundo (de onde sai o fogo)
-function dragaoBoca(o) { const { nm, mir, s, alt } = dragaoPose(o), I = DR[nm], B = DR_BOCA[nm];
-  return [o.x + mir*(B[0] - I.c[0])*s, o.y - alt + (B[1] - I.c[1])*s]; }
+// boca do dragão no mundo e para onde ela aponta: [x, y, rad]. O fogo sai daqui a cada quadro
+function dragaoBoca(o) { const { nm, mir, alt, rot, dx, dy, dir } = dragaoPose(o), [bx, by] = bocaDe(nm, mir, rot); return [o.x + dx + bx, o.y - alt + dy + by, dir]; }
 
 // ---- saci ---------------------------------------------------------------------------------
-// Folha de 5 vistas (como o gnomo), mas com UMA perna só: ele anda aos pulos. A perna (abaixo da tanga de folhas,
-// só a coluna dela) estica no impulso e encolhe na aterrissagem; o corpo vai junto, porque o pé fica no chão.
-// No ar o corpo se inclina para a frente (de lado) e o gorro balança. Morte: gira num redemoinho, sobe e some.
-// o: { x, y, view, lt (pulos), flash, alpha, die (0..1), atk (0..1, chute no portão), invis (0..1: sumiu no redemoinho) }
+// UMA perna só, a mesma em todas as poses. Três folhas de 5 vistas: de pé (a antiga), agachado com o joelho dobrado (saci_c) e no ar com a
+// perna recolhida e os braços para cima (saci_a). Pulo: agacha, estica no impulso, recolhe a perna no ar, estica para pousar e amortece agachado.
+// No portão ataca com a cabeça (saci_h: joga o tronco para trás, dá a cabeçada, volta tonto). Morte: gira num redemoinho, sobe e some.
+// o: { x, y, view, lt (pulos), flash, alpha, die (0..1), atk (0..1, cabeçada), queda (altura que falta cair ao chegar no portão), invis (0..1: sumiu no redemoinho) }
 const SACI_H = 56;   // um pouco menor que o troll no mapa
 function redemoinho(ctx, x, y, t, k, h = 46, morte = false) {   // funil de vento com folhas, no chão; k = força (0..1): nasce pequeno no chão e cresce
   if (k <= 0) return; ctx.save(); ctx.translate(x, y); ctx.lineCap = 'round'; const g = .35 + .65*Math.min(1, k*1.4); ctx.scale(g, g);
@@ -194,36 +216,32 @@ function poeira(ctx, x, y, k, sz = 1) {   // nuvem de poeira: nasce pequena na b
   ctx.globalAlpha = .95*al; ctx.fillStyle = '#d9c7a2'; for (const [a, b, r] of P) { ctx.beginPath(); ctx.arc(a, b, r, 0, 7); ctx.fill(); }
   ctx.globalAlpha = .6*al; ctx.fillStyle = '#f3e8cf'; for (const [a, b, r] of P.slice(0, 5)) { ctx.beginPath(); ctx.arc(a - r*.25, b - r*.3, r*.45, 0, 7); ctx.fill(); }
   ctx.restore(); }
+const SACI_AR = [.2, .8];   // parte do ciclo em que ele está no ar: é só aí que ele avança (saciAnda)
+const saciAnda = p => cl((p - SACI_AR[0])/(SACI_AR[1] - SACI_AR[0])), saciAlto = p => 20*Math.sin(Math.PI*saciAnda(p));
+// pose de cada momento: [folha ('' = de pé), altura, esticada vertical, inclinação em graus, passo à frente em px do mundo]
+function saciPose(p, atk) {
+  if (atk != null) { if (atk < .34) { const k = ease(cl(atk/.26)); return ['h0', 0, 1 - .05*Math.sin(Math.PI*cl(atk/.16)), -7*k, -4*k]; }   // prepara
+    if (atk < .62) { const k = cl((atk - .34)/.1), v = cl((atk - .46)/.16); return ['h1', 0, 1, 5*k - 4*v, -4 + 11*ease(k) - 5*ease(v)]; }   // cabeçada: bate em .44
+    const k = cl((atk - .62)/.38); return ['h2', 0, 1 - .06*Math.sin(Math.PI*cl(k*2.5)), 5*Math.sin(k*9)*(1 - k), 2 - 2*k]; }   // volta tonto, cambaleando
+  if (p >= SACI_AR[0] && p < SACI_AR[1]) { const u = saciAnda(p), alto = saciAlto(p); return u < .16 ? ['', alto, 1.07, 5*u/.16, 0] : u < .82 ? ['a', alto, 1, 5 - 6*(u - .16)/.66, 0] : ['', alto, 1.03, -1 - 2*(u - .82)/.18, 0]; }
+  const g = (p < .5 ? p + .2 : p - .8)/.4;   // no chão: amortece, junta força e dispara
+  return g < .45 ? ['c', 0, 1 - .13*Math.sin(Math.PI*g/.45), 0, 0] : g < .85 ? ['c', 0, 1 - .12*ease((g - .45)/.4), 0, 0] : ['', 0, .96 + .11*(g - .85)/.15, 3*(g - .85)/.15, 0]; }
 function saci(ctx, WT, o) {
-  const [nm, mir] = GVIEW[o.view] || GVIEW.right, I = SA[nm], img = im('saci_' + nm, (o.atk != null && o.atk < .8) || o.invis > 0 ? 0 : o.flash), s = SACI_H/I.h, die = o.die == null ? -1 : o.die;
-  const side = nm === 'right' || nm === 'qfront' || nm === 'qback', Hh = img.height, Ww = img.width, inv = o.invis || 0;
-  // fase do pulo: p 0..1; no ar de .12 a .78; agachado no resto
-  let p = ((o.lt || 0) % 1 + 1) % 1, hop = 0, leg = 1, lean = 0, sx = 1, sy = 1;
-  if (o.atk != null) p = o.atk;   // no portão: pula e chuta com o mesmo pé
-  if (die < 0) {
-    if (p < .12) { const k = p/.12, c = Math.sin(Math.PI*Math.min(1, k*1.6)); leg = k < .6 ? 1 - .4*c : .6 + .55*(k - .6)/.4; sx = 1 + .12*c; sy = 1 - .14*c; }   // impulso: agacha fundo e estica
-    else if (p < .78) { const k = (p - .12)/.66; hop = (o.atk != null ? 6 : 15)*Math.sin(Math.PI*k); leg = 1.04 - .3*Math.sin(Math.PI*k) + .06*k; sy = 1 + .04*Math.sin(Math.PI*Math.min(1, k*2)); sx = 2 - sy;   /* no ar a perna dobra; o corpo quase não estica */
-      lean = (nm === 'right' ? 9 : 0)*Math.sin(Math.PI*k); }
-    else { const k = (p - .78)/.22, c = Math.sin(Math.PI*k); leg = 1 - .4*c; sx = 1 + .14*c; sy = 1 - .14*c; }   // aterrissa: amortece (perna e corpo encolhem)
-    if (o.atk != null) { const q = cl((p - .08)/.6);   // chute: prepara (perna para trás), golpe (perna esticada à frente), recolhe
-      lean = q < .35 ? 12*Math.sin(Math.PI*q/.35) : q < .7 ? -26*Math.sin(Math.PI*(q - .35)/.35) : 0; }
-  }
-  ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y);
+  let [nm, mir] = GVIEW[o.view] || GVIEW.right; const B = SA[nm], s = SACI_H/B.h, die = o.die == null ? -1 : o.die, inv = o.invis || 0, side = nm !== 'front' && nm !== 'back';
+  let [folha, hop, sy, lean, dx] = die < 0 ? saciPose(((o.lt || 0) % 1 + 1) % 1, o.atk) : ['', 0, 1, 0, 0]; hop += o.queda || 0;
+  let nome = 'saci_' + nm, ax = B.ax, ay = B.ay;
+  if (folha[0] === 'h') { const I = SP.h[folha[1]]; nome = 'saci_h_' + folha[1]; ax = (I.pe[0] + I.pe[1])/2; ay = I.h; }
+  else if (folha === 'c') { const I = SP.c[nm]; nome = 'saci_c_' + nm; ax = (I.pe[0] + I.pe[1])/2; ay = I.h; }
+  else if (folha === 'a') { const I = SP.a[nm]; nome = 'saci_a_' + nm; ax = I.t[0] - B.t[0] + B.ax; ay = I.t[1] - B.t[1] + B.ay; }   // no ar quem alinha é a tanga: o corpo não pula de lugar quando a perna recolhe
+  const img = im(nome, (o.atk != null && o.atk < .8) || inv > 0 ? 0 : o.flash), P = img.pad || 0;
+  ctx.save(); ctx.setTransform(WT); ctx.translate(o.x + mir*dx, o.y);
   const a0 = (o.alpha ?? 1)*(die < 0 ? 1 - .9*cl((inv - .3)/.5) : 1 - cl((die - .35)/.4));
-  ctx.save(); ctx.scale(1, .45); ctx.globalAlpha = .4*a0*(1 - hop/30)*(1 - .25*Math.sin(Math.PI*Math.min(1, hop/15))); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(0, 0, 11*(1 - hop/45), 0, 7); ctx.fill(); ctx.restore();
+  // sombra: no chão é do tamanho do pé
+  ctx.save(); ctx.translate(folha === 'h1' ? mir*4 : 0, 0); ctx.translate(0, o.salto || 0); Sombra.chao(ctx, folha === 'h1' ? 10 : 7.5, hop + (o.salto || 0), a0); ctx.restore();
   if (die > .55) poeira(ctx, 0, -8, (die - .55)/.45, 1.6);   // puf final: nuvem de poeira clara
   ctx.globalAlpha = a0;
   if (die >= 0) { const k = ease(cl(die/.55)); ctx.translate(0, -34*k); const c = Math.cos(die*20); ctx.scale((c < 0 ? -1 : 1)*Math.max(.7, Math.abs(c))*(1 - .4*k), 1 - .3*k); }   // gira (espelha de um lado para o outro) e sobe
-  ctx.translate(0, -hop); ctx.rotate(mir*lean*RAD); ctx.scale(mir*s*sx, s*sy); ctx.translate(-I.ax, -I.ay);
-  const legLen = Hh - I.cut, dy = (1 - leg)*legLen;   // o pé fica no chão: o corpo desce quando a perna encolhe
-  const q = cl((p - .08)/.6), kick = o.atk != null && die < 0 ? (q < .35 ? -55*Math.sin(Math.PI*.5*q/.35) : q < .55 ? -55 + 160*ease((q - .35)/.2) : 105*(1 - ease((q - .55)/.45)))*RAD : 0, hx = (I.lx0 + I.lx1)/2;   // chute: a perna gira para a frente no quadril
-  ctx.save(); if (kick) { ctx.translate(hx, I.cut + dy); ctx.rotate(-kick); ctx.translate(-hx, -I.cut - dy); }
-  ctx.translate(0, Hh); ctx.scale(1, leg); ctx.translate(0, -Hh);
-  ctx.drawImage(img, I.lx0, I.cut - 2, I.lx1 - I.lx0, legLen + 2, I.lx0, I.cut - 2, I.lx1 - I.lx0, legLen + 2); ctx.restore();
-  ctx.translate(0, dy);
-  ctx.drawImage(img, 0, 0, Ww, I.cut + 1, 0, 0, Ww, I.cut + 1);                                        // corpo por cima do topo da perna
-  if (I.lx0 > 0) ctx.drawImage(img, 0, I.cut, I.lx0, Hh - I.cut, 0, I.cut, I.lx0, Hh - I.cut);       // mãos que passam da tanga
-  if (I.lx1 < Ww) ctx.drawImage(img, I.lx1, I.cut, Ww - I.lx1, Hh - I.cut, I.lx1, I.cut, Ww - I.lx1, Hh - I.cut);
+  ctx.translate(0, -hop); if (lean) ctx.rotate((side || folha[0] === 'h' ? mir*lean : 0)*RAD); ctx.scale(mir*s*(2 - sy), s*sy); ctx.drawImage(img, -ax - P, -ay - P);
   ctx.restore();
   if (die >= 0 && die < .8) { ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y); funil(ctx, 0, 0, die*3, Math.min(1, die*8, (.8 - die)*5), 72); ctx.restore(); }   // morte: o tornado engole o saci (desenhado por cima, meio transparente)
   if (inv > 0 && die < 0) { ctx.save(); ctx.setTransform(WT); redemoinho(ctx, o.x, o.y, o.lt*.7 + o.x*.01, Math.min(inv*3, 1 - .85*cl((inv - .45)/.55)), 34); ctx.restore(); }   // forma, cobre o saci e fica fraco
@@ -235,7 +253,7 @@ function saci(ctx, WT, o) {
 // Níveis = outra cor de runa. o: { x, y, view, ang (para a cabeçada), tier, lt, flash, alpha, die (0..1), atk (0..1), glow (0..1) }
 const JB_H = 50, JB_TIER = { 2:{ rune:[255,200,60], tint:[1.06,1,.9], k:1.1 }, 3:{ rune:[225,140,255], tint:[1.02,1,1.06], k:1.2 } };
 const JB_RUNE = { 1:'90,230,255', 2:'255,205,80', 3:'235,160,255' };
-function contorno(img, d, cor, mesmo) { const p = mesmo ? 0 : d, c = document.createElement('canvas'); c.width = img.width + 2*p; c.height = img.height + 2*p; const g = c.getContext('2d');   // mesmo: sem margem extra
+function contorno(img, d, cor) { const p = Math.ceil(d), c = document.createElement('canvas'); c.width = img.width + 2*p; c.height = img.height + 2*p; const g = c.getContext('2d');
   for (let a = 0; a < 16; a++) g.drawImage(img, p + d*Math.cos(a*Math.PI/8), p + d*Math.sin(a*Math.PI/8));
   g.globalCompositeOperation = 'source-in'; g.fillStyle = cor; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; g.drawImage(img, p, p); c.pad = p; return c; }
 function vivo(img) { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);   // gorro vermelho mais vivo
@@ -256,25 +274,26 @@ function jabuti(ctx, WT, o) {
   ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y);
   const lu = o.atk != null ? (o.atk < .15 ? -10*Math.sin(Math.PI*.5*o.atk/.15) : o.atk < .25 ? -10 + 30*ease((o.atk - .15)/.1) : 20*(1 - ease(cl((o.atk - .3)/.5))))*K : 0;   // cabeçada: recua, estoca, volta
   const lx = Math.cos(o.ang || 0)*lu, ly = Math.sin(o.ang || 0)*lu*.6;
-  ctx.save(); ctx.translate(lx, ly); ctx.scale(1, .42); ctx.globalAlpha = .32*(o.alpha ?? 1)*(die < 0 ? 1 : 1 - cl(die/.7)); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(0, 0, I.w*s*.42, 0, 7); ctx.fill(); ctx.restore();
-  ctx.globalAlpha = (o.alpha ?? 1)*(die < 0 ? 1 : 1 - cl((die - .45)/.25));
+  ctx.save(); ctx.translate(lx - (die < 0 ? 0 : mir*16*ease(cl(die/.28))), ly - 4 + (o.salto || 0)); Sombra.chao(ctx, I.w*s*.4, o.salto || 0, (o.alpha ?? 1)*(die < 0 ? 1 : 1 - cl((die - .42)/.12)), .42); ctx.restore();
+  ctx.globalAlpha = (o.alpha ?? 1)*(die < 0 ? 1 : 1 - cl((die - .5)/.07));   // some de uma vez no pico da poeira
   ctx.translate(lx, ly);
   const bob = die < 0 ? Math.abs(Math.sin(w))*12 + 9*Math.sin(Math.PI*cl(o.glow || 0)) : 0, rock = die < 0 ? 4.5*Math.sin(w)*RAD : 0;   // gingado: o casco sobe e balança a cada passo
   ctx.rotate(rock); ctx.scale(mir*s, s); ctx.translate(-I.ax, -I.ay);
   const dk = die < 0 ? 0 : ease(cl(die/.1)), H = I.ay - I.cut;
-  for (const [x0, x1, grp] of I.feet) {                               // patas: faixas abaixo do casco, em duas turmas alternadas
-    const ph = grp < 0 ? 0 : Math.sin(w + grp*Math.PI), up = die < 0 ? 30*Math.max(0, ph) : 0, fw = die < 0 ? (side ? 22 : 6)*ph : 0;   /* passo visível no celular: a pata sobe ~8 px e avança ~6 px no mundo */
+  for (const [x0, x1, grp] of I.feet) { if (grp === 2 || dk > .7) continue;       // patas: faixas abaixo do casco, em duas turmas alternadas (2: barriga, cabeça ou rabo, que sobem com o casco)
+    const ph = Math.sin(w + grp*Math.PI), up = die < 0 ? 13*Math.max(0, ph) : 0, fw = die < 0 ? (side ? 22 : 6)*ph : 0;   /* a pata sobe pouco: com 30 ela entrava no casco e sumia */
     ctx.save(); ctx.translate(fw, -up); if (dk) { ctx.translate(0, I.cut); ctx.scale(1, 1 - .85*dk); ctx.translate(0, -I.cut); }   // morre: patas para dentro do casco
     ctx.drawImage(img, x0 + P, I.cut - 10 + P, x1 - x0, H + 14, x0, I.cut - 10, x1 - x0, H + 14); ctx.restore(); }
   const tk = die < 0 ? 0 : ease(cl((die - .06)/.22)) - .15*Math.sin(Math.PI*cl((die - .28)/.1)); ctx.translate(0, -bob + 10*dk); if (tk) { ctx.translate(I.ax, I.ay); ctx.rotate(-.75*tk); ctx.translate(-I.ax, -I.ay); }   // morre: recolhe as patas e o casco tomba
   ctx.drawImage(img, P, P, I.w, I.cut + 1, 0, 0, I.w, I.cut + 1);    // casco e cabeça por cima do topo das patas
+  for (const [x0, x1, grp] of I.feet) if (grp === 2) ctx.drawImage(img, x0 + P, I.cut + P, x1 - x0, H + 4, x0, I.cut, x1 - x0, H + 4);
   if (hit) { const a = ctx.globalAlpha; ctx.globalAlpha = a*.35; ctx.drawImage(im('jabuti34_' + nm, 1, tier), P, P, I.w, I.cut + 1, 0, 0, I.w, I.cut + 1); ctx.globalAlpha = a; }   // dano: clareia, mantém o contorno
   const gl = die >= 0 ? 0 : .3 + (o.glow || 0) + (tier === 3 ? .35 + .2*Math.sin(o.lt*3 + o.x) : 0);
   if (gl > 0 && !fl) { const [rx, ry] = I.rune, R = I.rr*(.9 + .35*gl);   // runa acesa
     ctx.globalCompositeOperation = 'lighter'; const gr = ctx.createRadialGradient(rx, ry, 0, rx, ry, R);
     gr.addColorStop(0, `rgba(${JB_RUNE[tier]},${Math.min(.85, .4*gl)})`); gr.addColorStop(1, `rgba(${JB_RUNE[tier]},0)`); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(rx, ry, R, 0, 7); ctx.fill(); }
   ctx.restore();
-  if (die > .3) { ctx.save(); ctx.setTransform(WT); poeira(ctx, o.x + lx, o.y - 2*K, (die - .3)/.7, 2.1*K); ctx.restore(); }   // some numa nuvem de poeira
+  if (die > .3) { ctx.save(); ctx.setTransform(WT); poeira(ctx, o.x + lx - mir*16, o.y - 6*K, (die - .3)/.7, 2.7*K); ctx.restore(); }   // some numa nuvem de poeira
 }
 // ponto da runa no mundo (de onde sai a faísca do escudo)
 function jabutiRuna(o) { const [nm, mir] = GVIEW[o.view] || GVIEW.right, I = JB[nm], K = (o.tier || 1) > 1 ? JB_TIER[o.tier].k : 1, s = JB_H*K/Math.sqrt(I.shell*I.h);
@@ -288,6 +307,6 @@ function escudo(ctx, WT, x, y, h, w, k, tier = 1, t = 0) {
   ctx.globalAlpha = .8*k; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(x, cy, rx*.8, ry*.8, 0, 3.6, 4.4); ctx.stroke();   // reflexo
   ctx.restore(); }
 
-return { load, aranha, gnomo, gnomoGem, dragao, dragaoBoca, drVista, saci, jabuti, jabutiRuna, escudo, redemoinho, GN_H, DR_ALT, SACI_H };
+return { load, aranha, gnomo, gnomoGem, dragao, dragaoBoca, dragaoMira, drVista, DR_T, saci, saciAnda, saciAlto, jabuti, jabutiRuna, escudo, redemoinho, GN_H, DR_ALT, SACI_H };
 
 })();

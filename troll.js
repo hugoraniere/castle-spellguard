@@ -15,7 +15,7 @@ let R = null, FB = null;
 let ctx = null, WT = null, WTI = null, MX = false, FLASH = false, ALPHA = 1, ARM = 0;
 // armadura: 1 troca as cabeças pela versão com capacete (_h), 2 também troca o tronco pela versão com peitoral (_a)
 const ARMORED = n => ARM >= 1 && /head/.test(n) && !/neck/.test(n) ? n + '_h' : ARM >= 2 && /torso/.test(n) ? n + '_a' : n;
-const BASE = { x: 0, y: 0, k: 1 };
+const BASE = { x: 0, y: 0, k: 1 }; let SALTO = 0;   // altura do pulinho da festa: a sombra fica no chão
 
 function variant(img, mode) {
   const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
@@ -80,7 +80,7 @@ function drawSide(P) {
   FLASH = FLASH || P.flash;
   const s = .6*BASE.k;
   const ground = J.hipF[1] + segLen('legF_up') + (R.legF_lo.h - R.legF_lo.p[1]) - 4;
-  ctx.save(); ctx.translate(BASE.x - 150*P.drop*BASE.k, BASE.y); ctx.scale((1 + .3*P.drop)*BASE.k, .25*BASE.k); ctx.globalAlpha = .2*P.alpha*ALPHA; ctx.beginPath(); ctx.arc(0, 0, 105, 0, 7); ctx.fillStyle = '#000'; ctx.fill(); ctx.restore();
+  ctx.save(); ctx.translate(BASE.x - 150*P.drop*BASE.k, BASE.y); ctx.translate(0, SALTO); Sombra.chao(ctx, 145*(1 + .5*P.drop)*BASE.k, SALTO, P.alpha*ALPHA, .32); ctx.restore();
   ctx.save();
   const hy = J.hipF[1] - ground;
   ctx.translate(BASE.x + P.kx*BASE.k, BASE.y); ctx.scale(s, s); ctx.translate(0, hy*(1 - P.drop) - 100*P.drop); ctx.rotate(P.fall*RAD); ctx.translate(0, -hy);
@@ -139,7 +139,7 @@ function poseFB(A, lt) {
 function drawFB(view, P, mir) {
   FLASH = FLASH || P.flash;
   const V = FB[view], C = (mir && VIEWCFG[view + '_l']) || VIEWCFG[view], I = n => getFB(view, n), s = .78*BASE.k*(V.scale || 1), G = V.G || 626, HC = V.HC || [267,440];
-  ctx.save(); ctx.translate(BASE.x, BASE.y); ctx.scale(BASE.k*(1 + .2*P.up), .25*BASE.k); ctx.globalAlpha = .2*P.alpha*ALPHA; ctx.beginPath(); ctx.arc(0, 0, 105, 0, 7); ctx.fillStyle = '#000'; ctx.fill(); ctx.restore();
+  ctx.save(); ctx.translate(BASE.x, BASE.y + SALTO); Sombra.chao(ctx, 145*(1 + .2*P.up)*BASE.k, SALTO, P.alpha*ALPHA, .32); ctx.restore();
   // 3/4: em vez de achatar, tomba de costas girando sobre os pés e encurta (cai para longe/perto da câmera)
   const F = C.fall && P.fk != null ? C.fall : null; if (F) { P.sq = 1; P.aL = P.aL/135*172; P.aR = P.aR/135*172; }
   ctx.save(); ctx.translate(BASE.x + P.kx*BASE.k, BASE.y);
@@ -197,7 +197,7 @@ async function load(base) {
   R = rig; FB = fb;
 }
 function draw(c, wt, o) {
-  ctx = c; WT = wt; WTI = wt.inverse(); BASE.x = o.x; BASE.y = o.y; BASE.k = o.k; FLASH = !!o.flash; ALPHA = o.alpha == null ? 1 : o.alpha; ARM = o.arm || 0;
+  ctx = c; WT = wt; WTI = wt.inverse(); BASE.x = o.x; BASE.y = o.y; BASE.k = o.k; SALTO = o.salto || 0; FLASH = !!o.flash; ALPHA = o.alpha == null ? 1 : o.alpha; ARM = o.arm || 0;
   ctx.save(); ctx.setTransform(WT);
   const fv = o.view.replace(/_[lr]$/, '');
   if (FB[fv]) { if (/_l$/.test(o.view)) { ctx.translate(2*o.x, 0); ctx.scale(-1, 1); } drawFB(fv, poseFB(o.anim, o.lt), /_l$/.test(o.view)); }
