@@ -1628,7 +1628,7 @@ function button(b, active = true) { ctx.save(); if (!active) ctx.globalAlpha = .
 
 // faixa neutra da tela alta: mesmo cinza dos painéis (o mapa é que tem cor), friso claro virado para o mapa
 // neutro "pedra": cinza quente claro para painéis, pílulas, faixas e botões de utilidade (regra 11 do QUALIDADE.md)
-const TEMA = { pil:'#d2cabd', friso:'#f5f1ea', faixa:['#cfc7b9','#a9a093'], cinza:['#ece6dc','#c4bbad','#8e8577'] };
+const TEMA = { placa:'#3d3944', friso:'#f5f1ea', faixa:['#cfc7b9','#a9a093'], cinza:['#ece6dc','#c4bbad','#8e8577'] };
 function woodBar(y0, y1, edgeDown) { const x0 = VR[0] - 4, w = VR[2] - VR[0] + 8, h = y1 - y0;
   const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, TEMA.faixa[0]); g.addColorStop(1, TEMA.faixa[1]); ctx.fillStyle = g; ctx.fillRect(x0, y0, w, h);
   const e = edgeDown ? y1 : y0; ctx.fillStyle = '#1b1030'; ctx.fillRect(x0, e - (edgeDown ? 10 : 0), w, 10); ctx.fillStyle = TEMA.friso; ctx.fillRect(x0, e - (edgeDown ? 10 : -4), w, 4);
@@ -1637,9 +1637,9 @@ function woodBar(y0, y1, edgeDown) { const x0 = VR[0] - 4, w = VR[2] - VR[0] + 8
 // texto de destaque num ponto (Lilita com contorno e sombra), para o HUD e os menus no mapa
 function dtxt(s, x, y, size, o = {}) { if (C) { const al = o.align || 'left'; return dlabelC(s, R(al === 'center' ? x - 400 : al === 'right' ? x - 800 : x - size*.12, y - size, 800, 2*size), size, { align:al, fill:o.fill }); } ctx.save(); ctx.font = `400 ${size}px ${FD}`; ctx.textAlign = o.align || 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   ctx.globalAlpha = .45; ctx.fillStyle = '#2a1a22'; ctx.fillText(s, x, y + size*.06); ctx.globalAlpha = 1; ctx.lineWidth = Math.max(1.6, size*.08); ctx.strokeStyle = '#2a1a22'; ctx.strokeText(s, x, y); ctx.fillStyle = o.fill || '#ffffff'; ctx.fillText(s, x, y); ctx.restore(); }
-// pílula escura com contorno (saldo, preço, aviso)
-function pilulaD(x, y, w, h, claro) { BTN_TX = false; if (C) { if (C.saldo === 'pilula' && C.pil) { ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, h, C.pilR ?? h/2); ctx.fillStyle = C.pil.f; ctx.fill(); if (C.pil.bc) { ctx.lineWidth = 2; ctx.strokeStyle = C.pil.bc; ctx.stroke(); } ctx.restore(); } return; } ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, h, h/2); ctx.fillStyle = TEMA.pil; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.stroke();
-  if (claro) { ctx.beginPath(); ctx.roundRect(x + 2.5, y + 2.5, w - 5, h - 5, h/2 - 2.5); ctx.lineWidth = 2; ctx.strokeStyle = TEMA.friso; ctx.stroke(); } ctx.restore(); }   /* claro: friso, para não sumir sobre a faixa */
+// placa grafite inclinada, da família dos botões de pausa e som (preço, aviso, contagem): letra clara sobre ela passa de 10:1. O bege antigo não dava leitura (Hugo, 25/12)
+function pilulaD(x, y, w, h) { BTN_TX = false; if (C) { if (C.saldo === 'pilula' && C.pil) { ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, h, C.pilR ?? h/2); ctx.fillStyle = C.pil.f; ctx.fill(); if (C.pil.bc) { ctx.lineWidth = 2; ctx.strokeStyle = C.pil.bc; ctx.stroke(); } ctx.restore(); } return; } ctx.save(); placaT(x, y + 2.5, w, h); ctx.fillStyle = 'rgba(30,18,24,.22)'; ctx.fill(); ctx.restore(); ctx.save(); placaT(x, y, w, h); ctx.fillStyle = TEMA.placa; ctx.fill(); ctx.restore(); }
+function placaT(x, y, w, h, r = 6) { ctx.translate(x + w/2, y + h/2); ctx.transform(1, 0, TORTO, 1, 0, 0); ctx.translate(-x - w/2, -y - h/2); ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }   /* só o contorno, já inclinado: quem chama salva e restaura o ctx */
 // botão redondo 3D (menu da torre): contorno escuro, degrau embaixo, face em degradê e brilho no alto
 function circ3d(x, y, r, cor) { ctx.save(); ctx.beginPath(); ctx.arc(x, y + 3, r, 0, 7); ctx.fillStyle = '#1b1030'; ctx.fill();
   ctx.beginPath(); ctx.arc(x, y + 3, r - 4, 0, 7); ctx.fillStyle = cor[2]; ctx.fill();
@@ -1678,13 +1678,11 @@ function debuffIcons(x, y, linha) { const L = debuffs();
 function drawDica() { if (!DICA.k || S.paused || S.end) return; const age = (performance.now() - DICA.t0)/1000; if (age > DICA_T) { DICA.k = null; return; }
   const d = debuffs().find(o => o.k === DICA.k); if (!d) return; const hs = HUD.s, al = cl(Math.min(age/.15, (DICA_T - age)/.4)), pad = 20;
   ctx.save(); ctx.setTransform(WT); ctx.globalAlpha = al; ctx.font = `600 22px ${FT}`; const ws = ctx.measureText(d.sub).width; ctx.font = `400 24px ${FD}`; const w = Math.max(ws, ctx.measureText(d.titulo).width + 24*.24) + 2*pad, h = 12 + 28 + 2 + 28 + 12;
-  const baixo = BAR.on, x = baixo ? DICA.x - 46*hs : DICA.x + 12*hs, y = baixo ? DICA.y + 34*hs : Math.max(VR[1] + 8, DICA.y - h/2*hs, HUD.y + 52*hs);   /* deitada: à direita, seta na altura do ícone e nunca na linha de vida e ouro; em pé: embaixo do ícone, longe dos poderes */
-  ctx.translate(x, y); ctx.scale(hs, hs); const ay = Math.min(h - 18, Math.max(18, (DICA.y - y)/hs)), ax = (DICA.x - 28*hs - x)/hs;
-  ctx.beginPath(); ctx.moveTo(14, 0); if (baixo) { ctx.lineTo(ax - 10, 0); ctx.lineTo(ax, -12); ctx.lineTo(ax + 10, 0); } ctx.lineTo(w - 14, 0); ctx.arcTo(w, 0, w, 14, 14); ctx.lineTo(w, h - 14); ctx.arcTo(w, h, w - 14, h, 14); ctx.lineTo(14, h); ctx.arcTo(0, h, 0, h - 14, 14);
-  if (!baixo) { ctx.lineTo(0, ay + 10); ctx.lineTo(-12, ay); ctx.lineTo(0, ay - 10); } ctx.lineTo(0, 14); ctx.arcTo(0, 0, 14, 0, 14); ctx.closePath();   /* seta para o ícone */
-  ctx.fillStyle = TEMA.pil; ctx.fill(); ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.strokeStyle = '#1b1030'; ctx.stroke();
-  txtV(d.titulo, w/2, 12 + 14, 24, { align:'center', fill:'#1b1030', sombra:false, ol:false });   /* na pedra clara, tinta escura (o amarelo sumia) */
-  txtV(d.sub, w/2, 12 + 28 + 2 + 14, 22, { align:'center', leve:true, peso:600, fill:'#1b1030', sombra:false });   /* texto corrido: Signika, sem contorno */
+  const x = DICA.x - 46*hs, y = DICA.y + 34*hs, ax = 18, q = 6;   /* embaixo do ícone, com a seta para ele: ao lado cobria a recarga e o preço dos poderes */
+  ctx.translate(x, y); ctx.scale(hs, hs); ctx.beginPath(); ctx.roundRect(0, 0, w, h, q); ctx.moveTo(ax - 10, 1); ctx.lineTo(ax, -12); ctx.lineTo(ax + 10, 1); ctx.closePath();
+  ctx.fillStyle = TEMA.placa; ctx.fill();
+  txtV(d.titulo, w/2, 12 + 14, 24, { align:'center', fill:'#ffd23f', sombra:false, ol:false });
+  txtV(d.sub, w/2, 12 + 28 + 2 + 14, 22, { align:'center', leve:true, peso:600, sombra:false });   /* texto corrido: Signika, sem contorno */
   ctx.restore(); }
 function painelNovo() { const hb = 1 + .35*Math.sin(cl(S.heartBump/.4)*Math.PI), cb = 1 + .3*Math.sin(cl(S.coinBump/.35)*Math.PI), hs = HUD.s;
   const vida = String(Math.max(0, Math.ceil(S.lives))), ouro = fmtK(S.gold), rc = recorde(), rcF = rc && S.wave + 1 > rc ? '#ffd23f' : '#ffffff';
@@ -1701,6 +1699,13 @@ function painelNovo() { const hb = 1 + .35*Math.sin(cl(S.heartBump/.4)*Math.PI),
 // onda e recorde no canto de baixo à esquerda: em linha; se a linha encostar na plataforma do canto, um em cima do outro
 function ondaBaixo() { const hs = HUD.s, m = 10*DPR/SC, x = SEG[0] + m, y = SEG[3] - m - 24*hs, [px, py] = SPOTS[2], lin = x + 140*hs < px - 50 - 4 || y - 24*hs > py + 26 + 4;
   return lin ? { x, y, col:false, box:[x, y - 24*hs, x + 140*hs, y + 24*hs] } : { x, y, col:true, box:[x, y - 74*hs, x + 80*hs, y + 24*hs] }; }
+// contagem da próxima onda: a placa com o tempo ao lado do botão das espadas; o ouro de quem chama antes fica na etiqueta do próprio botão, que é quem dá o ouro
+function contagemOnda(b, sec, k, p) { const hs = HUD.s, bon = chamarBonus(), rot = BAR.on ? 'Vem em' : `Onda ${S.wave + 1} em`, T1 = 23, T2 = 29, vao = 7, larg = (t, z) => { ctx.font = `400 ${z}px ${FD}`; return ctx.measureText(t).width; };
+  const lw = larg(rot, T1), nw = larg(`${sec}s`, T2), w = Math.ceil(lw + vao + larg('00s', T2) + 36), h = 46, cx = BAR.on ? b.x + b.r + (24 + w/2)*hs : b.x - b.r - (14 + w/2)*hs, x = -(lw + vao + nw)/2, y = -3;   /* w sempre com lugar para dois algarismos: a placa não muda de tamanho enquanto conta */
+  ctx.save(); ctx.translate(cx, b.y); ctx.scale(hs, hs); pilulaD(-w/2, -h/2, w, h);
+  ctx.save(); placaT(-w/2, -h/2, w, h); ctx.clip(); ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(-w/2, h/2 - 6, w, 6); ctx.fillStyle = '#ffd23f'; ctx.fillRect(-w/2, h/2 - 6, w*k, 6); ctx.restore();   /* o tempo que falta, no pé da placa */
+  dtxt(rot, x, y, T1); dtxt(`${sec}s`, x + lw + vao, y, T2); ctx.restore();
+  if (bon > 0) { const s = `+${bon}`, W = Math.ceil(larg(s, 22) + 28 + 24), Y = -b.r/hs - 10; ctx.save(); ctx.translate(b.x, b.y); ctx.scale(p*hs, p*hs); pilulaD(-W/2, Y - 15, W, 30); imgC('moeda', -W/2 + 24, Y, 24); dtxt(s, -W/2 + 39, Y, 22, { fill:'#ffd23f' }); ctx.restore(); } }
 function drawHUD() {
   ctx.save(); ctx.setTransform(WT); const FF = sz => `400 ${sz}px ${FD}`;
   if (BAR.on) { woodBar(VR[1], BAR.top, true); woodBar(BAR.bot, VR[3], false);
@@ -1721,12 +1726,7 @@ function drawHUD() {
   // chamar a onda: botão amarelo com as espadas; em cima, a contagem numa pílula com barra que esvazia até a onda vir sozinha
   if (S.mode === 'build' && !S.end) { const p = 1 + .05*Math.sin(S.time*5), b = BTN.wave, tot = S.wave === 0 ? WAIT.first : WAIT.between, sec = Math.ceil(S.next);
     ctx.save(); ctx.translate(b.x, b.y); ctx.scale(p, p); hudBtn({ x:0, y:0, r:b.r }, BT.amarelo); iconFit('espadas', 0, 0, 62, 0); ctx.restore(); ctx.restore();
-    { const s = BAR.on ? `Vem em ${sec}s` : `Onda ${S.wave + 1} em ${sec}s`, bon = chamarBonus(), bs = bon > 0 ? `+${bon}` : ''; ctx.font = FF(24); const tw = ctx.measureText(s).width + 24*.24, bw = bs ? ctx.measureText(bs).width + 24*.24 + 34 : 0, w = tw + bw + 28, cx = BAR.on ? b.x + b.r + 24*HUD.s + w*HUD.s/2 : b.x - b.r - 12*HUD.s - w*HUD.s/2;   /* celular: à esquerda do botão, na mesma altura (em cima cobria a plataforma ao lado do castelo); tela alta: à direita */
-      ctx.save(); ctx.translate(cx, b.y); ctx.scale(HUD.s, HUD.s);
-      pilulaD(-w/2, -22, w, 46); ctx.beginPath(); ctx.roundRect(-w/2 + 14, 9, w - 28, 6, 3); ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fill();
-      ctx.beginPath(); ctx.roundRect(-w/2 + 14, 9, Math.max(6, (w - 28)*cl(S.next/tot)), 6, 3); ctx.fillStyle = '#ffd23f'; ctx.fill(); dtxt(s, -bw/2, -6, 24, { align:'center' });
-      if (bs) { const x0 = -w/2 + 14 + tw + 6; imgC('moeda', x0 + 12, -6, 24); dtxt(bs, x0 + 26, -6, 24, { fill:'#ffd23f' }); }   // ouro de quem chama antes da hora
-      ctx.restore(); } }
+    contagemOnda(b, sec, cl(S.next/tot), p); }
   drawChefeBar();
   drawHab();
   missaoAviso();
@@ -1810,9 +1810,9 @@ function drawHab() { if (S.mode === 'won' || S.mode === 'lost') return; const hs
     if (livre && h.cd > 0) { const k = 1 - h.cd/HAB[b.id].cd; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.arc(0, -1, b.r - 8*hs, 0, 7); ctx.strokeStyle = '#3a2412'; ctx.lineWidth = 5*hs; ctx.stroke();
       ctx.beginPath(); ctx.arc(0, -1, b.r - 8*hs, -Math.PI/2, -Math.PI/2 + 2*Math.PI*k); ctx.strokeStyle = '#ffd34a'; ctx.lineWidth = 4*hs; ctx.stroke();
-      { const ny = b.r - 2*hs, nw = 38*hs, nh = 24*hs; ctx.beginPath(); ctx.roundRect(-nw/2, ny - nh/2, nw, nh, nh/2); ctx.fillStyle = TEMA.pil; ctx.fill(); ctx.lineWidth = 2*hs; ctx.strokeStyle = '#1b1030'; ctx.stroke(); dtxt(String(Math.ceil(h.cd)), 0, ny, 20*hs, { align:'center' }); } }   /* segundos numa pílula na borda de baixo: o ícone continua à vista */
+      { const ny = b.r - 2*hs, nw = 38*hs, nh = 24*hs; ctx.beginPath(); ctx.roundRect(-nw/2, ny - nh/2, nw, nh, nh/2); ctx.fillStyle = TEMA.placa; ctx.fill(); ctx.lineWidth = 2*hs; ctx.strokeStyle = '#1b1030'; ctx.stroke(); dtxt(String(Math.ceil(h.cd)), 0, ny, 20*hs, { align:'center' }); } }   /* segundos numa pílula na borda de baixo: o ícone continua à vista */
     else if (livre && preco > 0) { const ny = b.r - 2*hs, nh = 24*hs, v = fmtK(preco); ctx.font = `400 ${19*hs}px ${FD}`; const nw = 34*hs + ctx.measureText(v).width;   // pronta (ou sem ouro): o preço em ouro na mesma pílula, vermelho quando falta
-      ctx.beginPath(); ctx.roundRect(-nw/2, ny - nh/2, nw, nh, nh/2); ctx.fillStyle = TEMA.pil; ctx.fill(); ctx.lineWidth = 2*hs; ctx.strokeStyle = '#1b1030'; ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(-nw/2, ny - nh/2, nw, nh, nh/2); ctx.fillStyle = TEMA.placa; ctx.fill(); ctx.lineWidth = 2*hs; ctx.strokeStyle = '#1b1030'; ctx.stroke();
       imgC('moeda', -nw/2 + 15*hs, ny, 20*hs); dtxt(v, -nw/2 + 28*hs, ny, 19*hs, { fill: pobre ? '#ff9b8a' : '#ffd23f' }); }
     // acabou de ficar pronta: um anel dourado se abre (o botão também dá um pulo)
     if (h.pronta > 0) {
@@ -1903,10 +1903,10 @@ function drawChefeBar() { const ch = S.trolls.find(o => KIND[o.kind].chefe && al
   const y = ch.barBaixo ? yb : BAR.on ? BAR.top + 46*HUD.s : BTN.pause.y + 82*HUD.s;
   ch.barCaixa = [cx - w/2*HUD.s, y - 44*HUD.s, cx + w/2*HUD.s, y + 20*HUD.s];   // nome em cima e a barra
   ctx.save(); ctx.translate(cx, y); ctx.scale(HUD.s, HUD.s);
-  pilulaD(-w/2, -20, w, 40); ctx.beginPath(); ctx.roundRect(-w/2 + 44, -9, w - 58, 18, 9); ctx.fillStyle = '#5a3a2a'; ctx.fill();
-  if (k > 0) { ctx.beginPath(); ctx.roundRect(-w/2 + 44, -9, Math.max(18, (w - 58)*k), 18, 9); ctx.fillStyle = '#e0453a'; ctx.fill(); ctx.beginPath(); ctx.roundRect(-w/2 + 48, -7, Math.max(10, (w - 66)*k), 6, 3); ctx.fillStyle = '#ff8a6e'; ctx.fill(); }
-  ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.beginPath(); ctx.roundRect(-w/2 + 44, -9, w - 58, 18, 9); ctx.stroke();
-  imgC('ic_chefe', -w/2 + 22, -2, 46); dtxt(NOMES[ch.kind], 0, -30, 24, { align:'center', fill:'#ffd23f' }); dtxt(fmtK(Math.ceil(ch.hp)), -w/2 + 44 + (w - 58)/2, 0, 17, { align:'center' });
+  const bx0 = -w/2 + 64, bw = w - 64 - 18; pilulaD(-w/2, -44, w, 64);   /* a caveira à esquerda; o nome e a barra à direita, os dois dentro da placa */
+  ctx.beginPath(); ctx.roundRect(bx0, -9, bw, 18, 9); ctx.fillStyle = '#1f1b24'; ctx.fill();
+  if (k > 0) { ctx.beginPath(); ctx.roundRect(bx0, -9, Math.max(18, bw*k), 18, 9); ctx.fillStyle = '#e0453a'; ctx.fill(); ctx.beginPath(); ctx.roundRect(bx0 + 4, -7, Math.max(10, bw*k - 8), 6, 3); ctx.fillStyle = '#ff8a6e'; ctx.fill(); }
+  imgC('ic_chefe', -w/2 + 35, -12, 44); dtxt(NOMES[ch.kind], bx0 + bw/2, -26, 22, { align:'center', fill:'#ffd23f' }); dtxt(fmtK(Math.ceil(ch.hp)), bx0 + bw/2, 0, 17, { align:'center' });
   ctx.restore(); }
 
 function soundBtn(b) { button(b, SFX.on); ctx.save(); ctx.translate(b.x, b.y); if (UI.screen === 'game') ctx.scale(HUD.s, HUD.s); soundIcon(); ctx.restore(); }
@@ -1928,7 +1928,7 @@ function drawMenu() { // menu em cima da plataforma escolhida: escolher o tipo d
 }
 // um botão redondo do menu (torre ou portão), desenhado em tamanho base e ampliado em tela pequena
 function drawMenuBtn(m0) { const vida = m0.build && !TT[m0.build].arma && PROG.regra('pacto'), ok = m0.cost != null && (vida ? S.lives > PROG.PACTO : S.gold >= m0.cost), br = m0.r/HUD.s;
-  const preco = (y, v, ok) => { pilulaD(-40, y - 15, 80, 30); imgC('moeda', -22, y, 26); dtxt(v, -6, y, 22, { fill: ok ? '#ffd23f' : '#ff9b8a' }); };   // preço sempre em ouro: é a moeda da partida
+  const preco = (y, v, ok) => { pilulaD(-40, y - 15, 80, 30); ctx.font = `400 22px ${FD}`; const x0 = -(30 + ctx.measureText(v).width)/2; imgC('moeda', x0 + 13, y, 26); dtxt(v, x0 + 30, y, 22, { fill: ok ? '#ffd23f' : '#ff9b8a' }); };   // preço sempre em ouro: é a moeda da partida
   ctx.save(); ctx.translate(m0.x, m0.y); ctx.scale(HUD.s, HUD.s);
   if (m0.destroi || m0.cancela) { const certo = m0.destroi && S.pre === 'destruir';   // destruir: não devolve nada; o 1º toque pede confirmação
     circ3d(0, 0, br, certo ? BT.amarelo : BT.madeira); ctx.lineCap = 'round'; const k = br*.36;
@@ -2928,10 +2928,13 @@ function zonaAvisos() { const toUI = (x, y) => UT.inverse().transformPoint(WT.tr
   z.w = Math.min(AV_W, z.x1 - z.x0); z.cx = Math.max(z.x0 + z.w/2, Math.min(z.x1 - z.w/2, UW/2)); return z; }   // todo cartão: mesma largura e mesmo eixo
 const AV_W = 540;   // a largura que o cartão com retrato já usava: texto em 2 a 3 linhas parelhas
 const avCaixa = r => { const c0 = UT.transformPoint(new DOMPoint(r.x, r.y)), c1 = UT.transformPoint(new DOMPoint(r.x + r.w, r.y + r.h)); return [c0.x, c0.y, c1.x, c1.y]; };   // em pixels da tela
-// Catálogo (só monstro sem cartão próprio): pílula clara com o livro e o nome
-function catalogoAviso(bn, z, k) { const s = `Catálogo: ${bestNome(bn.e)}`; ctx.font = `400 26px ${FD}`;
-  const w = Math.min(z.w, 44 + SP.sm + ctx.measureText(s).width + 26*.24 + 2*SP.md), h = 50, x = z.cx - w/2, y = z.y - (1 - k)*16;
-  bn.caixa = avCaixa(R(x, z.y, w, h)); pilulaD(x, y, w, h, true); livroIcon(x + SP.md + 18, y + h/2, 34); dlabel(s, R(x + SP.md + 44 + SP.sm, y, w - 2*SP.md - 44 - SP.sm, h), 26, { align:'left' }); }
+// Catálogo (só monstro sem cartão próprio): o mesmo cartão dos outros avisos, com o retrato do monstro, o que aconteceu e o nome
+function catalogoAviso(bn, z, k) { const s1 = 'Novo no Catálogo', s2 = bestNome(bn.e), P = 60, pad = SP.md;
+  ctx.font = `700 22px ${FT}`; const w1 = ctx.measureText(s1).width + 22*.12; ctx.font = `400 32px ${FD}`; const w2 = ctx.measureText(s2).width + 32*.24;
+  const w = Math.min(z.w, pad + P + SP.md + Math.max(w1, w2) + pad + SP.sm), h = 88, x = z.cx - w/2, y = z.y - (1 - k)*16, tx = x + pad + P + SP.md, tw = x + w - pad - tx, ret = bestRetrato(bn.e.id);
+  bn.caixa = avCaixa(R(x, z.y, w, h)); ctx.save(); placaT(x, y, w, h, 8); ctx.fillStyle = 'rgba(24,22,28,.94)'; ctx.fill(); ctx.restore();
+  if (ret && ret.c) artMissao({ mon:bn.e.id }, x + pad + P/2, y + h/2, P*.8); else livroIcon(x + pad + P/2, y + h/2, 48);
+  dlabel(s1, R(tx, y + 14, tw, 26), 22, { align:'left', fill:'#ffd23f' }); dlabel(s2, R(tx, y + 40, tw, 36), 32, { align:'left' }); }
 // a estação dentro do cartão da onda: fio em cima, ícone e nome em amarelo, e o que muda; tudo numa linha quando cabe
 const avFase = (F, iw) => { ctx.font = `400 26px ${FD}`; const t1 = ctx.measureText(F.text).width + 26*.24; ctx.font = `600 22px ${FT}`; const t2 = F.sub ? ctx.measureText(F.sub).width : 0, uma = 34 + t1 + 12 + t2 <= iw;
   return { h: uma ? 42 : 40 + ENTRE_T(22)*lines(F.sub, 22, iw).length, draw: (r, box) => { ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fillRect(r.x + r.w*.12, r.y, r.w*.76, 2);
@@ -3039,13 +3042,13 @@ function drawEnd() { const E = S.end; if (E && E.t < 0 && !E.won && S.gateFall >
         reg('text', R(x - 82, r.y + 8, 164, 40), { box:b, label:'selo recorde' }); } } },
     Scroll(780, [...LIN.map((l, i) => ({ h:32, draw: (r, box) => cell(i, r, box) })), total], SP.xs),   /* uma linha inteira por item (no máximo 2): rótulo à esquerda, valor à direita */ { h:48, draw: r => { if (t < Tm.total) return; ctx.save(); ctx.globalAlpha *= cl((t - Tm.total)/.3);   /* cristal = moeda de fora da partida, em destaque */
       ctx.font = `400 32px ${FD}`; const s1 = 'Cristais ganhos', w1 = ctx.measureText(s1).width + 32*.24, s2 = '+' + E.cristais, w2 = 40 + SP.xs + ctx.measureText(s2).width + 32*.24, s4 = E.prog ? `+${E.prog.xp} XP` : '', w4 = s4 ? 34 + SP.xs + ctx.measureText(s4).width + 32*.24 + SP.md : 0, s3 = `· saldo ${cristais()}`, w3 = ctx.measureText(s3).width + 32*.24, x = r.x + (r.w - w1 - SP.md - w2 - SP.md - w4 - w3)/2;   /* XP da trilha do mago ao lado dos diamantes */   /* o saldo diz o que dá para comprar logo abaixo */
-      sup(R(x - SP.lg, r.y - 2, w1 + SP.md + w2 + SP.md + w4 + w3 + 2*SP.lg, r.h + 4), '#4a4136', true);   /* faixa clara: o texto fica escuro e legível */
-      ctx.save(); ctx.beginPath(); ctx.roundRect(x - SP.lg, r.y - 2, w1 + SP.md + w2 + SP.md + w4 + w3 + 2*SP.lg, r.h + 4, (r.h + 4)/2); ctx.fillStyle = TEMA.pil; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.stroke(); ctx.restore();
+      sup(R(x - SP.lg, r.y - 2, w1 + SP.md + w2 + SP.md + w4 + w3 + 2*SP.lg, r.h + 4), '#1b1030', false);   /* placa escura: o texto fica claro */
+      pilulaD(x - SP.lg, r.y - 2, w1 + SP.md + w2 + SP.md + w4 + w3 + 2*SP.lg, r.h + 4);
       dlabel(s1, R(x, r.y, w1, r.h), 32, { align:'left', box:b }); gem(x + w1 + SP.md + 18, r.y + r.h/2, 20); reg('img', R(x + w1 + SP.md, r.y + 2, 40, 40), { box:b, label:'cristal' });
       dlabel(s2, R(x + w1 + SP.md + 40 + SP.xs, r.y, w2 - 40 - SP.xs, r.h), 32, { align:'left', fill:'#8fe0ff', box:b });
-      if (s4) { const x4 = x + w1 + SP.md + w2 + SP.md; star(x4 + 17, r.y + r.h/2, 17); reg('img', R(x4, r.y + 7, 34, 34), { box:b, label:'estrela da trilha' });
+      if (s4) { const x4 = x + w1 + SP.md + w2 + SP.md + w3 + SP.md; star(x4 + 17, r.y + r.h/2, 17); reg('img', R(x4, r.y + 7, 34, 34), { box:b, label:'estrela da trilha' });
         dlabel(s4, R(x4 + 34 + SP.xs, r.y, w4 - 34 - SP.xs - SP.md, r.h), 32, { align:'left', fill:'#ffd23f', box:b }); }
-      dlabel(s3, R(x + w1 + SP.md + w2 + SP.md + w4, r.y, w3, r.h), 32, { align:'left', box:b }); ctx.restore(); } }, melhorias, rowItem], SP.sm);
+      dlabel(s3, R(x + w1 + SP.md + w2 + SP.md, r.y, w3, r.h), 32, { align:'left', box:b }); ctx.restore(); } }, melhorias, rowItem], SP.sm);
   ctx.restore(); }
 
 // ---- mais uma chance ----
@@ -3183,7 +3186,7 @@ cv.addEventListener('pointerdown', e => {
   { const bn = S.banner, c = bn.caixa; if (bn.kind && c && bn.t < bn.dur - .4 && px >= c[0] && px <= c[2] && py >= c[1] && py <= c[3]) { bn.t = bn.dur - .4; SFX.play('toque'); return; } }   // toque no cartão do monstro: fecha (some no mesmo esmaecer do fim)
   if (hit(BTN.pause)) { S.paused = true; SFX.play('toque'); return; }
   if (hit(BTN.speed)) { S.speed = S.speed % 3 + 1;   /* 1x, 2x, 3x e volta */ SFX.play('toque'); return; }
-  if (S.mode === 'build' && hit(BTN.wave)) { const b = chamarBonus();   // chamou antes da hora: ganha ouro
+  if (S.mode === 'build' && (hit(BTN.wave) || hit({ x:BTN.wave.x, y:BTN.wave.y - BTN.wave.r - 6*HUD.s, r:20*HUD.s }))) { const b = chamarBonus();   // chamou antes da hora: ganha ouro
     if (b >= JOG.cedo) jogada('cedo', BTN.wave.x - 30, BTN.wave.y - BTN.wave.r - 120);
     if (b > 0) { S.gold += b; S.coinBump = .35; SFX.play('moedas', { delay:.1 }); S.fx.push({ kind:'gold', x:BTN.wave.x - 20, y:BTN.wave.y - BTN.wave.r - 20, t:0, v:b }); }
     startWave(); return; }
