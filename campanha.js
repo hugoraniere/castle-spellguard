@@ -7,7 +7,7 @@
 const LIVRO = { w:1456, h:819,   /* medidas da arte; as clareiras estão no mesmo lugar nos três livros */
   capa:[13, 18, 1430, 785, 9],   /* a capa na arte: x, y, largura, altura e canto. Em volta dela a arte tem madeira, que fica de fora */
   fases:[[134, 537], [235, 365], [385, 497], [441, 285], [605, 415], [838, 500], [867, 285], [1013, 423], [1060, 242]], chefe:[1250, 470], margem:[62, 34] };
-const LV_CHEFE = { mula:{ h:314, luz:[[112, 120, 100]] }, boitata:{ h:205, dx:9, luz:[[128, 115, 42]] }, curupira:{ h:325, luz:[[215, 192, 42], [273, 188, 42]] } };   // altura no livro e onde o fogo ou os olhos brilham
+const LV_CHEFE = { mula:{ h:314, luz:[[112, 120, 100]] }, boitata:{ h:205, dx:9, luz:[[128, 115, 42]] }, curupira:{ h:325, luz:[[118, 176, 32], [171, 175, 32]] } };   // altura no livro e onde o fogo ou os olhos brilham
 const LV = { pedidos:new Set(), base:{}, camadas:{}, papel:{}, prog:null, tinta:null, virada:null };   // base: cada livro em sépia; camadas: essa base com os buracos da pintura, por capítulo; papel: cada chefão em sépia
 // o progresso é lido do salvamento uma vez por visita (abrirFases zera): ler a cada quadro pesa nas fases altas
 const lvProg = () => LV.prog || (LV.prog = { atual:PROG.faseAtual(), est:PROG.estFases() }), lvAberta = n => n <= lvProg().atual, lvEst = n => lvProg().est[n] || 0;
@@ -16,7 +16,7 @@ const livroCap = c => CHEFE[(c - 1) % CHEFE.length], lvTela = (w, h) => Object.a
 
 // arte sob demanda; a que falhar tenta de novo alguns segundos depois
 function carregarLivro(c) { const n = livroCap(c); for (const k of ['livro_mesa', 'livro_' + n, 'chefe_' + n]) { if (IM[k] || LV.pedidos.has(k)) continue; LV.pedidos.add(k);
-    load(k, `assets/campanha/${k}.${k.startsWith('livro') ? 'jpg' : 'png'}?v=2`).catch(() => setTimeout(() => LV.pedidos.delete(k), 4000)); } }
+    load(k, `assets/campanha/${k}.${k.startsWith('livro') ? 'jpg?v=2' : 'png?v=3'}`).catch(() => setTimeout(() => LV.pedidos.delete(k), 4000)); } }
 
 // ---- a pintura ----
 // quanto da fase n já está pintado (0 a 1): a que acabou de abrir vai de 0 a 1 em LV_T segundos

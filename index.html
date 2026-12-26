@@ -40,7 +40,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script src="troll.js?v=12"></script>
 <script src="inimigos.js?v=46"></script>
 <script src="estados.js?v=1"></script>
-<script src="chefoes.js?v=35"></script>
+<script src="chefoes.js?v=36"></script>
 <script src="fogo.js?v=1"></script>
 <script src="ambiente.js?v=5"></script>
 <script src="som.js?v=6"></script>
@@ -51,7 +51,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script src="loja.js?v=5"></script>
 <script src="modos.js?v=4"></script>
 <script src="tour.js?v=4"></script>
-<script src="campanha.js?v=3"></script>
+<script src="campanha.js?v=4"></script>
 <script src="caixas.js?v=7"></script>
 <script src="fim.js?v=1"></script>
 <script src="logo.js?v=1"></script>
@@ -99,7 +99,7 @@ const KIND = { troll:{ hp:1, speed:1, h:75, gold:1 }, aranha:{ hp:.42, speed:1.7
   // chefões (um por onda de chefão): muita vida, ouro grande, poder próprio por sorteio
   mula:{ hp:9, speed:1.2, h:150, topo:197, gold:8, chefe:true },     // mula sem cabeça: por sorteio dispara correndo, deixando brasas
   boitata:{ hp:15, speed:.7, h:128, topo:142, gold:10, chefe:true },    // boitatá: por sorteio queima uma torre perto com o olhar de fogo
-  curupira:{ hp:20, speed:.85, h:150, gold:12, chefe:true }, // curupira: por sorteio assovia e chama bichos da mata; raiz não o prende           // jabuti: lento e duro; por sorteio, põe um escudo nos vizinhos
+  curupira:{ hp:20, speed:.85, h:150, topo:160, gold:12, chefe:true }, // curupira: por sorteio assovia e chama bichos da mata; raiz não o prende           // jabuti: lento e duro; por sorteio, põe um escudo nos vizinhos
   // pântano (pantano.js)
   corposeco:{ hp:.65, speed:.8, h:80, gold:.9 },   // corpo-seco: cai e, por sorteio, levanta (até 2 vezes); fogo vira cinza
   sapo:{ hp:.5, speed:1.25, h:40, gold:.5 },        // sapo-cururu: pulinhos; por sorteio, um pulo longo
