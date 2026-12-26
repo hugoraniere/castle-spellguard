@@ -22,9 +22,9 @@ const tourMenu = () => { const hs = HUD.s, [x, y] = SPOTS[S.sel], menu = menuBtn
 const TOUR_PASSOS = {
   saguao: [
     { titulo:'Boas-vindas ao castelo!', texto:'Os monstros estão chegando. Vou te mostrar onde fica cada coisa. É rapidinho!', botao:'Começar', grande:true },
-    { titulo:'Diamantes', texto:'Você ganha diamantes em cada partida. Seu saldo fica sempre aqui.', alvo:() => tourReg('saldo (comprar diamantes)') },
+    { titulo:'Essência e diamantes', texto:'Você ganha essência jogando e, às vezes, diamantes. Seu saldo fica sempre aqui.', alvo:() => tourReg('saldo (comprar diamantes)') },
     { titulo:'Trilha do mago', texto:'Jogar dá experiência. Cada nível da trilha libera um prêmio.', alvo:() => tourReg('trilha') },
-    { titulo:'Loja', texto:'Troque diamantes por torres novas, poderes e melhorias que ficam para sempre.', alvo:() => tourReg('botão Loja') },
+    { titulo:'Loja', texto:'Troque essência ou diamantes por torres novas, poderes e melhorias que ficam para sempre.', alvo:() => tourReg('botão Loja') },
     { titulo:'Missões', texto:'Todo dia tem missão nova. Complete e volte aqui para pegar o prêmio.', alvo:() => tourReg('botão Missões') },
     { titulo:'Placar e Catálogo', texto:'No Placar ficam seus recordes. No Catálogo, tudo sobre os monstros.', alvo:() => tourReg('botão Placar', 'botão Catálogo') },
     { titulo:'Modo de jogo', texto:'Aqui você escolhe como quer jogar. A Sobrevivência é ótima para começar.', alvo:() => tourReg('botão modo') },

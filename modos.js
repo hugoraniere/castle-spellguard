@@ -78,7 +78,7 @@ function nomeM(s, x, y, w, z, b, al = 'center') { ctx.font = `400 ${z}px ${FD}`;
 function subM(s, x, y, w, z, b, al = 'center', cor = 'rgba(255,255,255,.94)') { ctx.font = `700 ${z}px ${FT}`; const l = ctx.measureText(s).width; txtV(s, x, y, Math.max(22, Math.min(z, Math.floor(z*w/l))), { leve:true, peso:700, align:al, fill:cor, sombra:SOMBRA_M, box:b }); }
 // selo de bônus: pílula escura com o ícone e o número; devolve a largura
 function seloModo(ic, t, x, y, b) { const z = 26; ctx.font = `700 ${z}px ${FT}`; const w = ctx.measureText(t).width + 58; ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, 40, 8); ctx.fillStyle = 'rgba(14,10,24,.8)'; ctx.fill(); ctx.restore();
-  if (ic === 'relogio') relogio(x + 24, y + 20, 11); else gem(x + 24, y + 20, 13);
+  if (ic === 'relogio') relogio(x + 24, y + 20, 11); else ess(x + 24, y + 20, 13);
   txtV(t, x + 44, y + 21, z, { leve:true, peso:700, sombra:false, box:b }); return w; }
 function cadeadoM(x, y, k = 2.2) { ctx.save(); ctx.translate(x, y); ctx.scale(k, k); cadeado(0, 2); ctx.restore(); }
 
@@ -131,7 +131,7 @@ function drawModos(b) { const fq = Math.min(4, Math.max(0, (UI.t - (UI.modosT ||
   const ya = y0 + 20, yb = y1 - 24 - UI.inB, h2 = (yb - ya - G)/2, a1 = x + A0, a2 = a1 + W1 + G, des = PROG.desafio(), am = PROG.desafioAmanha(), hs = horasFim();
   const cartao = (d, y, hoje) => { const pts = [[px(a1, y), y], [px(a1 + W1, y), y], [px(a1 + W1, y + h2), y + h2], [px(a1, y + h2), y + h2]], A = arteDesafio(d.id), tx = px(a1, y + h2) + 24;
     arteForma(pts, A.im && A.im.width ? A.im : null, A.foco, A.c, { veu:.66, sombra:true, fechado:!hoje, borda:!hoje ? 'rgba(217,208,234,.45)' : UI.modosConf === 'desafio' ? '#ffd23f' : at === 'desafio' ? '#ffffff' : null, lb:hoje ? 10 : 5 });
-    if (hoje) { const w = seloModo('diamante', `x${PROG.MULT}`, px(a1, y + 34) + 18, y + 14, bb); seloModo('relogio', `${hs}h`, px(a1, y + 34) + 18 + w + 8, y + 14, bb); const n = PROG.melhorHoje(); if (n) stars3(px(a1 + W1, y + h2 - 30) - 62, y + h2 - 31, n, 13, 32); else if (PROG.novo()) { ctx.font = `700 26px ${FT}`; seloModo('diamante', `+${PROG.PRIMEIRA}`, px(a1 + W1, y + h2 - 30) - 76 - ctx.measureText(`+${PROG.PRIMEIRA}`).width, y + h2 - 52, bb); } }   /* nunca venceu este desafio: o prêmio da primeira vitória */
+    if (hoje) { const w = seloModo('essencia', `x${PROG.MULT}`, px(a1, y + 34) + 18, y + 14, bb); seloModo('relogio', `${hs}h`, px(a1, y + 34) + 18 + w + 8, y + 14, bb); const n = PROG.melhorHoje(); if (n) stars3(px(a1 + W1, y + h2 - 30) - 62, y + h2 - 31, n, 13, 32); else if (PROG.novo()) { ctx.font = `700 26px ${FT}`; seloModo('essencia', `+${PROG.PRIMEIRA}`, px(a1 + W1, y + h2 - 30) - 76 - ctx.measureText(`+${PROG.PRIMEIRA}`).width, y + h2 - 52, bb); } }   /* nunca venceu este desafio: o prêmio da primeira vitória */
     else cadeadoM(px(a1 + W1/2, y + h2*.38), y + h2*.36, 2.2);
     nomeM(d.nome, tx + 4, y + h2 - 68, W1 - 60, 36, bb, 'left'); subM(hoje ? (UI.modosConf === 'desafio' ? 'Toque de novo' : 'Desafio do dia') : `Amanhã · abre em ${hs}h`, tx, y + h2 - 30, W1 - 60, 25, bb, 'left');
     toque(a1, W1, y, y + h2, hoje ? () => escolherModo('desafio') : () => { UI.modosMsg = `Este desafio abre em ${hs}h`; UI.semToque = true; SFX.play('nega'); }, hoje ? 'cartão desafio' : 'cartão amanhã'); };

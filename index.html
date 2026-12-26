@@ -44,12 +44,12 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script src="fogo.js?v=1"></script>
 <script src="ambiente.js?v=4"></script>
 <script src="som.js?v=5"></script>
-<script src="progresso.js?v=12"></script>
+<script src="progresso.js?v=13"></script>
 <script src="pantano.js?v=9"></script>
 <script src="mapas.js?v=22"></script>
-<script src="loja.js?v=2"></script>
-<script src="modos.js?v=1"></script>
-<script src="tour.js?v=1"></script>
+<script src="loja.js?v=3"></script>
+<script src="modos.js?v=2"></script>
+<script src="tour.js?v=2"></script>
 <script src="campanha.js?v=2"></script>
 <script src="caixas.js?v=7"></script>
 <script>
@@ -81,7 +81,7 @@ const WAIT = { first:10, between:8 };
 // boas jogadas (passo 6 da pontuação): decisões que mostram jogo valem 1 cristal no fim, uma de cada tipo por onda, até JOG.max por partida.
 // ousadia: chamar a onda com 10+ de ouro de bônus; conserto a tempo: torre abaixo de 50% consertada antes de cair;
 // magia certeira: raio em 3, chuva de fogo derruba 4, ampulheta segura 4, escudo salva torre; elemento certo: metade das mortes da onda (mín. 5) com torre forte contra o monstro
-const JOG = { max:8, cedo:10, conserto:.5, magia:4, elemento:5, nome:{ cedo:'Ousadia!', conserto:'Conserto a tempo!', magia:'Magia certeira!', elemento:'Elemento certo!' } };
+const JOG = { max:4, cedo:10, conserto:.5, magia:4, elemento:5, nome:{ cedo:'Ousadia!', conserto:'Conserto a tempo!', magia:'Magia certeira!', elemento:'Elemento certo!' } };
 function jogada(tipo, x, y) { const J = S.jog = S.jog || { n:0 }, W = S.jogW = S.jogW || {}; if (W[tipo]) return; W[tipo] = true; J[tipo] = (J[tipo] || 0) + 1; J.n++;
   S.fx.push({ kind:'jogada', x, y, t:0, txt:JOG.nome[tipo], paga: J.n <= JOG.max }); SFX.play('confirma', { vol:.5, gap:.2 }); }
 const CHAMAR = 2, chamarBonus = () => S.mode === 'build' && !S.end ? Math.floor(S.next*CHAMAR) : 0;
@@ -184,10 +184,12 @@ function waveDesc0(i) { const { nt, ns, ng, nc, nd, nsa, nj, nz, nsp, ncu } = wa
 // armadura: o raio do mago perde força no metal; o fogo esquenta a armadura e passa inteiro
 const ARMOR = [{ mul:1, hp:1 }, { mul:.85, hp:1.1 }, { mul:.7, hp:1.2 }];
 // elementos: quanto cada torre machuca cada monstro (1 = normal; >1 leva mais; <1 resiste). Aparece na prévia da onda, ao tocar no monstro e na escolha da torre
-const ELEM = { troll:{ mira:1.25, gelo:.75 }, aranha:{ fogo:1.5, mira:.6 }, filhote:{ fogo:1.5, mira:.6 }, gnomo:{ mira:1.4, mago:.6 },
-  cura:{ mira:1.5, mago:.8 }, dragao:{ mago:1.3, gelo:1.6, fogo:.25 }, jabuti:{ alqui:1.6 },
-  corposeco:{ fogo:1.5, druida:1.3, mira:.8 }, sapo:{ gelo:1.4, mira:.7 }, cuia:{ gelo:1.3, mago:.85 },
-  mula:{ fogo:.4, gelo:1.5 }, boitata:{ fogo:.2, gelo:1.7, alqui:1.3 }, curupira:{ fogo:1.5, druida:.4, mago:.85 } };
+// fraqueza 1,6 e resistência 0,6 (0,8 quando quem é resistido é o mago, para os capítulos não travarem). mira e balista = flechas
+const FLECHA = v => ({ mira:v, balista:v });
+const ELEM = { troll:{ fogo:1.6 }, aranha:{ fogo:1.6, ...FLECHA(.6) }, filhote:{ fogo:1.6, ...FLECHA(.6) }, gnomo:{ ...FLECHA(1.6), mago:.8 },
+  cura:{ ...FLECHA(1.6), mago:.8 }, dragao:{ gelo:1.6, fogo:.25 }, jabuti:{ alqui:1.6, mago:.8 }, saci:{ druida:1.6, ...FLECHA(.6) },
+  corposeco:{ fogo:1.6, alqui:.6 }, sapo:{ gelo:1.6, alqui:.6 }, cuia:{ gelo:1.6, mago:.8 },
+  mula:{ fogo:.4, gelo:1.5 }, boitata:{ fogo:.2, gelo:1.7, alqui:1.3 }, curupira:{ fogo:1.5, druida:.4, mago:.8 } };
 const efeito = (kind, src) => (ELEM[kind] && ELEM[kind][src]) || 1;
 const NOMES = { troll:'Troll', aranha:'Aranha', filhote:'Filhote', gnomo:'Gnomo', cura:'Curandeiro', dragao:'Dragão', saci:'Saci', jabuti:'Jabuti', corposeco:'Corpo-seco', sapo:'Sapo-cururu', cuia:'Cabeça-de-cuia', mula:'Mula sem cabeça', boitata:'Boitatá', curupira:'Curupira' };
 const PLURAL = { troll:'trolls', aranha:'aranhas', filhote:'filhotes', gnomo:'gnomos', cura:'curandeiros', dragao:'dragões', saci:'sacis', jabuti:'jabutis', corposeco:'corpos-secos', sapo:'sapos', cuia:'cabeças-de-cuia', mula:'mulas', boitata:'boitatás', curupira:'curupiras' };
@@ -198,9 +200,9 @@ const lista = L => L.length > 1 ? L.slice(0, -1).join(', ') + ' e ' + L[L.length
 // dy = quanto o anel onde o mago pisa desceu em relação ao nível 1 (medido nas imagens)
 const TT = {
   mago: { nome:'Mago', img:['torre_n1','torre_n2','torre'], left:[0,-4,0], top:[-38,17,0], dy:[-15,0,0], lv:[
-    {cost:70, dmg:28, cd:1.0, range:175},
-    {cost:60, dmg:56, cd:.8,  range:190},
-    {cost:90, dmg:110, cd:.66, range:205}] },
+    {cost:70, dmg:20, cd:1.0, range:175},
+    {cost:60, dmg:39, cd:.8,  range:190},
+    {cost:90, dmg:77, cd:.66, range:205}] },
   fogo: { nome:'Fogo', img:['fogo1','fogo2','fogo3'], left:[0,-4,0], top:[-38,17,0], dy:[-15,0,0], lv:[
     {cost:90,  dmg:21, cd:1.4, range:165, area:75},
     {cost:80,  dmg:32, cd:1.3, range:175, area:82},
@@ -330,7 +332,7 @@ const ASSETS = { fundo_patio:'assets/fundo_patio.jpg', portao1:'assets/mapa/port
   alqui1:'assets/torre/alqui1.png', alqui2:'assets/torre/alqui2.png', alqui3:'assets/torre/alqui3.png', mago_alqui:'assets/torre/mago_alqui.png', braco_alqui:'assets/torre/braco_alqui.png', proj_alqui:'assets/torre/proj_alqui.png', imp_alqui:'assets/torre/imp_alqui.png',
   druida1:'assets/torre/druida1.png', druida2:'assets/torre/druida2.png', druida3:'assets/torre/druida3.png', mago_druida:'assets/torre/mago_druida.png', braco_druida:'assets/torre/braco_druida.png', proj_druida:'assets/torre/proj_druida.png', imp_druida:'assets/torre/imp_druida.png',
   fogo1:'assets/torre/fogo1.png', fogo2:'assets/torre/fogo2.png', fogo3:'assets/torre/fogo3.png', mago:'assets/torre/mago.png', braco:'assets/torre/braco.png', mago_fogo:'assets/torre/mago_fogo.png', braco_fogo:'assets/torre/braco_fogo.png', projetil:'assets/torre/projetil.png', impacto:'assets/torre/impacto.png',
-  ui_presente_vermelho:'assets/ui/ui_presente_vermelho.png', ui_relogio:'assets/ui/ui_relogio.png', ui_diamante:'assets/ui/ui_diamante.png', ui_missoes:'assets/ui/ui_missoes.png', ui_trofeu:'assets/ui/ui_trofeu.png', ui_ajuda:'assets/ui/ui_ajuda.png', ui_presente:'assets/ui/ui_presente.png', ui_lua:'assets/ui/ui_lua.png', ui_estrela:'assets/ui/ui_estrela.png', ui_estrela_vazia:'assets/ui/ui_estrela_vazia.png', ui_engrenagem:'assets/ui/ui_engrenagem.png', ui_som:'assets/ui/ui_som.png', ui_som_off:'assets/ui/ui_som_off.png', ui_tela_cheia:'assets/ui/ui_tela_cheia.png', ui_voltar:'assets/ui/ui_voltar.png', ui_tela_sair:'assets/ui/ui_tela_sair.png', ui_missoes_vazia:'assets/ui/ui_missoes_vazia.png', ui_som_0:'assets/ui/ui_som_0.png', ui_som_1:'assets/ui/ui_som_1.png', ui_diamante_brilho:'assets/ui/ui_diamante_brilho.png', ui_trofeu_brilho:'assets/ui/ui_trofeu_brilho.png',
+  ui_presente_vermelho:'assets/ui/ui_presente_vermelho.png', ui_relogio:'assets/ui/ui_relogio.png', ui_diamante:'assets/ui/ui_diamante.png', essencia:'assets/loja/essencia.png', ui_missoes:'assets/ui/ui_missoes.png', ui_trofeu:'assets/ui/ui_trofeu.png', ui_ajuda:'assets/ui/ui_ajuda.png', ui_presente:'assets/ui/ui_presente.png', ui_lua:'assets/ui/ui_lua.png', ui_estrela:'assets/ui/ui_estrela.png', ui_estrela_vazia:'assets/ui/ui_estrela_vazia.png', ui_engrenagem:'assets/ui/ui_engrenagem.png', ui_som:'assets/ui/ui_som.png', ui_som_off:'assets/ui/ui_som_off.png', ui_tela_cheia:'assets/ui/ui_tela_cheia.png', ui_voltar:'assets/ui/ui_voltar.png', ui_tela_sair:'assets/ui/ui_tela_sair.png', ui_missoes_vazia:'assets/ui/ui_missoes_vazia.png', ui_som_0:'assets/ui/ui_som_0.png', ui_som_1:'assets/ui/ui_som_1.png', ui_diamante_brilho:'assets/ui/ui_diamante_brilho.png', ui_trofeu_brilho:'assets/ui/ui_trofeu_brilho.png',
   ui_neve:'assets/ui/ui_neve.png', ui_lua_hud:'assets/ui/ui_lua_hud.png',   // floco (Gemini) e lua do HUD, no estilo e no contorno do coração e da moeda
   coracao:'assets/hud/coracao.png', moeda:'assets/hud/moeda.png', bandeira:'assets/hud/bandeira.png', placa:'assets/hud/placa.png', botao:'assets/hud/botao.png', espadas:'assets/hud/espadas.png', barra:'assets/hud/barra.png', pergaminho:'assets/hud/pergaminho.png',
   m_drag0:'assets/inimigos/dragao34_right_0.png', m_drag1:'assets/inimigos/dragao34_right_1.png', m_drag2:'assets/inimigos/dragao34_right_2.png', m_drag3:'assets/inimigos/dragao34_right_3.png' };   // dragão que voa no céu do saguão
@@ -409,9 +411,9 @@ const SAVE = { get(k, d) { try { const v = localStorage.getItem('spellguard-' + 
 
 // ---- loja: cristais ficam guardados no aparelho entre partidas e compram melhorias para sempre ----
 // ganho por partida: cada onda vencida, e um marco a cada 5 ondas (pago só na primeira vez que o jogador passa por ele)
-const CRISTAL = { onda:3, marco:10 }, MARCO = 5;
+const CRISTAL = { onda:3, marco:30, marcoDm:3 }, MARCO = 5;   // onda e marco pagam essência; o marco paga também uns diamantes
 // mais uma chance: quando o portão cai, volta ao começo da onda perdida com as torres e o ouro daquela hora e o portão pela metade
-const SEGUNDA = { preco:[15, 30], max:2, maxDesafio:1 };
+const SEGUNDA = { preco:[300, 600], max:2, maxDesafio:1 };   // em essência; em diamante sai por 1/20
 // ---- loja: em loja.js ----
 // missões do dia, trilha do mago, desafio do dia e presentes (progresso.js)
 const PROG = criarProgresso({ SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cristais: () => cristais(), S: () => S,
@@ -421,7 +423,9 @@ const PROG = criarProgresso({ SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cristais: 
   completou: m => { if (S && UI.screen === 'game') { S.missaoOk = { m, t:0 }; SFX.play('brilho', { vary:0 }); } } });   /* missão completa no meio da partida: o aviso desce no alto */
 if (MP.enxame) Object.assign(PROG.DESAFIOS.find(d => d.id === 'enxame'), { regra:MP.enxame.regra, nomeFase:MP.enxame.nomeFase });   // o Enxame com os monstros deste mapa
 // ---- loja: em loja.js ----
-{ const L = SAVE.get('loja', {}), n = L.hab_reparo || 0; if (n) { delete L.hab_reparo; SAVE.set('loja', L); SAVE.set('cristais', cristais() + [70, 120, 200].slice(0, n).reduce((a, p) => a + p, 0)); } }   /* 25/12: o Reparo deixou de ser poder; devolve os diamantes de quem comprou */
+{ const L = SAVE.get('loja', {}), n = L.hab_reparo || 0; if (n) { delete L.hab_reparo; SAVE.set('loja', L); SAVE.set('cristais', cristais() + [70, 120, 200].slice(0, n).reduce((a, p) => a + p, 0)); } }
+// 26/12: duas moedas. O saldo antigo (diamantes ganhos jogando) vira essência, na troca de 1 por 20
+if (!SAVE.get('moedas2', false)) { const c = cristais(); if (c) { SAVE.set('essencia', essencia() + c*TAXA); SAVE.set('cristais', 0); } SAVE.set('presProx', null); SAVE.set('partidas', Math.floor((SAVE.get('trilha', {}).xp || 0)/20)); SAVE.set('moedas2', true); }   /* uns 20 XP por partida */   /* 25/12: o Reparo deixou de ser poder; devolve os diamantes de quem comprou */
 lojaSync();
 // ---- loja: em loja.js ----
 
@@ -561,7 +565,7 @@ function missaoFim() { const ini = S.missIni || {}, L = PROG.missoes(), k = x =>
 function finish(won) {
   S.mode = won ? 'won' : 'lost'; S.speed = 1; S.sel = null; SFX.play(won ? 'vitoria' : 'derrota', { vary:0 });
   const des = S.desafio ? S.desafioD : null, onda = S.wave + (won ? 0 : 1), best = SAVE.get(KM('melhor'), {}), antes = best.onda || 0, recorde = !des && antes > 0 && onda > antes;   /* a 1ª partida não conta como recorde */
-  // cristais da partida: guardados no aparelho na hora (os marcos já entraram quando a onda foi vencida)
+  // essência da partida: guardada no aparelho na hora (os marcos já entraram quando a onda foi vencida)
   let cr = Math.round(S.wave*CRISTAL.onda*PROG.mult());   // desafio do dia paga mais
   // desafio do dia: 3 estrelas (vencer, portão firme, meta) e cristais extras na 1ª vitória de cada desafio; não entra no recorde nem no placar
   const fd = des && des.fds ? PROG.guardarFds(won) : null, est3 = des && !fd ? PROG.estrelas(S, won) : null, nEst = est3 ? est3.filter(Boolean).length : 0, gf = des && des.fase ? PROG.guardarFase(des.fase, nEst) : null, primeira = des && !gf && !fd ? PROG.guardar(nEst) : 0;   /* fase: só as estrelas novas pagam */
@@ -572,14 +576,14 @@ function finish(won) {
   if (des && !des.fase && !fd && nEst === 3) PROG.ev('desafio3'); if (fd && won) PROG.ev('evento');
   const estr = fd ? (won ? 2 : 0) : des ? nEst : S.wave >= 12 ? 3 : S.wave >= 8 ? 2 : S.wave >= 4 ? 1 : 0;   /* a trilha do mago conta estrelas: no sem fim pelas ondas (4, 8, 12) */
   const prog = PROG.fim(S.wave, estr);   // XP da trilha e presente
-  SAVE.set('cristais', cristais() + cr + primeira);
+  darEssencia(cr + primeira); if (gf && gf.dm) darDiamante(gf.dm); SAVE.set('partidas', SAVE.get('partidas', 0) + 1);
   let lugar = 0; if (!des) { SAVE.set(KM('melhor'), { onda: Math.max(onda, antes), est: Math.max(estr, best.est || 0) }); lugar = salvaPlacar(onda, S.chances); }   /* guarda as estrelas também: a meta do saguão lia NaN */
   S.mira = null; S.end = { won, onda, antes, recorde, lugar, cristais:cr + S.marcoCr + primeira, marco:S.marcoUlt, chances:S.chances, prog, des, est3, nEst, primeira, gf, fd, jogN, jogCr, sug:sugestoes(), miss:missaoFim(), t: won ? -1.2 : CENA.fim - CENA.painel, coin:false, compra:null };
   S.banner = { text:'', t:0 }; S.fila = []; S.missaoOk = null;   /* missão completa no último lance: quem conta é o placar do fim */
 }
 // melhorias sugeridas no fim da partida: até 3 itens da loja ainda não no máximo; primeiro os que o saldo já paga, depois os mais baratos
-function sugestoes() { const preco = it => it.preco[lojaLv(it.id)], d = cristais();
-  return LOJA.filter(it => preco(it) != null).sort((a, b) => ((preco(b) <= d) - (preco(a) <= d)) || preco(a) - preco(b)).slice(0, 3).map(it => it.id); }
+function sugestoes() { const preco = it => it.preco[lojaLv(it.id)], da = it => !faltaPartidas(it) && podePagar(preco(it));
+  return LOJA.filter(it => preco(it) != null).sort((a, b) => (da(b) - da(a)) || preco(a) - preco(b)).slice(0, 3).map(it => it.id); }
 // placar automático: cada jogador tem uma linha só, com a maior pontuação dele; ficam os 5 melhores. Devolve o lugar (1 a 5) ou 0 se não entrou
 function salvaPlacar(onda, chances) { if (onda <= 0) return 0; const nome = SAVE.get('nome', 'Você'), tab = SAVE.get(KM('placar'), []);
   let e = tab.find(x => x.nome === nome); if (!e) tab.push(e = { nome, onda:0 }); if (onda > (e.onda || 0)) Object.assign(e, { onda, chances, data:Date.now() }), delete e.est, delete e.pts;
@@ -900,8 +904,8 @@ function update(dt) { if (S.mode === 'chance') { S.oferta.t += dt; return; }   /
     { const w = S.wave + 1; if (!S.usouMagia) PROG.marca('semMagia', w); if (!S.melhorou) PROG.marca('semMelhorar', w); if (S.maxTorres <= 4) PROG.marca('poucasTorres', w);   /* limites: vale a onda alcançada */
       if (S.soFogo && S.maxTorres > 0) PROG.marca('soFogo', w); if (!S.portaoApanhou) PROG.marca('portao10', w); } S.mode = 'build'; S.next = PROG.regra('descanso') ? 3 : WAIT.between; SFX.play('onda_vencida', { vary:0 }); const premio = ((perf ? PREMIO.perfeita : PREMIO.vencida) + PREMIO.porOnda*S.wave + 10*lojaLv('premio'))*(PROG.regra('contado') ? 2 : 1); S.gold += premio;
     avisar({ tipo:'onda', text: perf ? 'Onda perfeita!' : 'Onda vencida!', sub: perf ? `O portão não apanhou · +${premio} de ouro` : `+${premio} de ouro` });
-    if (!S.desafio && S.wave % MARCO === 0 && S.wave > SAVE.get(KM('marco'), 0)) { SAVE.set(KM('marco'), S.wave); SAVE.set('cristais', cristais() + CRISTAL.marco); S.marcoCr += CRISTAL.marco; S.marcoUlt = S.wave;   /* marco novo: cristais na hora */
-      avisar({ tipo:'onda', text:`Marco da onda ${S.wave}!`, sub:`+${CRISTAL.marco} cristais · próximo: onda ${S.wave + MARCO}` }); SFX.play('moedas', { delay:.2 }); }
+    if (!S.desafio && S.wave % MARCO === 0 && S.wave > SAVE.get(KM('marco'), 0)) { SAVE.set(KM('marco'), S.wave); darEssencia(CRISTAL.marco); darDiamante(CRISTAL.marcoDm); S.marcoCr += CRISTAL.marco; S.marcoUlt = S.wave;   /* marco novo: cristais na hora */
+      avisar({ tipo:'onda', text:`Marco da onda ${S.wave}!`, sub:`+${CRISTAL.marco} de essência e ${CRISTAL.marcoDm} diamantes · próximo: onda ${S.wave + MARCO}` }); SFX.play('moedas', { delay:.2 }); }
     const av = avisoFase(FASE(), fase(S.wave - 1)); if (av) avisar({ tipo:'fase', ...av });   // junta com o "Onda vencida" num cartão só
     if (!S.desafio) for (const id of MAPA_ORDEM) { const lb = MAPAS[id].libera; if (!lb || lb.de !== MAPA || S.wave < lb.onda || mapasLiberados().includes(id)) continue;   // mapa novo: abre ao vencer a onda marcada (mapas.js)
       SAVE.set('liberados', [...mapasLiberados(), id]); MAPA_NOVO = id; avisar({ tipo:'mapa', icone:'mapa', titulo:'Novo mapa: ' + MAPAS[id].nome, sub:'Escolha no saguão, no botão em cima do Jogar' }); }
@@ -1663,7 +1667,7 @@ function drawFx(f) { ctx.save(); ctx.setTransform(WT);
     ctx.font = `400 28px ${FD}`; const m = (ctx.measureText(f.txt).width/2 + 10)*hs, x = Math.min(Math.max(f.x, VR[0] + m), VR[2] - m);   /* nunca sai da parte visível do mapa */
     ctx.translate(x, Math.max(f.y, VR[1] + 70*hs) - 30*hs*ease(cl(k/1.2))); ctx.scale(hs*pop, hs*pop);
     const forte = (t, tx, ty, sz, cor, al) => { ctx.font = `400 ${sz}px ${FD}`; ctx.textAlign = al; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = sz*.22; ctx.strokeStyle = '#1b1030'; ctx.strokeText(t, tx, ty); ctx.fillStyle = cor; ctx.fillText(t, tx, ty); };   /* contorno grosso: lê sobre a grama */
-    forte(f.txt, 0, 0, 28, '#7dff8a', 'center'); if (f.paga) { gem(-14, 30, 12); forte('+1', 2, 30, 24, '#8fe0ff', 'left'); } ctx.restore(); return; }
+    forte(f.txt, 0, 0, 28, '#7dff8a', 'center'); if (f.paga) { ess(-14, 30, 12); forte('+1', 2, 30, 24, '#d9a6ff', 'left'); } ctx.restore(); return; }
   if (f.kind === 'gold') {   // ouro que cai: cresce com o HUD (no celular o mapa encolhe), dá um pulo ao aparecer e sobe sumindo
     const k = f.t, hs = HUD.s, pop = 1 + .3*Math.sin(cl(k/.22)*Math.PI); ctx.globalAlpha = 1 - cl((k - .6)/.4);
     ctx.translate(f.x, f.y - 34*hs*ease(cl(k/.8))); ctx.scale(hs*pop, hs*pop); imgC('moeda', -16, 0, 34); dtxt('+' + fmtK(f.v), 2, 0, 28, { fill:'#ffd23f' }); }
@@ -1825,7 +1829,7 @@ function missaoAviso(z) { const a = S.banner; if (!z || !a || a.tipo !== 'missao
   ctx.save(); let fz = 24; ctx.font = `700 ${fz}px ${FT}`; while (fz > 22 && ctx.measureText(m.txt).width > tw) ctx.font = `700 ${--fz}px ${FT}`;
   let t = m.txt; while (ctx.measureText(t + '…').width > tw && t.length > 4) t = t.slice(0, -1); if (t !== m.txt) t = t.trimEnd() + '…';
   ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(t, tx, -2); ctx.restore();
-  gem(tx + 12, h/2 - 24, 13); dtxt(String(m.premio), tx + 30, h/2 - 24, 24);
+  ess(tx + 12, h/2 - 24, 13); dtxt(m.dm ? `${m.premio} + ${m.dm} diam.` : String(m.premio), tx + 30, h/2 - 24, 24);
   if (m.xp) { star(tx + 96, h/2 - 24, 13); dtxt(`+${m.xp} XP`, tx + 114, h/2 - 24, 24, { fill:'#ffd23f' }); } else if (m.presente) dtxt('+1 presente', tx + 84, h/2 - 24, 24, { fill:'#ffd23f' });
   ctx.restore(); }
 // ---- habilidades: desenho ----
@@ -2201,11 +2205,6 @@ function iconFit(k, x, y, size, borda = 0) { const im = IM[k], [bx, by, bw, bh] 
 // selo redondo dourado com um número (ex.: "3" no Nível 3)
 function selo(s, x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = '#ffd23f'; ctx.fill(); ctx.lineWidth = Math.max(2, r*.22); ctx.strokeStyle = '#2a1a0e'; ctx.stroke();
   ctx.font = `700 ${r*1.5}px ${FT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#2a1a0e'; ctx.fillText(s, x, y + r*.08); }
-// número com o cristal na frente, centralizado no retângulo; devolve a largura
-function gemNum(s, r, size, o = {}) { ctx.font = `700 ${size}px ${FT}`; const gw = size*.95, tw = ctx.measureText(s).width + size*.22, w = gw + SP.xs + tw;
-  const x = o.align === 'left' ? r.x : r.x + (r.w - w)/2, cy = r.y + r.h/2; gem(x + gw/2, cy, gw/2);
-  label(s, R(x + gw + SP.xs, r.y, tw, r.h), size, { align:'left', stroke:o.stroke || '#123a5c', fill:o.fill || '#bff0ff', box:o.box, parent:o.parent });
-  if (!o.parent) reg('img', R(x, cy - gw/2, gw, gw), { box:o.box, label:'cristal' }); return w; }
 function stars3(x, y, n, r, gap) { for (let i = 0; i < 3; i++) { ctx.save(); star(x + (i - 1)*gap, y, r, i >= n); ctx.restore(); } }
 function dimAll(a) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(14,10,30,${a})`; ctx.fillRect(0, 0, cv.width, cv.height); ctx.restore(); }
 function drawCover(k, zoom) { const im = IM[k], vw = UV[2] - UV[0], vh = UV[3] - UV[1], s = Math.max(vw/im.width, vh/im.height)*zoom;
@@ -2227,10 +2226,12 @@ function screenBox() { const x0 = Math.max(SP.md, UV[0] + UI.inL + SP.md), y0 = 
 // som e tela cheia: só no menu principal, como botões 3D quadrados no canto direito
 
 // ---- saguão no visual atual: caixas pretas, sem contorno, números menores ----
-function saldoV(b, x, dir, mais) { ctx.font = `400 28px ${FD}`; const num = String(saldoVisto()),   /* conta para cima quando os diamantes de uma missão chegam */ nw = Math.max(ctx.measureText(num).width, ctx.measureText('0000').width), h = 40, pw = 14 + 30 + 8 + nw + 16, px = dir ? x - pw : x, py = b.y + (TB - h)/2;
-  caixaPreta(px, py, pw, h); gem(px + 14 + 15, py + h/2, 14); txtV(num, px + 14 + 30 + 8, py + h/2 + 1, 28, { box:b });
+function saldoV(b, x, dir, mais) { ctx.font = `400 28px ${FD}`; const h = 40, py = b.y + (TB - h)/2;
+  const itens = ['es', 'dm'].map(m => { const num = fmtSaldo(saldoVisto(m)), nw = Math.max(ctx.measureText(num).width, ctx.measureText('000').width); return { m, num, w:12 + 28 + 6 + nw + 12 }; });
+  const pw = itens[0].w + SP.xs + itens[1].w, px = dir ? x - pw : x; let cx = px;
+  for (const it of itens) { caixaPreta(cx, py, it.w, h); moeda(it.m, cx + 12 + 14, py + h/2, 13); txtV(it.num, cx + 12 + 28 + 6, py + h/2 + 1, 28, { box:b }); UI[it.m === 'es' ? 'saldoPos' : 'saldoPosDm'] = [cx + 26, py + h/2]; cx += it.w + SP.xs; }
   if (mais) { const hr = R(px, b.y, pw, TB); reg('btn', hr, { box:b, hit:true, label:'saldo (comprar diamantes)' }); addHit(hr.x + hr.w/2, hr.y + hr.h/2, hr.w, hr.h, () => { UI.aba = 'diamantes'; UI.modal = null; if (UI.screen !== 'loja') go('loja'); }); }
-  else reg('img', R(px, py, pw, h), { box:b, label:'saldo' }); UI.saldoPos = [px + 29, py + h/2]; return pw; }
+  else reg('img', R(px, py, pw, h), { box:b, label:'saldo' }); return pw; }
 // marca verde no canto de um botão: "!" ou a quantidade de prêmios para pegar
 function marca(x, y, s, b, k = 1) { const rr = (s.length > 1 ? 17 : 14)*k, p = 1 + .04*Math.sin(UI.t*6); ctx.save(); ctx.translate(x, y); ctx.scale(p, p);
   ctx.beginPath(); ctx.arc(0, 1.5, rr, 0, 7); ctx.fillStyle = 'rgba(10,40,20,.3)'; ctx.fill(); const g = ctx.createLinearGradient(0, -rr, 0, rr); g.addColorStop(0, '#5cf07a'); g.addColorStop(1, '#22b245');
@@ -2245,7 +2246,7 @@ function trilhaPill(x, y, w, b) { const h = 42, py = y - 6 + (TB - h)/2, T = PRO
   const k = Math.min(1, T.xp/T.xpMax); if (k > 0) { ctx.beginPath(); ctx.roundRect(bx, cyy - 5, Math.max(10, bw*k), 10, 5); const g = ctx.createLinearGradient(0, cyy - 5, 0, cyy + 5); g.addColorStop(0, '#ffe766'); g.addColorStop(1, '#ffae1a'); ctx.fillStyle = g; ctx.fill(); } ctx.restore();
   txtV(txt, tx, cyy + 1, 22, { leve:true, box:b });
   const pz = PROG.premioNivel(T.nivel + 1), p = 1 + .03*Math.sin(UI.t*4);
-  if (prontos) marca(pr + 13, cyy, String(prontos), b); else { ctx.save(); ctx.translate(pr + 13, cyy); ctx.scale(p, p); if (pz.tipo === 'presente') presente(0, 3, 11); else gem(0, 0, 12); ctx.restore(); }
+  if (prontos) marca(pr + 13, cyy, String(prontos), b); else { ctx.save(); ctx.translate(pr + 13, cyy); ctx.scale(p, p); if (pz.tipo === 'presente') presente(0, 3, 11); else ess(0, 0, 12); ctx.restore(); }
   addHit(x + w/2, cyy, w, TB, () => go('trilha')); reg('btn', R(x, cyy - TB/2, w, TB), { box:b, hit:true, label:'trilha' }); }
 function altoFalante(cx, cy, s, mudo) { ctx.save(); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#fff'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   const x = cx - s*.55; ctx.beginPath(); ctx.moveTo(x - s*.45, cy - s*.32); ctx.lineTo(x - s*.05, cy - s*.32); ctx.lineTo(x + s*.45, cy - s*.75); ctx.lineTo(x + s*.45, cy + s*.75); ctx.lineTo(x - s*.05, cy + s*.32); ctx.lineTo(x - s*.45, cy + s*.32); ctx.closePath(); ctx.fill();
@@ -2316,7 +2317,7 @@ function drawFds(b) { const e = PROG.fds(), cerco = e.tipo === 'cerco', d = PROG
     if (cerco) { dlabel(PROG.NIVEIS_CERCO[i].nome, R(x - 80, y2, 160, 30), 26, { box:b, fill: ganho || atual ? '#ffffff' : '#b9b4c6' }); y2 += 32; }
     const pr = cerco ? PROG.NIVEIS_CERCO[i].cr : PROG.TORNEIO_PREMIO[i]; ctx.save();   /* prêmio ganho fica na cor normal: o visto no disco já diz que foi recebido */
     if (pr === 'p') { presente(x, y2 + 16, 13); reg('img', R(x - 18, y2, 36, 34), { box:b, label:'prêmio presente' }); }
-    else { ctx.font = `400 24px ${FD}`; const s = String(pr), w = 26 + 4 + ctx.measureText(s).width, gx = x - w/2; gem(gx + 13, y2 + 16, 12); reg('img', R(gx, y2 + 3, 26, 26), { box:b, label:'cristal' }); dlabel(s, R(gx + 30, y2, w - 30 + 4, 32), 24, { align:'left', box:b, fill:'#8fe0ff' }); }
+    else { ctx.font = `400 24px ${FD}`; const s = String(pr), w = 26 + 4 + ctx.measureText(s).width, gx = x - w/2; ess(gx + 13, y2 + 16, 12); reg('img', R(gx, y2 + 3, 26, 26), { box:b, label:'essência' }); dlabel(s, R(gx + 30, y2, w - 30 + 4, 32), 24, { align:'left', box:b, fill:'#d9a6ff' }); }
     ctx.restore(); }
   // painel da próxima partida
   const r = R(b.x, py, b.w, PH); painel(r); const ax = r.x + SP.md + 48, bw = 250, tx = ax + 48 + SP.md, tw = r.x + r.w - bw - 2*SP.md - tx;
@@ -2375,7 +2376,7 @@ function menuVida(t, zoom) { const q = (t/MENU_P) % 1, [mx, my] = coverPt(MAGO_P
     if (nf > .05) { ctx.save(); ctx.translate(hx, hy); ctx.scale(nf, nf); ctx.translate(-hx, -hy); nuvem(); ctx.lineWidth = 8; ctx.strokeStyle = '#1b1030'; ctx.stroke(); nuvem(); ctx.fillStyle = '#efeae2'; ctx.fill(); ctx.restore(); }   /* a nuvem inteira encolhe até sumir: sem transparência, sem anéis */   /* contorno só por fora: uma nuvem, não bolhas */
     ctx.restore(); } }
 // meta da próxima estrela (as estrelas saem de 4, 8 e 12 ondas)
-const temAfford = () => LOJA.filter(it => lojaLv(it.id) < it.preco.length && cristais() >= it.preco[lojaLv(it.id)]).length;   // itens que dá para comprar agora
+const temAfford = () => LOJA.filter(it => lojaLv(it.id) < it.preco.length && !faltaPartidas(it) && essencia() >= it.preco[lojaLv(it.id)]).length;   // itens que dá para comprar agora
 const jogarAgora = () => { emPartida() ? go('game') : jogarModo(); };
 const icPlacar = s => { icUI(quadro('trofeu', 'trofeu_brilho', 4.2, .45, 2.1), 0, 0, s*1.05, 'trofeu'); faisca(s*.3, -s*.3, s*.28, ((UI.t + 2.1) % 4.2)/.45); },
   icAjuda = s => icUI('ajuda', 0, 0, s*1.05, 'ajuda'),   /* o livro fica parado: a troca seca para o aberto parecia defeito */
@@ -2489,13 +2490,13 @@ function mbJogar(r, z) { const going = emPartida(), f = btn3d(r, BT.amarelo, jog
 function mbTopo(b, alto) { if (alto) { ctx.save(); ctx.translate(b.x, b.y); ctx.scale(1.75, 1.75); topo(R(0, 0, b.w/1.75, b.h/1.75), 'Montar defesa'); ctx.restore(); return 112; } topo(b, 'Montar defesa'); return TB; }
 const mbB = () => { const alto = UV[3] - UV[1] > 1300, x = UV[0] + UI.inL + SP.md, w = UV[2] - UV[0] - UI.inL - UI.inR - 2*SP.md; return [alto, alto ? R(x, UV[1] + 110, w, UV[3] - UV[1] - 220) : null, x, w]; };
 const vIt = q => LOJA.find(i => i.id === q || i.hab === q), vPreco = q => vIt(q).preco[0], vEst = q => { const D = MBT[mbTipo(q)]; return D.esc().includes(q) ? 'vai' : D.tem().includes(q) ? 'fora' : 'loja'; };
-const vDa = q => cristais() >= vPreco(q);   /* dá para comprar */
+const vDa = q => podePagar(vPreco(q));   /* dá para comprar */
 const vAviso = s => { MB.msg = { s, t:UI.t }; SFX.play('nega'); };
 function vBotao(r, s, z, cor, fn) { const f = btn3d(r, cor, fn, { group:'acao', label:'botão ' + s }), cx = f.x + f.w/2, cy = f.y + f.h/2; ctx.save(); ctx.beginPath(); ctx.roundRect(f.x, f.y, f.w, f.h, 6); ctx.clip(); ctx.translate(cx, cy); ctx.scale(f.w/f.h, 1); const g = ctx.createRadialGradient(0, 0, 0, 0, 0, f.h*.62); g.addColorStop(0, 'rgba(255,238,205,.95)'); g.addColorStop(.45, 'rgba(255,226,180,.7)'); g.addColorStop(1, 'rgba(255,214,160,0)'); ctx.fillStyle = g; ctx.fillRect(-f.h, -f.h, 2*f.h, 2*f.h); ctx.restore(); mbTx(s, cx, cy, z, { al:'center', f:FD, c:'#2a1608', sombra:'rgba(255,246,225,.6)', max:f.w - 24 }); }
 const vSom = () => SFX.play('toque');
 function vCadeado(x, y, e, c = '#ffffff') { ctx.save(); ctx.translate(x, y); ctx.scale(e, e); ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-5, 1); ctx.lineTo(-5, -4); ctx.arc(0, -4, 5, Math.PI, 0); ctx.lineTo(5, 1); ctx.stroke(); ctx.beginPath(); ctx.roundRect(-8, -1, 16, 12, 2.5); ctx.fill(); ctx.beginPath(); ctx.arc(0, 5, 2, 0, 7); ctx.fillStyle = '#1b2450'; ctx.fill(); ctx.restore(); }
 function vMais(x, y, s) { ctx.save(); ctx.beginPath(); ctx.arc(x, y, s/2, 0, 7); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.beginPath(); ctx.moveTo(x - s*.22, y); ctx.lineTo(x + s*.22, y); ctx.moveTo(x, y - s*.22); ctx.lineTo(x, y + s*.22); ctx.lineWidth = s*.14; ctx.lineCap = 'round'; ctx.strokeStyle = '#2b3570'; ctx.stroke(); ctx.restore(); }
-function vEtiq(q, xr, cy, z, al = 'right') { const p = vPreco(q), ok = cristais() >= p, w = mbLarg(String(p), z) + z*2.1, h = z*1.45, x = al === 'right' ? xr - w : al === 'center' ? xr - w/2 : xr; ctx.save(); ctx.beginPath(); ctx.roundRect(x, cy - h/2, w, h, h*.28); ctx.fillStyle = ok ? '#1d7a2c' : '#56617e'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.stroke(); ctx.restore(); gem(x + z*.75, cy, z*.46); mbTx(String(p), x + z*1.4, cy + 1, z); return w; }
+function vEtiq(q, xr, cy, z, al = 'right') { const p = vPreco(q), ok = essencia() >= p, w = mbLarg(String(p), z) + z*2.1, h = z*1.45, x = al === 'right' ? xr - w : al === 'center' ? xr - w/2 : xr; ctx.save(); ctx.beginPath(); ctx.roundRect(x, cy - h/2, w, h, h*.28); ctx.fillStyle = ok ? '#1d7a2c' : '#56617e'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.stroke(); ctx.restore(); ess(x + z*.75, cy, z*.46); mbTx(String(p), x + z*1.4, cy + 1, z); return w; }
 function vCorpo(r, q, est, rr, o = {}) { const [, , a, z] = MBD[q];
   if (est === 'loja') { ctx.save(); ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, rr); ctx.fillStyle = 'rgba(14,26,84,.5)'; ctx.fill(); ctx.restore(); ctx.save(); ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, rr); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.stroke(); ctx.restore(); return; }
   const fora = est === 'fora', p = fora ? 2 : est === 'sai' ? 2.5 + Math.sin(UI.t*6) : est === 'entra' ? 6 : 3; mbCorpo(r, fora ? vMix(a, '#8b93b8', .6) : a, fora ? vMix(z, '#4a5279', .7) : z, rr, { gx:o.gx ?? .5, gy:o.gy ?? .35, bc:fora ? 'rgba(255,255,255,.4)' : est === 'vai' ? '#8ff0a8' : '#ffffff', bw:p, dentro:() => { vArte(r, q, fora ? .5 : 1, o.lado); if (o.dentro) o.dentro(); } }); }
@@ -2532,15 +2533,14 @@ function vToque(q) { const t = mbTipo(q), e = vEst(q), tr = MB.troca; MB.msg = n
   if (e === 'vai') { const D = MBT[t]; if (D.esc().length <= 1) { vAviso(`Escolha pelo menos ${t === 'T' ? 'uma torre' : 'um poder'}`); return; } if (D.tem().length <= D.n) { vAviso(t === 'T' ? 'Libere outra torre para poder trocar' : 'Libere outro poder para poder trocar'); return; } mbTira(t, q); return; }
   if (e === 'fora') { if (t === 'P' && MBT.P.esc().length < MBT.P.n) MB.msg = { s:VL[q], t:UI.t }; if (!mbPoe(t, q)) { MB.troca = { t, entra:q }; vSom(); } return; }
   MB.compra = q; vSom(); }
-function vCompra() { const q = MB.compra, it = vIt(q), p = vPreco(q), t = mbTipo(q); if (cristais() < p) { SFX.play('nega'); return; } const cheia = MBT[t].esc().length >= MBT[t].n, L = SAVE.get('loja', {}), antes = MBT[t].esc().slice(); L[it.id] = 1; SAVE.set('loja', L); SAVE.set('cristais', cristais() - p); SAVE.set(MBT[t].ch, cheia ? antes : [...antes, q]); lojaSync(); SFX.play('compra'); MB.compra = null; if (cheia) MB.troca = { t, entra:q }; else MB.pulo = { k:q, t:UI.t }; }   /* comprou com vaga: já entra. Cheia: já pergunta quem sai */
+function vCompra(m = 'es') { const q = MB.compra, it = vIt(q), p = vPreco(q), t = mbTipo(q); if (!pode(m, p)) { SFX.play('nega'); return; } const cheia = MBT[t].esc().length >= MBT[t].n, L = SAVE.get('loja', {}), antes = MBT[t].esc().slice(); L[it.id] = 1; SAVE.set('loja', L); pagar(m, p); SAVE.set(MBT[t].ch, cheia ? antes : [...antes, q]); lojaSync(); SFX.play('compra'); MB.compra = null; if (cheia) MB.troca = { t, entra:q }; else MB.pulo = { k:q, t:UI.t }; }   /* comprou com vaga: já entra. Cheia: já pergunta quem sai */
 const vEstV = q => { const e = vEst(q), tr = MB.troca; return !tr ? e : tr.entra === q ? 'entra' : tr.t === mbTipo(q) && e === 'vai' ? 'sai' : e; };
 const vApaga = q => { const tr = MB.troca; if (MB.compra) return MB.compra !== q; if (!tr) return false; const e = vEstV(q); return e !== 'entra' && e !== 'sai'; };
 function vItem(q, r, k, fn, inc, gr) { const est = vEstV(q); ctx.save(); if (vApaga(q)) ctx.globalAlpha = .38; if (est === 'entra') { ctx.save(); ctx.shadowColor = 'rgba(255,255,255,.95)'; ctx.shadowBlur = 26*DPR; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.roundRect(r.x + 4, r.y + 4, r.w - 8, r.h - 8, 10); ctx.fill(); ctx.restore(); } fn(est); ctx.restore(); if (MB.compra === q) mbInc(r, () => { ctx.beginPath(); ctx.roundRect(r.x - 1, r.y - 1, r.w + 2, r.h + 2, 11); ctx.lineWidth = 4; ctx.strokeStyle = '#ffffff'; ctx.stroke(); }, inc ? undefined : 0); mbHit(r, () => vToque(q), 'cartão ' + MBD[q][0], 'cartao' + (gr || 0)); }
 function vRod(r, alto, k) { const q = MB.compra, tr = MB.troca, bh = alto ? 116 : 84, z = alto ? 50 : 34, y1 = r.y + r.h/2;
-  if (q) { const p = vPreco(q), fal = p - cristais(), is = alto ? 150 : 78, yt = alto ? r.y + 88 : y1 + 2, tx = r.x + is + 16, bw = alto ? r.w/2 - 10 : 214, by = alto ? r.y + r.h - bh - 8 : y1 - bh/2, xb = alto ? r.x : r.x + r.w - 2*bw - 12, wt = (alto ? r.x + r.w : xb) - tx - 14; mbIc(q, r.x + is/2, yt, is); mbTx(MBD[q][0], tx, yt - (alto ? 44 : 27), 30*k, { max:wt }); mbLinhas(VL[q], 21.5*k, wt).slice(0, 2).forEach((l, i) => mbTx(l, tx, yt + (alto ? 4 : 3) + i*26*k, 21.5*k, { w:600, max:wt }));
-    const zz = z*.8, ok = fal <= 0, rb = R(xb, by, bw, bh); if (ok) { const f = btn3d(rb, BT.verde, vCompra, { group:'acao', label:'botão Comprar' }), s = `Comprar ${p}`, w = mbLarg(s, zz, FD, 400) + zz*1.15, x0 = f.x + (f.w - w)/2; mbTx(s, x0, f.y + f.h/2, zz, { f:FD }); gem(x0 + w - zz*.4, f.y + f.h/2, zz*.5); }
-    else { const zf = 21.5*k, xf = tx + mbLarg(MBD[q][0], 30*k) + 14*k, yf = yt - (alto ? 44 : 27), s = `Faltam ${fal}`, w = mbLarg(s, zf) + zf*2.25; ctx.save(); ctx.beginPath(); ctx.roundRect(xf, yf - zf*.72, w, zf*1.44, zf*.72); ctx.fillStyle = '#56617e'; ctx.fill(); ctx.restore(); mbTx(s, xf + zf*.55, yf + 1, zf); gem(xf + w - zf*1.05, yf, zf*.45); vBotao(rb, 'Ir à loja', zz, BT.amarelo, () => { MB.compra = null; UI.aba = MBT[mbTipo(q)].loja; UI.modal = null; go('loja'); }); }
-    vBotao(R(xb + bw + 12, by, bw, bh), 'Cancelar', zz, BT.madeira, () => { MB.compra = null; }); return true; }
+  if (q) { const p = vPreco(q), is = alto ? 150 : 78, yt = alto ? r.y + 88 : y1 + 2, tx = r.x + is + 16, pw = alto ? (r.w - 12)*2/3 : 330, cw = (pw - SP.xs)/2, by = alto ? r.y + r.h - bh - 8 : y1 - bh/2, xb = alto ? r.x : r.x + r.w - pw - cw - 12, wt = (alto ? r.x + r.w : xb) - tx - 14; mbIc(q, r.x + is/2, yt, is); mbTx(MBD[q][0], tx, yt - (alto ? 44 : 27), 30*k, { max:wt }); mbLinhas(VL[q], 21.5*k, wt).slice(0, 2).forEach((l, i) => mbTx(l, tx, yt + (alto ? 4 : 3) + i*26*k, 21.5*k, { w:600, max:wt }));
+    precoDuplo(R(xb, by, pw, bh), p, vCompra, { chave:'montar' + q, group:'preço da compra', label:'botão Comprar' });
+    vBotao(R(xb + pw + 12, by, cw, bh), 'Cancelar', z*.8, BT.madeira, () => { MB.compra = null; }); return true; }
   if (tr) { const bw = alto ? 380 : 230, s = vPerg(tr); if (alto) { mbTx(s, r.x + r.w/2, r.y + 66, 46, { al:'center', f:FD, max:r.w }); vBotao(R(r.x + (r.w - 520)/2, r.y + r.h - bh - 8, 520, bh), 'Cancelar', z, BT.madeira, () => { MB.troca = null; }); } else { mbTx(s, r.x + 4, y1, 32, { f:FD, max:r.w - bw - 24 }); vBotao(R(r.x + r.w - bw, y1 - bh/2, bw, bh), 'Cancelar', z, BT.madeira, () => { MB.troca = null; }); } return true; }
   return false; }
 const mbArt2 = q => (['mira', 'meteoro', 'tempo', 'bencao'].includes(q) ? 'a ' : 'o ') + MBD[q][0];
@@ -2549,7 +2549,7 @@ const vMsg = () => MB.msg && UI.t - MB.msg.t < 2.6 ? MB.msg.s : null;
 function vFundo(b, alto) { C = CLOJA; fundoC(); C = null; ctx.save(); const W = UV[2] - UV[0], H = UV[3] - UV[1], cx = UV[0] + W/2, cy = UV[1] + H*.42, g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(W, H)*.6); g.addColorStop(0, 'rgba(110,190,255,.42)'); g.addColorStop(.55, 'rgba(40,90,210,.1)'); g.addColorStop(1, 'rgba(8,14,60,.6)'); ctx.fillStyle = g; ctx.fillRect(UV[0], UV[1], W, H); ctx.fillStyle = 'rgba(8,12,44,.5)'; ctx.fillRect(UV[0], UV[1], W, b.y - UV[1] + (alto ? 116 : TB + 4)); ctx.restore(); return mbTopo(b, alto); }
 function vPeFundo(y) { ctx.save(); const g = ctx.createLinearGradient(0, y - 12, 0, y); g.addColorStop(0, 'rgba(4,8,36,0)'); g.addColorStop(1, 'rgba(4,8,36,.4)'); ctx.fillStyle = g; ctx.fillRect(UV[0], y - 12, UV[2] - UV[0], 12); const h = ctx.createLinearGradient(0, y, 0, UV[3]); h.addColorStop(0, '#22327c'); h.addColorStop(1, '#0c1336'); ctx.fillStyle = h; ctx.fillRect(UV[0], y, UV[2] - UV[0], UV[3] - y); ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fillRect(UV[0], y, UV[2] - UV[0], 2); ctx.restore(); }
 function vAbas(xr, cy, k, semN) { let x = xr; for (const t of ['P', 'T']) { const D = MBT[t], z = 27*k, s = semN ? D.nome : `${D.nome} ${D.esc().length}/${D.n}`, w = Math.max(...['T', 'P'].map(j => mbLarg(semN ? MBT[j].nome : `${MBT[j].nome} ${MBT[j].esc().length}/${MBT[j].n}`, z, FD, 400))) + 34*k, h = 50*k, on = MB.aba === t; if (on) { ctx.save(); ctx.beginPath(); ctx.roundRect(x - w, cy - h/2, w, h, 10*k); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.restore(); } mbTx(s, x - w/2, cy, z, { al:'center', f:FD, c:on ? '#1b2a6b' : '#ffffff', sombra:on ? 0 : undefined }); mbHit(R(x - w, cy - 30*k, w, 76*k), () => { MB.aba = t; MB.troca = MB.compra = MB.msg = null; vSom(); }, 'aba ' + D.nome, 'abas'); x -= w + 6*k; } return x; }
-const vSaldo = (xr, cy, z) => { const s = String(cristais()), w = mbLarg(s, z) + z*1.5; mbTx(s, xr, cy, z, { al:'right' }); gem(xr - w + z*.55, cy, z*.5); return xr - w; };
+const vSaldo = (xr, cy, z) => { let x = xr; for (const m of ['dm', 'es']) { const s = fmtSaldo(saldoDe(m)), w = mbLarg(s, z) + z*1.5; mbTx(s, x, cy, z, { al:'right' }); moeda(m, x - w + z*.55, cy, z*.5); x -= w + z*.6; } return x + z*.6; };
 const vFecha = () => addHit(UW/2, UH/2, UW*4, UH*8, () => { if (MB.troca || MB.compra) vSom(); MB.troca = MB.compra = null; });
 function drawMontar(b0) { ctx.save(); const [alto, ba, x, w] = mbB(), b = alto ? ba : R(x, b0.y, w, b0.h), k = alto ? 1.5 : 1, CB = vFundo(b, alto), t = MB.aba, D = MBT[t], tr = MB.troca; if (alto) { vSaldo(b.x + b.w - 6, b.y + CB/2, 44); vAbas(b.x + b.w, b.y + CB + 52, 1.5, true); } else { const xa = vAbas(b.x + b.w, b.y + CB/2, 1, true); vSaldo(xa - 14, b.y + CB/2, 26); }
   const vs = alto ? 136 : 80, y0 = b.y + CB + (alto ? 112 : 16), BH = alto ? 2*vs + 160 : vs + 36, by = b.y + b.h - BH, cols = alto ? 2 : t === 'T' ? 3 : 4, rows = Math.ceil(D.todos.length/cols), g = alto ? 24 : 16, hh = Math.min(400, (by - 28 - y0 - (rows - 1)*g)/rows), cw = (b.w - (cols - 1)*g - 8)/cols, tn = t === 'P', nz = tn ? Math.min(26*k, mbNz(D.todos, 26*k, cw - 24*k)) : Math.max(21.5*k, mbNz(D.todos, 27*k, cw*.56 - 52*k));
@@ -2576,17 +2576,18 @@ function drawMissoes(b) { topo(b, 'Missões do dia'); const L = PROG.missoes(), 
       folga = Math.max(0, (livre - s - SP.md - LH*TL.length)/2), ay = top0 + folga + s/2, ty = ay + s/2 + SP.md;   /* arte e texto juntos, centrados entre o nível e a barra */
     const ax = r.x + pad + s/2 + 4; artMissao(m, ax, ay, s); reg('img', R(ax - s/2, ay - s/2, s, s), { box:b, label:'arte da missão' });
     { const px = r.x + pad + s + SP.md + 4, pw = r.x + r.w - pad - px, y1 = ay - 15, y2 = ay + 15;   /* prêmio ao lado da arte: diamantes em cima, XP (ou presente) embaixo */
-      const feito = m.pega, cinza = '#8d8a96'; ctx.save(); if (feito) ctx.globalAlpha = .45; gem(px + 12, y1, 12); ctx.restore(); dlabel(String(m.premio), R(px + 28, y1 - 15, pw - 28, 30), 22, { align:'left', fill: feito ? cinza : undefined, box:b, parent:true });   /* pego (e pegando): prêmio todo em cinza-pedra */
+      const feito = m.pega, cinza = '#8d8a96'; ctx.save(); if (feito) ctx.globalAlpha = .45; ess(px + 12, y1, 12); ctx.restore(); dlabel(String(m.premio), R(px + 28, y1 - 15, pw - 28, 30), 22, { align:'left', fill: feito ? cinza : undefined, box:b, parent:true });   /* pego (e pegando): prêmio todo em cinza-pedra */
       ctx.save(); if (feito) ctx.globalAlpha = .45;   /* pego: prêmio apagado; pegando: as duas linhas saem juntas */
       if (m.presente) iconFit('presente', px + 12, y2, 26); else star(px + 12, y2, 12); ctx.restore();
-      dlabel(m.presente ? '+1' : `+${m.xp} XP`, R(px + 28, y2 - 15, pw - 28, 30), 22, { align:'left', fill: feito ? cinza : '#ffd23f', box:b, parent:true }); }
+      if (!m.dm) dlabel(m.presente ? '+1' : `+${m.xp} XP`, R(px + 28, y2 - 15, pw - 28, 30), 22, { align:'left', fill: feito ? cinza : '#ffd23f', box:b, parent:true });
+      else { ctx.save(); if (feito) ctx.globalAlpha = .45; gem(px + 38, y2, 11); ctx.restore(); dlabel(String(m.dm), R(px + 52, y2 - 15, pw - 52, 30), 22, { align:'left', fill: feito ? cinza : '#8fe0ff', box:b, parent:true }); } }
     TL.forEach((tl, j) => label(tl, R(r.x + pad, ty + j*LH, r.w - 2*pad, LH), TZ, { weight:700, box:b }));   /* texto corrido: Signika, como o Para */
     { ctx.font = `400 22px ${FD}`; const nw = Math.ceil(ctx.measureText(`${m.max}/${m.max}`).width) + 6;   /* número ao lado: o fim do preenchimento fica sempre à vista */
       barraProg(R(barr.x, barr.y, barr.w - nw - SP.sm, barr.h), m.n/m.max, b, '', ok); dlabel(`${m.n}/${m.max}`, R(barr.x + barr.w - nw, barr.y - 2, nw, barr.h + 4), 22, { align:'right', box:b }); }
     const py = barr.y;
     if (m.pega) { const f = btn3d(br, BT.roxo); dlabel('Pego ✓', R(f.x, f.y, f.w, f.h), 28, { box:b, parent:true }); return; }
-    if (ok) { const f = btn3d(br, BT.verde, () => { const antes = cristais(), p = PROG.pegarMissao(i); if (!p) return;
-        UI.saldoAnim = { de:antes, t:0, atraso:.6 }; UI.voo = { t:0, n:6 + Math.round(p.d/10), x0:f.x + f.w/2, y0:f.y }; UI.xpVoo = { t:0, i, x:r.x + r.w*.68, y:ay + 40, p };   /* sobe do prêmio (estrela + XP) */ SFX.play('moedas'); SFX.play('voo'); },
+    if (ok) { const f = btn3d(br, BT.verde, () => { const antes = essencia(), p = PROG.pegarMissao(i); if (!p) return;
+        UI.saldoAnim = { de:antes, m:'es', t:0, atraso:.6 }; UI.voo = { t:0, m:'es', n:Math.min(14, 6 + Math.round(p.d/20)), x0:f.x + f.w/2, y0:f.y }; UI.xpVoo = { t:0, i, x:r.x + r.w*.68, y:ay + 40, p };   /* sobe do prêmio (estrela + XP) */ SFX.play('moedas'); SFX.play('voo'); },
         { box:b, group:'missao', label:'botão pegar' }); dlabel('Pegar', R(f.x, f.y, f.w, f.h), 30, { box:b, parent:true }); return; }
     if (troca && !m.semana) { const f = btn3d(br, BT.madeira, () => { if (PROG.trocar(i)) SFX.play('toque'); }, { box:b, group:'missao', label:'botão trocar' }); dlabel('Trocar grátis', R(f.x, f.y, f.w, f.h), 24, { box:b, parent:true }); return; }
     if (m.semana) { torto(br, () => { ctx.save(); ctx.beginPath(); ctx.roundRect(br.x + 1.5, br.y + 1.5, br.w - 3, br.h - 3, 8); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,210,63,.55)'; ctx.setLineDash([10, 7]); ctx.stroke(); ctx.restore(); });   /* ativa: etiqueta tracejada, não botão cinza (cinza = feito) */
@@ -2618,8 +2619,9 @@ function drawTrilha(b) { topo(b, 'Trilha do mago', () => { UI.trOff = 0; go('men
   for (let i = 0; i < N; i++) { const n = n0 + i, r = R(x0 + i*(cw + SP.md), cy, cw, h), pr = PROG.premioNivel(n), pego = T.pegos.includes(n), pronto = n <= T.nivel && !pego;
     painel(r); dlabel(`Nível ${n}`, R(r.x + SP.md, r.y + SP.md, r.w - 2*SP.md, 36), 30, { box:b });
     const s = Math.min(90, h - 36 - 64 - 4*SP.md), ix = r.x + r.w/2, iy = r.y + SP.md + 36 + SP.md + s/2;
-    if (pr.tipo === 'presente') { presente(ix, iy - s*.16, s*.3); reg('img', R(ix - s*.36, iy - s*.48, s*.72, s*.6), { box:b, label:'prêmio' }); dlabel('Presente', R(r.x + SP.sm, iy + s*.18, r.w - 2*SP.sm, 34), 26, { box:b }); }
-    else { gem(ix, iy - s*.2, s*.3); reg('img', R(ix - s*.32, iy - s*.52, s*.64, s*.64), { box:b, label:'prêmio' }); dlabel(`+${pr.v}`, R(r.x, iy + s*.18, r.w, 34), 30, { box:b }); }
+    if (pr.tipo === 'presente') { presente(ix, iy - s*.16, s*.3); reg('img', R(ix - s*.36, iy - s*.48, s*.72, s*.6), { box:b, label:'prêmio' }); dlabel(pr.dm ? `Presente +${pr.dm} diam.` : 'Presente', R(r.x + SP.sm, iy + s*.18, r.w - 2*SP.sm, 34), 26, { box:b }); }
+    else { const L = pr.dm ? [['es', pr.v], ['dm', pr.dm]] : [['es', pr.v]], cw = r.w/L.length;
+      L.forEach(([m, v], k) => { const cx = r.x + cw*(k + .5), raio = s*(L.length > 1 ? .24 : .3); moeda(m, cx, iy - s*.2, raio); reg('img', R(cx - raio, iy - s*.2 - raio, raio*2, raio*2), { box:b, label:'prêmio' }); dlabel(`+${v}`, R(cx - cw/2 + 4, iy + s*.18, cw - 8, 34), 30, { box:b }); }); }
     const br = R(r.x + SP.md, r.y + r.h - 64 - SP.md, r.w - 2*SP.md, 64);
     if (pego) { const f = btn3d(br, BT.roxo); dlabel('Pego ✓', R(f.x, f.y, f.w, f.h), 28, { box:b, parent:true }); }
     else if (pronto) { const f = btn3d(br, BT.verde, () => { const p = PROG.pegarNivel(n); if (p) { SFX.play(p.tipo === 'presente' ? 'brilho' : 'moedas'); } }, { box:b, group:'trilha', label:'botão pegar' }); dlabel('Pegar', R(f.x, f.y, f.w, f.h), 30, { box:b, parent:true }); }
@@ -2636,9 +2638,9 @@ function drawPresente(b) { const P = UI.pres || (UI.pres = { p:null, t:0 }), t =
   if (d >= 0 && !P.som) { P.som = 1; SFX.play('brilho', { vary:0 }); }
   if (d <= .9) addHit(UW/2, UH/2, UW*2, UH*2, () => { P.t = UI.t - 2.4; });
   if (d > .08) { const v = d - .08, e = Caixas.volta(v/.45), sobe = Caixas.sai(v/.45), py = base - TAM*.6 - (base - TAM*.6 - (b.y + 118))*sobe + (v > .45 ? Math.sin(v*3)*5 : 0);
-    ctx.save(); ctx.translate(cx, py); ctx.scale(e, e); if (P.p.tipo === 'diamante') gem(0, 0, 56); else star(0, 0, 56, false); ctx.restore();
+    ctx.save(); ctx.translate(cx, py); ctx.scale(e, e); if (P.p.tipo === 'diamante') gem(0, 0, 56); else if (P.p.tipo === 'essencia') ess(0, 0, 56); else star(0, 0, 56, false); ctx.restore();
     reg('img', R(cx - 60, b.y + 58, 120, 120), { box:b, label:'prêmio' });
-    if (v > .3) { const n = Math.round(P.p.v*Caixas.sai((v - .3)/.5)); dlabel(P.p.tipo === 'diamante' ? `+${n}` : `+${n} XP`, R(b.x, b.y + 180, b.w, 70), 64, { box:b, fill:'#ffd23f' }); } }
+    if (v > .3) { const n = Math.round(P.p.v*Caixas.sai((v - .3)/.5)); dlabel(P.p.tipo === 'xp' ? `+${n} XP` : `+${n}`, R(b.x, b.y + 180, b.w, 70), 64, { box:b, fill:'#ffd23f' }); } }
   if (d > .9) { const rr = R(cx - 180, b.y + b.h - 72, 360, 72), mais = PROG.presentes() > 0;
     const f = btn3d(rr, BT.amarelo, () => { if (mais) UI.pres = { p:null, t:0 }, UI.t = 0; else go('menu'); }, { box:b, group:'presente', label:'botão pegar' });
     dlabel(mais ? `Abrir o próximo (${PROG.presentes()})` : 'Pegar', R(f.x, f.y, f.w, f.h), 32, { box:b, parent:true }); } }
@@ -2668,7 +2670,7 @@ function drawSubida(b, P, t, cx, base, TAM) { const n = PROG.presentes(), muitos
 
 // abrir todos: os 5 maiores lado a lado, estourando em cascata; o total soma todos, mesmo os que não aparecem
 const somaTodos = (L, tipo) => L.reduce((a, p) => a + (p.tipo === tipo ? p.v : 0), 0);
-function drawTodos(b, P, k) { const R5 = P.r || (P.r = { L:[...P.todos].sort((a, c) => c.v - a.v).slice(0, 5), d:somaTodos(P.todos, 'diamante'), xp:somaTodos(P.todos, 'xp') }), L = R5.L, cx = b.x + b.w/2, base = b.y + b.h - 112, passo = Math.min(180, (b.w - 40)/L.length), TAM = Math.min(130, passo - 40), PASSO = .14, fim = Caixas.ESTOURO + (L.length - 1)*PASSO;
+function drawTodos(b, P, k) { const R5 = P.r || (P.r = { L:[...P.todos].sort((a, c) => c.v - a.v).slice(0, 5), d:somaTodos(P.todos, 'diamante'), e:somaTodos(P.todos, 'essencia'), xp:somaTodos(P.todos, 'xp') }), L = R5.L, cx = b.x + b.w/2, base = b.y + b.h - 112, passo = Math.min(180, (b.w - 40)/L.length), TAM = Math.min(130, passo - 40), PASSO = .14, fim = Caixas.ESTOURO + (L.length - 1)*PASSO;
   if (k <= fim + .2) addHit(UW/2, UH/2, UW*2, UH*2, () => { P.t = UI.t - fim - 1.5; });
   if (k >= Caixas.ESTOURO && !P.som) { P.som = 1; SFX.play('brilho', { vary:0 }); }
   L.forEach((p, i) => { const q = k - i*PASSO, n = Math.min(Caixas.TIPOS.indexOf(PROG.raridade(p)), Math.floor(q/.33));   /* primeiro os clarões de todos, depois os caixotes: os raios de um não passam por cima do vizinho */
@@ -2676,10 +2678,10 @@ function drawTodos(b, P, k) { const R5 = P.r || (P.r = { L:[...P.todos].sort((a,
   L.forEach((p, i) => { const x = cx + (i - (L.length - 1)/2)*passo, q = k - i*PASSO, v = q - Caixas.ESTOURO - .1;
     const alvo = Caixas.TIPOS.indexOf(PROG.raridade(p)), nivel = Math.max(0, Math.min(alvo, Math.floor(q/.33))), tipo = Caixas.TIPOS[nivel];   /* na cascata cada um também sobe de raridade antes de estourar */
     Caixas.abrindo(ctx, tipo, x, base, TAM, q, true); reg('img', R(x - TAM/2, base - TAM, TAM, TAM), { box:b, label:'presente' });
-    if (v > 0) { const e = Caixas.volta(v/.4), y = base - TAM - 74; ctx.save(); ctx.translate(x, y); ctx.scale(e, e); if (p.tipo === 'diamante') gem(0, 0, 28); else star(0, 0, 28, false); ctx.restore();
-      if (v > .25) dlabel(p.tipo === 'diamante' ? `+${p.v}` : `+${p.v} XP`, R(x - passo/2 + 4, y + 32, passo - 8, 38), 32, { box:b, fill:'#ffd23f' }); } });
-  if (k > fim + .2) { const v = Caixas.sai((k - fim - .2)/.5), partes = [R5.d && `${Math.round(R5.d*v)} diamantes`, R5.xp && `${R5.xp} XP`].filter(Boolean);
-    dlabel(`Total +${partes.join(' e +')}`, R(b.x + TB + SP.md, b.y, b.w - 2*(TB + SP.md), 64), 44, { box:b, fill:'#ffd23f' });
+    if (v > 0) { const e = Caixas.volta(v/.4), y = base - TAM - 74; ctx.save(); ctx.translate(x, y); ctx.scale(e, e); if (p.tipo === 'diamante') gem(0, 0, 28); else if (p.tipo === 'essencia') ess(0, 0, 28); else star(0, 0, 28, false); ctx.restore();
+      if (v > .25) dlabel(p.tipo === 'xp' ? `+${p.v} XP` : `+${p.v}`, R(x - passo/2 + 4, y + 32, passo - 8, 38), 32, { box:b, fill:'#ffd23f' }); } });
+  if (k > fim + .2) { const v = Caixas.sai((k - fim - .2)/.5), partes = [R5.e && `${Math.round(R5.e*v)} de essência`, R5.d && `${Math.round(R5.d*v)} diamantes`, R5.xp && `${R5.xp} XP`].filter(Boolean);
+    dlabel(`Total +${partes.length > 1 ? `${partes.slice(0, -1).join(', +')} e +${partes[partes.length - 1]}` : partes[0]}`, R(b.x + TB + SP.md, b.y, b.w - 2*(TB + SP.md), 64), 44, { box:b, fill:'#ffd23f' });
     if (P.todos.length > 5) dlabel(`O total inclui mais ${P.todos.length - 5} ${P.todos.length > 6 ? 'presentes' : 'presente'}`, R(b.x, b.y + 66, b.w, 34), 26, { box:b });
     const f = btn3d(R(cx - 180, b.y + b.h - 72, 360, 72), BT.amarelo, () => { UI.pres = null; go('menu'); }, { box:b, group:'presente', label:'botão pegar' });
     dlabel('Pegar', R(f.x, f.y, f.w, f.h), 32, { box:b, parent:true }); } }
@@ -2710,7 +2712,7 @@ function drawScreen() {
                   ['ic_gelo', 'Gelo deixa lento. Mira acerta longe.'],
                   ['up', 'Toque na torre: melhorar ou destruir.'],
                   ['coracao', 'As ondas não param. Aguente o máximo!'],
-                  ['ui_diamante', 'Boas jogadas dão cristais.']];
+                  ['essencia', 'Boas jogadas dão essência.']];
     const IH = 64, tip = ([ic, s]) => ({ h:IH, draw: (r, box) => { const ix = r.x + IH/2, iy = r.y + IH/2;
       if (['torre', 'fogo', 'gelo', 'mira'].includes(ic)) { const im = IM[ic === 'torre' ? 'torre' : ic + '3'], w = IH*im.width/im.height; ctx.drawImage(im, ix - w/2, r.y, w, IH); }
       else if (ic === 'up') { ctx.save(); ctx.translate(ix, iy); ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(22, 0); ctx.lineTo(9, 0); ctx.lineTo(9, 22); ctx.lineTo(-9, 22); ctx.lineTo(-9, 0); ctx.lineTo(-22, 0); ctx.closePath();
@@ -2853,16 +2855,17 @@ function topo(b, titulo, fn = () => go('menu')) { const rr = TB*.4, cx = b.x + T
   ctx.save(); ctx.filter = 'grayscale(1) brightness(1.75) contrast(1.1)'; icUI('voltar', cx - 1, cy, TB*.5); ctx.restore();
   reg('btn', R(b.x, b.y, TB, TB), { box:b, hit:true, label:'botão voltar' }); addHit(cx, cy, TB, TB, fn);
   return titulo ? dlabel(titulo, R(b.x + TB + SP.sm, b.y, Math.min(420, b.w - TB - SP.sm), TB), 40, { align:'left', box:b }) : 0; }
-// saldo de cristais (moeda de fora da partida) numa pílula clara; x é a borda esquerda, ou a direita se dir; devolve a largura
+// saldos das duas moedas de fora da partida; x é a borda esquerda, ou a direita se dir; devolve a largura
 // mais: + verde na ponta e a pílula inteira leva à aba Diamantes (como o + de moeda dos jogos de celular)
-function saldo(b, x, dir, mais) { if (!C) return saldoV(b, x, dir, mais); ctx.font = `400 36px ${FD}`; const num = milhar(saldoVisto()), PM = mais ? 40 + SP.xs : 0, pw = 52 + ctx.measureText(num).width + 36*.24 + SP.md + PM, px = dir ? x - pw : x, py = b.y + 8;
-  const a = UI.saldoAnim, pulo = a && a.t > a.atraso && a.t < a.atraso + .7 ? 1 + .08*Math.sin((a.t - a.atraso)/.7*Math.PI) : 1;
-  ctx.save(); ctx.translate(px + pw/2, b.y + TB/2); ctx.scale(pulo, pulo); ctx.translate(-px - pw/2, -b.y - TB/2);
-  pilulaD(px, py, pw, TB - 16);
-  gem(px + 18, b.y + TB/2, 24); dlabel(num, R(px + 46, b.y, pw - 46 - SP.sm - PM, TB), 36, { box:b, parent:true });
-  if (mais) { const f = btn3d(R(px + pw - 4 - 44, py + 2, 44, TB - 20), BT.verde); ctx.save(); ctx.translate(f.x + f.w/2, f.y + f.h/2); ctx.lineCap = 'round';
-    for (const [c, w] of [['#1b1030', 11], ['#ffffff', 5.5]]) { ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(9, 0); ctx.moveTo(0, -9); ctx.lineTo(0, 9); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke(); } ctx.restore(); }
-  ctx.restore(); UI.saldoPos = [px + 18, b.y + TB/2];
+function saldo(b, x, dir, mais) { if (!C) return saldoV(b, x, dir, mais); ctx.font = `400 32px ${FD}`; const py = b.y + 8, PM = mais ? 40 + SP.xs : 0, a = UI.saldoAnim;
+  const itens = ['es', 'dm'].map(m => { const num = fmtSaldo(saldoVisto(m)); return { m, num, w:46 + ctx.measureText(num).width + 32*.24 + SP.sm + (m === 'dm' ? PM : 0) }; });
+  const pw = itens[0].w + SP.xs + itens[1].w, px = dir ? x - pw : x; let cx = px;
+  for (const it of itens) { const pulo = a && a.m === it.m && a.t > a.atraso && a.t < a.atraso + .7 ? 1 + .08*Math.sin((a.t - a.atraso)/.7*Math.PI) : 1, pm = it.m === 'dm' ? PM : 0;
+    ctx.save(); ctx.translate(cx + it.w/2, b.y + TB/2); ctx.scale(pulo, pulo); ctx.translate(-cx - it.w/2, -b.y - TB/2);
+    pilulaD(cx, py, it.w, TB - 16); moeda(it.m, cx + 20, b.y + TB/2, 20); dlabel(it.num, R(cx + 40, b.y, it.w - 40 - SP.xs - pm, TB), 32, { box:b, parent:true });
+    if (pm) { const f = btn3d(R(cx + it.w - 4 - 40, py + 2, 40, TB - 20), BT.verde); ctx.save(); ctx.translate(f.x + f.w/2, f.y + f.h/2); ctx.lineCap = 'round';
+      for (const [c, w] of [['#1b1030', 11], ['#ffffff', 5.5]]) { ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(9, 0); ctx.moveTo(0, -9); ctx.lineTo(0, 9); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke(); } ctx.restore(); }
+    ctx.restore(); UI[it.m === 'es' ? 'saldoPos' : 'saldoPosDm'] = [cx + 20, b.y + TB/2]; cx += it.w + SP.xs; }
   if (mais) { const hr = R(px, b.y, pw, TB); reg('btn', hr, { box:b, hit:true, label:'saldo (comprar diamantes)' }); addHit(hr.x + hr.w/2, hr.y + hr.h/2, hr.w, hr.h, () => { UI.aba = 'diamantes'; UI.modal = null; if (UI.screen !== 'loja') go('loja'); }); }
   else reg('img', R(px, py, pw, TB - 16), { box:b, label:'saldo' }); return pw; }
 // fundo de cartão da loja: degradê da categoria, contorno, brilho no alto e sombra
@@ -2894,10 +2897,27 @@ function feito(br, t) { const f = btn3d(br, BT.roxo); ctx.save(); ctx.lineCap = 
   for (const [cc, lw] of [['#1b1030', 10], ['#8ef05a', 5]]) { ctx.beginPath(); ctx.moveTo(x0 + 2, mY); ctx.lineTo(x0 + 10, mY + 8); ctx.lineTo(x0 + 24, mY - 9); ctx.strokeStyle = cc; ctx.lineWidth = lw; ctx.stroke(); }
   ctx.restore(); dlabel(t, R(x0 + 34, f.y, w - 34, f.h), 28, { box:f, parent:true }); }
 // botão de preço em cristais (verde = dá; ardósia = falta)
-function precoCristal(br, c, pode, fn, o) { const f = btn3d(br, pode ? BT.verde : BT.ardosia, fn, o);
-  ctx.font = `400 40px ${FD}`; const t = String(c), w = 38 + SP.xs + ctx.measureText(t).width + 40*.24, x0 = f.x + (f.w - w)/2;
-  ctx.save(); if (!pode) { ctx.globalAlpha = .45; ctx.filter = 'saturate(.3)'; } gem(x0 + 19, f.y + f.h/2, 19); ctx.restore();
-  dlabel(t, R(x0 + 38 + SP.xs, f.y, w - 38 - SP.xs, f.h), 40, { fill: pode ? '#ffffff' : '#c3cad6', box:f, parent:true }); return f; }
+// preço em duas moedas, lado a lado: essência e diamante. Gastar diamante sempre pede um segundo toque (confirmar);
+// sem essência que chegue, o botão dela oferece completar com diamantes
+const moeda = (m, x, y, r) => m === 'es' ? ess(x, y, r) : gem(x, y, r);
+function ess(x, y, r) { iconFit('essencia', x, y, r*2.3); }
+const irDiamantes = () => { SFX.play('toque'); UI.aba = 'diamantes'; UI.modal = null; if (UI.screen !== 'loja') go('loja'); else UI.lojaAlvo = LOJA_SEC.diamantes; };
+function valorBtn(f, m, n, ok) { ctx.font = `400 34px ${FD}`; const t = String(milhar(n)), is = 30, tw = ctx.measureText(t).width + 34*.24, w = Math.min(f.w - 12, is + 4 + tw), x0 = f.x + (f.w - w)/2, xi = x0; ctx.save(); if (!ok) { ctx.globalAlpha = .75; ctx.filter = 'saturate(.35) brightness(1.5)'; } moeda(m, xi + is/2, f.y + f.h/2, is/2); ctx.restore();
+  dlabel(t, R(xi + is + 4, f.y, x0 + w - xi - is - 4, f.h), 34, { fill: ok ? '#ffffff' : '#c3cad6', box:f, parent:true }); }
+// o botão do "sim" mostra tudo o que vai sair: os diamantes e, para completar o preço, a essência que o jogador tem
+function simBtn(f, e, d) { const is = 26, p = e ? [['es'], [milhar(e)], [`+ ${d}`], ['dm']] : [['Sim'], [String(d)], ['dm']];
+  ctx.font = `400 30px ${FD}`; const larg = ([v]) => v === 'es' || v === 'dm' ? is : ctx.measureText(v).width + 30*.24, W = p.reduce((a, q) => a + larg(q), 0) + 4*(p.length - 1), k = Math.min(1, (f.w - 12)/W);
+  ctx.save(); ctx.translate(f.x + f.w/2, f.y + f.h/2); ctx.scale(k, k); let x = -W/2; for (const q of p) { const w = larg(q); if (q[0] === 'es' || q[0] === 'dm') moeda(q[0], x + w/2, 0, w/2); else { ctx.font = `400 30px ${FD}`; dlabel(q[0], R(x, -f.h/2, w, f.h), 30, {}); } x += w + 4; } ctx.restore(); }
+function precoDuplo(br, p, fn, o) { const a = UI.armado, agora = performance.now();
+  if (a && a.k === o.chave && agora - a.t < 3000 && agora - a.t >= 0) { const n = a.m === 'dm' ? custoDm(p) : faltaDm(p);
+    const nw = (br.w - SP.xs)*.32, nao = btn3d(R(br.x, br.y, nw, br.h), BT.madeira, () => { UI.armado = null; SFX.play('toque'); }, { ...o, label:`${o.label} (não)` }); dlabel('Não', R(nao.x + 2, nao.y, nao.w - 4, nao.h), 28, { box:nao, parent:true });
+    const f = btn3d(R(br.x + nw + SP.xs, br.y, br.w - nw - SP.xs, br.h), BT.verde, () => { if (performance.now() - a.t < 350) return; UI.armado = null; fn(a.m); }, { ...o, label:`${o.label} (sim)` });   /* um toque duplo sem querer não gasta */
+    simBtn(f, a.m === 'mix' ? essencia() : 0, n); return; }
+  const w = (br.w - SP.xs)/2;
+  ['es', 'dm'].forEach((m, i) => { const ok = pode(m, p), r = R(br.x + i*(w + SP.xs), br.y, w, br.h), arma = k => () => { UI.armado = { k:o.chave, m:k, t:performance.now() }; SFX.play('toque'); };
+    const toque = m === 'es' ? (ok ? () => fn('es') : pode('mix', p) ? arma('mix') : o.falta || (() => SFX.play('nega'))) : (ok ? arma('dm') : irDiamantes);
+    const f = btn3d(r, ok ? BT.verde : BT.ardosia, toque, { ...o, label:`${o.label} ${m === 'es' ? '(essência)' : '(diamante)'}` }); valorBtn(f, m, m === 'es' ? p : custoDm(p), ok); }); }
+function precoTravado(br, n, o) { const f = btn3d(br, BT.cinza, () => SFX.play('nega'), o); dlabel(`Faltam ${n} partidas`, R(f.x + SP.xs, f.y, f.w - 2*SP.xs, f.h), 28, { fill:'#c3cad6', box:f, parent:true }); }
 
 // ---- loja: em loja.js ----
 
@@ -3060,17 +3080,17 @@ function drawEnd() { const E = S.end; if (E && E.t < 0 && !E.won && S.gateFall >
   const s = .8 + .2*backOut(cl(t/.45)); ctx.translate(UW/2, UH/2); ctx.scale(s, s); ctx.translate(-UW/2, -UH/2); ctx.globalAlpha = cl(t/.2);
   const fd = E.fd, title = fd ? (E.won ? (fd.completo ? (E.des.cerco ? 'Cerco vencido!' : 'Torneio vencido!') : E.des.cerco ? `Nível ${E.des.nomeNivel} vencido!` : 'Vitória!')   /* o "N de 7" fica só no total, embaixo */ : fd.vidas ? 'Perdeu uma vida!' : 'Acabaram as vidas!') : E.des ? (E.won ? (E.des.fase ? `Fase ${E.des.fase} vencida!` : 'Desafio vencido!') : `O portão caiu na onda ${E.onda}!`) : E.won ? `Você venceu ${S.wave} ondas!` : `O portão caiu na onda ${E.onda}!`;
   // linhas: o que a partida conquistou (recorde, marco, chances); embaixo, grande, a onda alcançada
-  const LIN = fd ? [fd.premio && [E.des.cerco ? `Prêmio do nível ${E.des.nomeNivel}` : 'Prêmio do torneio', fd.premio.tipo === 'presente' ? 'Presente' : `+${fd.premio.v} cristais`], ['Vidas', { vidas:fd.vidas }], fd.acabou && ['Próximo evento', 'sexta às 18h']].filter(Boolean)   /* vidas em corações, como na tela do evento */
-    : E.des ? [[`Vencer as ${ondasDes()} ondas`, E.est3[0]], [E.des.fase && E.chances ? 'Portão firme · perdido com a chance' : `Portão firme · perdeu ${Math.round(S.danoPortao)} (máx. ${PROG.FIRME})`, E.est3[1]], [E.des.meta.txt, E.est3[2]], E.primeira && ['Primeira vitória neste desafio', `+${E.primeira} cristais`]].filter(Boolean)   /* desafio: uma linha por estrela */
-    : [['Recorde anterior', E.antes ? String(E.antes) : '–'], E.marco && [`Marco da onda ${E.marco}`, `+${CRISTAL.marco} cristais`]].filter(Boolean);
+  const LIN = fd ? [fd.premio && [E.des.cerco ? `Prêmio do nível ${E.des.nomeNivel}` : 'Prêmio do torneio', fd.premio.tipo === 'presente' ? 'Presente' : `+${fd.premio.v} de essência`], ['Vidas', { vidas:fd.vidas }], fd.acabou && ['Próximo evento', 'sexta às 18h']].filter(Boolean)   /* vidas em corações, como na tela do evento */
+    : E.des ? [[`Vencer as ${ondasDes()} ondas`, E.est3[0]], [E.des.fase && E.chances ? 'Portão firme · perdido com a chance' : `Portão firme · perdeu ${Math.round(S.danoPortao)} (máx. ${PROG.FIRME})`, E.est3[1]], [E.des.meta.txt, E.est3[2]], E.primeira && ['Primeira vitória neste desafio', `+${E.primeira} de essência`], E.gf && E.gf.dm && ['Prêmio do capítulo', `+${E.gf.dm} diamantes`]].filter(Boolean)   /* desafio: uma linha por estrela */
+    : [['Recorde anterior', E.antes ? String(E.antes) : '–'], E.marco && [`Marco da onda ${E.marco}`, `+${CRISTAL.marco} essência · +${CRISTAL.marcoDm} diam.`]].filter(Boolean);
   if (E.miss) { if (!E.des && LIN.length > 1) LIN.shift();   /* com marco, o recorde anterior sai (o troféu do canto já mostra): o placar cabe no 568 */
     LIN.push([`Missão: ${E.miss.txt}`, E.miss.ok ? 'Completa!' : `${E.miss.n}/${E.miss.max}`, E.miss.ok]); }
   if (E.jogN) { const M = E.des ? 5 : 2;   /* passo 6: boas jogadas. A tela tem lugar para M linhas (2 no sem fim, que tem as melhorias embaixo) */
     if (!E.des && LIN.length >= M && LIN[0][0] === 'Recorde anterior') LIN.shift();   /* o troféu do canto já mostra o recorde */
-    if (LIN.length < M) LIN.push([`Boas jogadas · ${E.jogN}${E.jogN > JOG.max ? ` (máx. ${JOG.max})` : ''}`, E.jogCr ? `+${E.jogCr} cristais` : '–']); }   /* sem lugar: os cristais entram no total (e cada jogada apareceu na hora) */   /* a missão aparece só aqui (o HUD da partida não mostra) */   /* uma linha só: recorde e, se houver, o marco ao lado */
+    if (LIN.length < M) LIN.push([`Boas jogadas · ${E.jogN}${E.jogN > JOG.max ? ` (máx. ${JOG.max})` : ''}`, E.jogCr ? `+${E.jogCr} de essência` : '–']); }   /* sem lugar: os de essência entram no total (e cada jogada apareceu na hora) */   /* a missão aparece só aqui (o HUD da partida não mostra) */   /* uma linha só: recorde e, se houver, o marco ao lado */
   const cell = (i, r, box) => { if (!LIN[i]) return; const [k, v, ok] = LIN[i]; ctx.save(); ctx.globalAlpha *= cl((t - Tm.line - i*Tm.lineGap)/.25);
     label(k, R(r.x, r.y, r.w*(ok === undefined ? .62 : .78), r.h), 24, { align:'left', box }); if (v && v.vidas !== undefined) { const vw = PROG.VIDAS*32 - 6, vx = r.x + r.w - vw; vidasFds(vx, r.y + r.h/2, v.vidas, 26); reg('img', R(vx, r.y + r.h/2 - 13, vw, 26), { box, label:'vidas' }); ctx.restore(); return; }   /* a missão tem texto longo e valor curto */ if (typeof v === 'boolean') { const sx = r.x + r.w - 16, sy = r.y + r.h/2; ctx.save(); if (!v) ctx.globalAlpha *= .22; star(sx, sy, 15); ctx.restore(); reg('img', R(sx - 16, sy - 16, 32, 32), { box, label:'estrela' }); }   /* estrela ganha cheia; a que faltou, apagada */
-    else label(v, R(r.x + r.w*.64, r.y, r.w*.36, r.h), 26, v[0] === '+' ? { align:'right', fill:'#8fe0ff', stroke:'#1b1030', box } : ok ? { align:'right', fill:'#7dff8a', stroke:'#1b1030', box } : { align:'right', fill:'#ffffff', box });   /* cristais em ciano, como na faixa de baixo */ ctx.restore(); };   /* neutro: o destaque é da onda alcançada */
+    else label(v, R(r.x + r.w*.64, r.y, r.w*.36, r.h), 26, v[0] === '+' ? { align:'right', fill:/diamante/.test(v) ? '#8fe0ff' : '#d9a6ff', stroke:'#1b1030', box } : ok ? { align:'right', fill:'#7dff8a', stroke:'#1b1030', box } : { align:'right', fill:'#ffffff', box });   /* de essência em ciano, como na faixa de baixo */ ctx.restore(); };   /* neutro: o destaque é da onda alcançada */
   const total = { h:48, draw: (r, box) => { ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(r.x, r.y, r.w, 3); if (t < Tm.total) return; const v = Math.round((fd ? (E.des.cerco ? fd.nivel : fd.vit) : E.des ? E.nEst : E.onda)*ease(cl((t - Tm.total)/Tm.count)));
     label(fd ? (E.des.cerco ? 'Níveis vencidos' : 'Vitórias') : E.des ? (E.chances ? 'Estrelas · 1 chance' : 'Estrelas') : E.chances ? `Onda alcançada · ${E.chances > 1 ? E.chances + ' chances' : '1 chance'}` : 'Onda alcançada', R(r.x, r.y + 4, r.w*.6, r.h - 4), 28, { align:'left', box }); if (E.gf && E.gf.novas && !E.chances) label(`+${E.gf.novas} ${E.gf.novas > 1 ? 'novas' : 'nova'}`, R(r.x + 126, r.y + 4, r.w*.3, r.h - 4), 24, { align:'left', weight:700, fill:'#ffd23f', stroke:'#1b1030', box });   /* estrelas novas em dourado, ao lado do total */
     label(fd ? `${v} de ${E.des.cerco ? PROG.NIVEIS_CERCO.length : PROG.TORNEIO_PREMIO.length}` : E.des ? `${v} de 3` : String(v), R(r.x + r.w*.6, r.y + 2, r.w*.4, r.h), 40, { align:'right', fill:INK2, box }); } };
@@ -3080,47 +3100,47 @@ function drawEnd() { const E = S.end; if (E && E.t < 0 && !E.won && S.gateFall >
   // melhorias para comprar já aqui: o jogador acabou de perder e vê o que o deixa mais forte na próxima
   const melhorias = !E.des && E.sug.length && {   /* no desafio, o fim mostra as estrelas no lugar das melhorias */ h:SP.sm*2 + 28 + SP.xs + 64 + 6, draw: r => { if (t < Tm.total) return; ctx.save(); ctx.globalAlpha *= cl((t - Tm.total - .3)/.3);
     const its = E.sug.map(id => LOJA.find(it => it.id === id)), rs = fileira(R(r.x + (r.w - 780)/2, r.y, Math.min(r.w, 780), r.h), its.length, 300, r.h, SP.md);   /* mesma largura do painel de pontos */
-    its.forEach((it, i) => { const c = rs[i], lv = lojaLv(it.id), max = lv >= it.preco.length, pr = it.preco[lv], pode = !max && cristais() >= pr, P = SP.sm, [c0, c1] = LCOR[it.aba];
+    its.forEach((it, i) => { const c = rs[i], lv = lojaLv(it.id), max = lv >= it.preco.length, pr = it.preco[lv], P = SP.sm, [c0, c1] = LCOR[it.aba];
       const fl = E.compra && E.compra.id === it.id && E.compra.t < .6 ? .6*(1 - E.compra.t/.6) : 0;
       cartaoLoja(R(c.x, c.y, c.w, c.h - 6), c0, c1, fl); reg('card', R(c.x, c.y, c.w, c.h - 6), { box:b, group:'melhoria', label:`melhoria ${it.nome}` });
-      const ib = R(c.x + P, c.y + P, c.w - 2*P, c.h - 6 - 2*P), is = 62, NH = 28;   /* nome em cima da carta inteira; ícone menor ao lado do preço */
-      label(CURTO[it.id] || it.nome, R(ib.x, ib.y, ib.w, NH), 22, { align:'center', box:ib, parent:true });
-      iconeItem(it, ib.x + is/2, ib.y + NH + SP.xs + 32, is*.92); reg('img', R(ib.x, ib.y + NH + SP.xs + 32 - is/2, is, is), { box:ib, label:'ícone', parent:true });
-      const rx = ib.x + is + SP.sm, rw = ib.w - is - SP.sm;
-      const br = R(rx, ib.y + NH + SP.xs, rw, 64);   /* mesma altura do botão de preço da loja */
-      if (max) feito(br, 'Comprado'); else precoCristal(br, pr, pode, () => { if (comprar(it)) { UI.modal = null; UI.saldoAnim = null; E.compra = { id:it.id, t:0 }; SFX.play('confirma'); } }, { box:ib, label:`comprar ${it.nome}`, parent:true }); });
+      const ib = R(c.x + P, c.y + P, c.w - 2*P, c.h - 6 - 2*P), is = 30, NH = 28;
+      iconeItem(it, ib.x + is/2, ib.y + NH/2, is*1.1); reg('img', R(ib.x, ib.y, is, is), { box:ib, label:'ícone', parent:true });
+      label(CURTO[it.id] || it.nome, R(ib.x + is + 4, ib.y, ib.w - is - 4, NH), 22, { align:'center', box:ib, parent:true });
+      const br = R(ib.x, ib.y + NH + SP.xs, ib.w, 64);   /* mesma altura do botão de preço da loja */
+      if (max) feito(br, 'Comprado'); else if (faltaPartidas(it)) precoTravado(br, faltaPartidas(it), { box:ib, parent:true }); else precoDuplo(br, pr, m => { if (comprar(it, m)) { UI.modal = null; UI.saldoAnim = null; E.compra = { id:it.id, t:0 }; SFX.play('confirma'); } }, { chave:'fim' + it.id, box:ib, label:`comprar ${it.nome}`, parent:true }); });
     ctx.restore(); } };
   const rec = E.recorde && t >= Tm.done;
   vstack(b, [{ h:60, draw: r => { const tw = dlabel(title, r, 48, { fill:'#ffd23f', box:b });
       if (rec) { const p = 1 + .05*Math.sin(t*5), x = r.x + r.w/2 + tw/2 + SP.lg + 80; ctx.save(); ctx.translate(x, r.y + r.h/2); ctx.rotate(.12); ctx.scale(p, p); txt('Novo recorde!', 0, 0, 24, { align:'center', fill:'#ffe27a', stroke:'#7a2a10' }); ctx.restore();
         reg('text', R(x - 82, r.y + 8, 164, 40), { box:b, label:'selo recorde' }); } } },
     Scroll(780, [...LIN.map((l, i) => ({ h:32, draw: (r, box) => cell(i, r, box) })), total], SP.xs),   /* uma linha inteira por item (no máximo 2): rótulo à esquerda, valor à direita */ { h:48, draw: r => { if (t < Tm.total) return; ctx.save(); ctx.globalAlpha *= cl((t - Tm.total)/.3);   /* cristal = moeda de fora da partida, em destaque */
-      ctx.font = `400 32px ${FD}`; const s1 = 'Cristais ganhos', w1 = ctx.measureText(s1).width + 32*.24, s2 = '+' + E.cristais, w2 = 40 + SP.xs + ctx.measureText(s2).width + 32*.24, s4 = E.prog ? `+${E.prog.xp} XP` : '', w4 = s4 ? 34 + SP.xs + ctx.measureText(s4).width + 32*.24 + SP.md : 0, s3 = `· saldo ${cristais()}`, w3 = ctx.measureText(s3).width + 32*.24, x = r.x + (r.w - w1 - SP.md - w2 - SP.md - w4 - w3)/2;   /* XP da trilha do mago ao lado dos diamantes */   /* o saldo diz o que dá para comprar logo abaixo */
+      ctx.font = `400 32px ${FD}`; const s1 = 'Ganhou', w1 = ctx.measureText(s1).width + 32*.24, s2 = '+' + E.cristais, w2 = 40 + SP.xs + ctx.measureText(s2).width + 32*.24, s4 = E.prog ? `+${E.prog.xp} XP` : '', w4 = s4 ? 34 + SP.xs + ctx.measureText(s4).width + 32*.24 + SP.md : 0, s3 = '· tem', s5 = fmtSaldo(essencia()), s6 = fmtSaldo(cristais()), m3 = q => ctx.measureText(q).width + 32*.24, w3 = m3(s3) + SP.xs + 30 + m3(s5) + SP.sm + 34 + m3(s6), x = r.x + (r.w - w1 - SP.md - w2 - SP.md - w4 - w3)/2;   /* XP da trilha do mago ao lado dos diamantes */   /* o saldo diz o que dá para comprar logo abaixo */
       sup(R(x - SP.lg, r.y - 2, w1 + SP.md + w2 + SP.md + w4 + w3 + 2*SP.lg, r.h + 4), '#1b1030', false);   /* placa escura: o texto fica claro */
       pilulaD(x - SP.lg, r.y - 2, w1 + SP.md + w2 + SP.md + w4 + w3 + 2*SP.lg, r.h + 4);
-      dlabel(s1, R(x, r.y, w1, r.h), 32, { align:'left', box:b }); gem(x + w1 + SP.md + 18, r.y + r.h/2, 20); reg('img', R(x + w1 + SP.md, r.y + 2, 40, 40), { box:b, label:'cristal' });
-      dlabel(s2, R(x + w1 + SP.md + 40 + SP.xs, r.y, w2 - 40 - SP.xs, r.h), 32, { align:'left', fill:'#8fe0ff', box:b });
+      dlabel(s1, R(x, r.y, w1, r.h), 32, { align:'left', box:b }); ess(x + w1 + SP.md + 18, r.y + r.h/2, 20); reg('img', R(x + w1 + SP.md, r.y + 2, 40, 40), { box:b, label:'essência' });
+      dlabel(s2, R(x + w1 + SP.md + 40 + SP.xs, r.y, w2 - 40 - SP.xs, r.h), 32, { align:'left', fill:'#d9a6ff', box:b });
       if (s4) { const x4 = x + w1 + SP.md + w2 + SP.md + w3 + SP.md; star(x4 + 17, r.y + r.h/2, 17); reg('img', R(x4, r.y + 7, 34, 34), { box:b, label:'estrela da trilha' });
         dlabel(s4, R(x4 + 34 + SP.xs, r.y, w4 - 34 - SP.xs - SP.md, r.h), 32, { align:'left', fill:'#ffd23f', box:b }); }
-      dlabel(s3, R(x + w1 + SP.md + w2 + SP.md, r.y, w3, r.h), 32, { align:'left', box:b }); ctx.restore(); } }, melhorias, rowItem], SP.sm);
+      let x3 = x + w1 + SP.md + w2 + SP.md; dlabel(s3, R(x3, r.y, m3(s3), r.h), 32, { align:'left', box:b }); x3 += m3(s3) + SP.xs;
+      for (const [m, n, ic] of [['es', s5, 30], ['dm', s6, 34]]) { moeda(m, x3 + ic/2, r.y + r.h/2, ic/2); reg('img', R(x3, r.y + r.h/2 - ic/2, ic, ic), { box:b, label:'saldo' }); x3 += ic; dlabel(n, R(x3, r.y, m3(n), r.h), 32, { align:'left', box:b }); x3 += m3(n) + SP.sm; } ctx.restore(); } }, melhorias, rowItem], SP.sm);
   ctx.restore(); }
 
 // ---- mais uma chance ----
 const chanceGratis = () => SAVE.get('chanceGratis', '') !== PROG.hoje();   // a 1ª do dia sai de graça: todo mundo descobre que existe
 const podeChance = () => !!S.snap && !PROG.fdsD() && S.chances < (S.desafio ? SEGUNDA.maxDesafio : SEGUNDA.max);
 const precoChance = () => chanceGratis() ? 0 : SEGUNDA.preco[Math.min(S.chances, SEGUNDA.preco.length - 1)];
-function usarChance() { const c = precoChance();
-  if (c > cristais()) { UI.aba = 'ofertas'; UI.modal = null; go('loja'); return; }   /* sem saldo: vai à loja; a partida espera com a oferta aberta */
-  if (c > 0) SAVE.set('cristais', cristais() - c); else SAVE.set('chanceGratis', PROG.hoje());
+function usarChance(m = 'es') { const c = precoChance();
+  if (c && !pode(m, c)) { UI.aba = 'ofertas'; UI.modal = null; go('loja'); return; }   /* sem saldo: vai à loja; a partida espera com a oferta aberta */
+  if (c > 0) pagar(m, c); else SAVE.set('chanceGratis', PROG.hoje());
   const k = S.snap; S.chances++; Object.assign(S, { trolls:[], extra:[], shots:[], fire:[], trail:[], fx:[], pocas:[], list:[], queue:0, towers:k.towers.map(t => t && { ...t }), gold:k.gold,
     lives:Math.ceil(S.livesMax/2), gateFall:-1, gateHit:0, hurt:0, shake:0, mode:'build', next:WAIT.between, oferta:null, sel:null, mira:null, portaoSel:false });
   avisar({ tipo:'chance', text:`Mais uma chance: onda ${S.wave + 1}`, sub:'Troque as torres se quiser e chame a onda quando estiver pronto.' }); SFX.play('confirma'); }
-function drawChance() { if (S.mode !== 'chance' || !S.oferta) return; const t = S.oferta.t, c = precoChance(), pode = c <= cristais(), n = S.chances + 1, max = S.desafio ? SEGUNDA.maxDesafio : SEGUNDA.max;
+function drawChance() { if (S.mode !== 'chance' || !S.oferta) return; const t = S.oferta.t, c = precoChance(), pode = !c || podePagar(c), n = S.chances + 1, max = S.desafio ? SEGUNDA.maxDesafio : SEGUNDA.max;
   ctx.save(); dimAll(.62*cl(t/.4)); ctx.setTransform(UT); const b = screenBox(), s = .8 + .2*backOut(cl(t/.45)); ctx.translate(UW/2, UH/2); ctx.scale(s, s); ctx.translate(-UW/2, -UH/2); ctx.globalAlpha = cl(t/.2);
-  const pe = c ? (pode ? `${n}ª de ${max} nesta partida · saldo ${cristais()}` : `Faltam ${c - cristais()} cristais · toque para ir à loja`) : 'A primeira chance do dia é grátis';
+  const pe = c ? (pode ? `${n}ª de ${max} nesta partida · você tem ${fmtSaldo(essencia())} de essência e ${cristais()} diamantes` : `Faltam ${c - essencia()} de essência · toque para ir à loja`) : 'A primeira chance do dia é grátis';
   const corpo = [T('Mais uma chance?', 40, { fill:'#ffd23f', stroke:'#1b1030' }), Para(`Volte ao começo da onda ${S.wave + 1} com as suas torres, o ouro daquela hora e o portão com metade da vida.`, 26, 600), T(pe, c && !pode ? 28 : 24, c && !pode ? { fill:'#ff7a5c', stroke:'#1b1030' } : { fill:'#7a4a22' })]   /* sem saldo: a linha em laranja diz o que falta e que o botão leva à loja */;
   const bts = { h:BH, draw: r => { const w = 260, x = r.x + (r.w - 2*w - SP.md)/2;
-    if (c) precoCristal(R(x, r.y, w, BH), c, pode, usarChance, { box:b, group:'chance', label:'comprar mais uma chance' }); else btn('Grátis', R(x, r.y, w, BH), usarChance, { group:'chance', box:b, cor:BT.verde });
+    if (c) precoDuplo(R(x, r.y, w, BH), c, usarChance, { chave:'chance', box:b, group:'preço da chance', label:'comprar mais uma chance', falta:() => usarChance('es') }); else btn('Grátis', R(x, r.y, w, BH), usarChance, { group:'chance', box:b, cor:BT.verde });
     btn('Ver resultado', R(x + w + SP.md, r.y, w, BH), () => { S.mode = 'wave'; S.oferta = null; finish(false); }, { group:'chance', box:b }); } };
   vstack(b, [{ h:60, draw: r => dlabel(`O portão caiu na onda ${S.wave + 1}`, r, 44, { fill:'#ffffff', box:b }) }, Scroll(700, corpo, SP.sm), bts], SP.md);
   ctx.restore(); }
@@ -3312,7 +3332,7 @@ function somTela() { const g = UI.screen === 'game', V = SOMV;
   if (V.aba !== UI.aba) { if (UI.screen === 'loja') SFX.play('aba'); V.aba = UI.aba; }
   const m = UI.modal ? UI.modal.tipo : null; if (m !== V.modal) { if (!V.modal && m !== 'premio') SFX.play('abrir'); else if (!m) SFX.play('fechar'); V.modal = m; }
   const p = g && !!S.paused; if (p !== V.pausa) { SFX.play(p ? 'abrir' : 'fechar'); V.pausa = p; }
-  const sv = UI.saldoAnim ? saldoVisto() : null; if (sv != null && V.saldo != null && sv !== V.saldo) SFX.play('tic', { rate:1 + Math.min(.5, (sv - (UI.saldoAnim.de || 0))/2000) }); V.saldo = sv;
+  const sv = UI.saldoAnim ? saldoVisto(UI.saldoAnim.m) : null; if (sv != null && V.saldo != null && sv !== V.saldo) SFX.play('tic', { rate:1 + Math.min(.5, (sv - (UI.saldoAnim.de || 0))/2000) }); V.saldo = sv;
   if (V.anim && !UI.saldoAnim) SFX.play('saldo'); V.anim = !!UI.saldoAnim && UI.saldoAnim.t >= 0;
   const f = g ? S.avisoFase : null; if (f && f !== V.fase && !/·/.test(f.titulo || '')) SFX.play(f.icone === 'lua' ? 'noite' : f.icone === 'neve' ? 'inverno' : 'verao'); V.fase = f; }
 window.__SOMV = SOMV;
@@ -3380,24 +3400,24 @@ function gameAudit() { const k = SC/DPR, out = [], hs = HUD.s, ins = (x, y, r) =
 // ---- verbetes ----
 // monstro: kind = o mesmo nome do jogo; usa = torres que funcionam contra ele (ícones)
 const BEST_MONSTROS = [
-  { id:'troll', nome:'Troll', frase:'Desce da serra em bando e bate em tudo.', forte:'Muita vida e, às vezes, armadura.', fraco:'Lento: a mira acerta em cheio.', usa:['mira', 'fogo'] },
-  { id:'aranha', nome:'Aranha', frase:'Tece teias nas trilhas da mata, à noite.', forte:'Rápida, às vezes solta filhotes. Desvia da mira.', fraco:'Frágil. O fogo queima as teias.', usa:['fogo'] },
+  { id:'troll', nome:'Troll', frase:'Desce da serra em bando e bate em tudo.', forte:'Muita vida e, às vezes, armadura.', fraco:'Lento: o fogo pega o bando inteiro.', usa:['fogo'] },
+  { id:'aranha', nome:'Aranha', frase:'Tece teias nas trilhas da mata, à noite.', forte:'Rápida, às vezes solta filhotes. Desvia das flechas.', fraco:'Frágil. O fogo queima as teias.', usa:['fogo'] },
   { id:'gnomo', nome:'Gnomo', frase:'Mora nas raízes velhas e não gosta de magia.', forte:'Vem em bando e trava torres. Resiste ao mago.', fraco:'Pouca vida: a mira acerta em cheio.', usa:['mira'] },
   { id:'cura', nome:'Curandeiro', frase:'Conhece as ervas da mata e cuida dos seus.', forte:'Cura os monstros em volta. Resiste ao mago.', fraco:'Derrube-o primeiro, de longe, com a mira.', usa:['mira'] },
-  { id:'saci', nome:'Saci', frase:'Moleque de uma perna só que mora no redemoinho.', forte:'Pula rápido e some num redemoinho.', fraco:'Fogo e óleo acertam mesmo assim.', usa:['fogo', 'oleo'] },
-  { id:'jabuti', nome:'Jabuti', frase:'Paciente e sabido: o casco aguenta séculos.', forte:'Lento e duro. Protege os vizinhos com escudo.', fraco:'O veneno do Alquimista passa o casco.', usa:['alqui'] },
-  { id:'corposeco', nome:'Corpo-seco', frase:'Nem o céu nem a terra quiseram o corpo dele.', forte:'Cai e, às vezes, levanta de novo.', fraco:'O fogo o vira em cinza; a raiz afunda o corpo.', usa:['fogo', 'druida'] },
-  { id:'sapo', nome:'Sapo-cururu', frase:'Canta na beira do brejo e pula mais longe do que parece.', forte:'No pulo longo, passa por cima dos tiros.', fraco:'O gelo o deixa pesado.', usa:['gelo'] },
-  { id:'cuia', nome:'Cabeça-de-cuia', frase:'Mora no rio e some na água escura.', forte:'Mergulha nas passarelas: as torres não o veem.', fraco:'O gelo congela a água e ele não mergulha.', usa:['gelo', 'fogo'] },
-  { id:'dragao', nome:'Dragão', frase:'Desce das nuvens atrás do brilho do ouro.', forte:'Voa e queima torres. O fogo quase não o machuca.', fraco:'O gelo e o mago o derrubam.', usa:['gelo', 'mago'] },
+  { id:'saci', nome:'Saci', frase:'Moleque de uma perna só que mora no redemoinho.', forte:'Pula rápido e some num redemoinho.', fraco:'A raiz prende. Desvia das flechas.', usa:['druida', 'fogo'] },
+  { id:'jabuti', nome:'Jabuti', frase:'Paciente e sabido: o casco aguenta séculos.', forte:'Lento e duro. Protege os vizinhos com escudo. Resiste ao mago.', fraco:'O veneno do Alquimista passa o casco.', usa:['alqui'] },
+  { id:'corposeco', nome:'Corpo-seco', frase:'Nem o céu nem a terra quiseram o corpo dele.', forte:'Cai e, às vezes, levanta de novo.', fraco:'O fogo o vira em cinza. Resiste ao veneno.', usa:['fogo'] },
+  { id:'sapo', nome:'Sapo-cururu', frase:'Canta na beira do brejo e pula mais longe do que parece.', forte:'No pulo longo, passa por cima dos tiros. Resiste ao veneno.', fraco:'O gelo o deixa pesado.', usa:['gelo'] },
+  { id:'cuia', nome:'Cabeça-de-cuia', frase:'Mora no rio e some na água escura.', forte:'Mergulha nas passarelas: as torres não o veem. Resiste ao mago.', fraco:'O gelo congela a água e ele não mergulha.', usa:['gelo', 'fogo'] },
+  { id:'dragao', nome:'Dragão', frase:'Desce das nuvens atrás do brilho do ouro.', forte:'Voa e queima torres. O fogo quase não o machuca.', fraco:'O gelo o derruba.', usa:['gelo'] },
   { id:'mula', nome:'Mula sem cabeça', chefe:true, frase:'Galopa soltando fogo pelo pescoço em noite de lua.', forte:'Dispara correndo de repente. O fogo quase não a queima.', fraco:'O gelo a segura.', usa:['gelo'] },
   { id:'boitata', nome:'Boitatá', chefe:true, frase:'Cobra de fogo que guarda os campos à noite.', forte:'Queima torres com o olhar de fogo.', fraco:'Gelo e veneno são os melhores contra ele.', usa:['gelo', 'alqui'] },
   { id:'curupira', nome:'Curupira', chefe:true, frase:'Guardião da mata, de pés virados para trás.', forte:'Assovia e chama bichos da mata. Raiz não o prende.', fraco:'O fogo o machuca muito.', usa:['fogo'] } ];
 // torre: tipo = o mesmo do jogo (TT); caminhos saem de CAMINHO e RUNA
 const BEST_TORRES = [
-  { id:'t_mago', tipo:'mago', ic:'ic_mago', frase:'O primeiro feitiço que todo aluno aprende.', forte:'Dano bom e acerta quem voa.', fraco:'Perde força na armadura.' },
+  { id:'t_mago', tipo:'mago', ic:'ic_mago', frase:'O primeiro feitiço que todo aluno aprende.', forte:'Acerta quem voa.', fraco:'Fraco em armadura e em quem resiste à magia.' },
   { id:'t_fogo', tipo:'fogo', ic:'ic_fogo', frase:'Bola de fogo que explode em área.', forte:'Queima vários e passa a armadura.', fraco:'Dragão e chefões de fogo quase não queimam.' },
-  { id:'t_gelo', tipo:'gelo', ic:'ic_gelo', frase:'Um frio que deixa os monstros lentos.', forte:'Segura todos e, no nível 3, congela.', fraco:'Pouco dano. O troll resiste.' },
+  { id:'t_gelo', tipo:'gelo', ic:'ic_gelo', frase:'Um frio que deixa os monstros lentos.', forte:'Segura todos e, no nível 3, congela.', fraco:'Pouco dano no golpe.' },
   { id:'t_mira', tipo:'mira', ic:'ic_mira', frase:'Besta certeira, de muito longe.', forte:'Às vezes acerta em cheio: dano dobrado.', fraco:'Atira devagar. A aranha desvia.' },
   { id:'t_alqui', tipo:'alqui', ic:'ic_alqui', frase:'Frascos de veneno que passam a armadura.', forte:'O veneno queima aos poucos e corrói.', fraco:'Pouco dano no golpe.' },
   { id:'t_druida', tipo:'druida', ic:'ic_druida', frase:'Sementes que viram raízes no chão.', forte:'Prende monstros no lugar.', fraco:'Não pega quem voa.' },

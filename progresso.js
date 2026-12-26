@@ -16,7 +16,8 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
   // Cada missão diz em que nível entra (f fácil, m média, d difícil, s da semana) e quanto pede em cada um.
   // arte: mon = retrato do monstro, ic = ícone (torre, poder ou HUD). tipo 'marca': o progresso é a onda alcançada cumprindo o limite.
   // ok: só entra no sorteio o que o jogador já pode cumprir (torre comprada, poder liberado, monstro já visto, onda já alcançada).
-  const PREMIO = { f:{ d:10, xp:5 }, m:{ d:20, xp:10 }, d:{ d:35, xp:20 }, s:{ d:60, xp:0, presente:true } };
+  const PREMIO = { f:{ d:25, xp:5 }, m:{ d:40, xp:10 }, d:{ d:55, xp:20 }, s:{ d:200, dm:10, xp:0, presente:true } };   /* d = essência, dm = diamantes */
+  const ganha = (chave, v) => { if (v) SAVE.set(chave, SAVE.get(chave, 0) + v); }, essencia = v => ganha('essencia', v), diamante = v => ganha('cristais', v);   /* a chave 'cristais' guarda os diamantes */
   const torre = k => () => J.torresOk().includes(k), hab = k => () => HAB_LIBERADAS.includes(k), viu = k => () => J.visto(k), onda = n => () => J.ondaMax() >= n - 2;
   const e = (...f) => () => f.every(g => g());
   const POOL = [
@@ -81,7 +82,7 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
     if (!m || m.v !== 2 || m.dia !== diaBR()) { m = { v:2, dia:diaBR(), lista:nova(), trocou:false, sem:m && m.v === 2 ? m.sem : null }; SAVE.set('missoes', m); }
     if (!m.sem || m.sem.chave !== semanaChave()) { const g = sorteia(rnd('s' + semanaChave()), 's', [], true), x = g && pode(POOL.find(p => p.id === g.id)) ? g : null;   /* a da semana também é a mesma para todos; quem não liberou fica sem */ m.sem = x ? { ...x, chave:semanaChave() } : { chave:semanaChave(), id:null }; SAVE.set('missoes', m); }
     return m; }
-  const comTexto = x => { const p = POOL.find(q => q.id === x.id); return { ...x, ic:p.ic, mon:p.mon, tipo:p.tipo, txt:p.txt(x.max), premio:PREMIO[x.nv].d, xp:PREMIO[x.nv].xp, presente:!!PREMIO[x.nv].presente }; };
+  const comTexto = x => { const p = POOL.find(q => q.id === x.id); return { ...x, ic:p.ic, mon:p.mon, tipo:p.tipo, txt:p.txt(x.max), premio:PREMIO[x.nv].d, dm:PREMIO[x.nv].dm || 0, xp:PREMIO[x.nv].xp, presente:!!PREMIO[x.nv].presente }; };
   // as três do dia e, por último, a da semana (quando há uma que o jogador já pode cumprir)
   function missoes() { const m = dados(), L = m.lista.map(comTexto); if (m.sem && m.sem.id) L.push({ ...comTexto(m.sem), semana:true }); return L; }
   const todas = m => m.sem && m.sem.id ? [...m.lista, m.sem] : m.lista;
@@ -108,9 +109,9 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
   const missProntas = () => missoes().filter(x => !x.pega && x.n >= x.max).length;
   // pega o prêmio: diamantes, XP da trilha e, na da semana, um presente
   function pegarMissao(i) { const m = dados(), L = todas(m), x = L[i]; if (!x || x.pega || x.n < x.max) return null;
-    x.pega = true; SAVE.set('missoes', m); const P = PREMIO[x.nv]; SAVE.set('cristais', cristais() + P.d);
+    x.pega = true; SAVE.set('missoes', m); const P = PREMIO[x.nv]; essencia(P.d); diamante(P.dm);
     const niveis = P.xp ? ganharXp(P.xp) : 0; if (P.presente) SAVE.set('presentes', SAVE.get('presentes', 0) + 1);
-    return { d:P.d, xp:P.xp, presente:!!P.presente, niveis }; }
+    return { d:P.d, dm:P.dm || 0, xp:P.xp, presente:!!P.presente, niveis }; }
   // troca grátis, uma por dia: sai uma missão ainda não pega e entra outra do mesmo nível
   const podeTrocar = () => !dados().trocou;
   function trocar(i) { const m = dados(), x = m.lista[i]; if (m.trocou || !x || x.pega) return false;
@@ -119,7 +120,7 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
 
   // ---- trilha do mago: XP de cada partida sobe o nível; cada nível tem um prêmio para pegar ----
   const precisa = n => 10 + 5*(n - 1);                           // XP do nível n para o n+1
-  const premioNivel = n => n % 3 === 0 ? { tipo:'presente' } : { tipo:'diamante', v:Math.min(60, 10 + 5*n) };
+  const premioNivel = n => { const dm = n % 5 === 0 ? 5 : 0; return n % 3 === 0 ? { tipo:'presente', dm } : { tipo:'essencia', v:Math.min(60, 20 + 5*n), dm }; };
   const xpPartida = (ondas, estrelas) => 2*ondas + 5*estrelas;
   function trilha() { const t = SAVE.get('trilha', { xp:0, pegos:[] }); let nivel = 1, resto = t.xp;
     while (resto >= precisa(nivel)) { resto -= precisa(nivel); nivel++; }
@@ -127,14 +128,14 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
   const trilhaProntos = () => { const t = trilha(); let c = 0; for (let n = 2; n <= t.nivel; n++) if (!t.pegos.includes(n)) c++; return c; };
   function pegarNivel(n) { const t = SAVE.get('trilha', { xp:0, pegos:[] }); if (n > trilha().nivel || t.pegos.includes(n)) return null;
     t.pegos.push(n); SAVE.set('trilha', t); const p = premioNivel(n);
-    if (p.tipo === 'diamante') SAVE.set('cristais', cristais() + p.v); else SAVE.set('presentes', SAVE.get('presentes', 0) + 1);
+    diamante(p.dm); if (p.tipo === 'essencia') essencia(p.v); else SAVE.set('presentes', SAVE.get('presentes', 0) + 1);
     return p; }
   function ganharXp(v) { const t = SAVE.get('trilha', { xp:0, pegos:[] }), antes = trilha().nivel; t.xp += v; SAVE.set('trilha', t); return trilha().nivel - antes; }
 
   // ---- desafio do dia: partida curta (8 ondas) com uma regra que muda a cada dia; 3 estrelas e o dobro de cristais ----
   // estrelas: vencer as 8 ondas, portão firme (no máximo 25 de dano dos monstros) e a meta de cada desafio
   // rodízio: a semana embaralha o catálogo com semente; cada dia pega um, sem repetir na mesma semana
-  const ONDAS_DESAFIO = 8, FIRME = 25, PRIMEIRA = 20, PACTO = 10, MULT = 2;
+  const ONDAS_DESAFIO = 8, FIRME = 25, PRIMEIRA = 40, PACTO = 10, MULT = 2;
   const nT = S => S.towers.filter(t => t && !t.arma && !t.ruina).length;
   const DESAFIOS = [
     { id:'noite',     nome:'Noite eterna',        regra:'Todas as ondas são à noite', tempo:true,           meta:{ txt:'Use no máximo 5 torres',         ok:S => S.torresMax <= 5 } },
@@ -191,7 +192,7 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
   // ---- fases: geradas com semente (o número da fase), iguais para todo mundo; 3 estrelas cada ----
   // ondas: 5 nas fases 1 a 5, 6 até a 10 e 8 depois. Traço: um de 8, sem repetir duas fases seguidas. Capítulos de 10 fases, o 10º com chefão.
   // Vencer abre a próxima; os capítulos abrem com estrelas (20 para o 2º, 50 para o 3º, +30 por capítulo). Cada estrela nova paga 3 cristais; a cada 15 estrelas, um presente.
-  const TRACOS = ['pressa', 'noite', 'enxame', 'pobre', 'inverno', 'neblina', 'meteoros', 'descanso'], CR_ESTRELA = 3, PRESENTE_EST = 15, FASES_CAP = 10;
+  const TRACOS = ['pressa', 'noite', 'enxame', 'pobre', 'inverno', 'neblina', 'meteoros', 'descanso'], CR_ESTRELA = 40, PRESENTE_EST = 15, FASES_CAP = 10;
   const NOME_TRACO = { enxame:'Ninho de aranhas', pobre:'Ouro curto' };   /* o resto usa o nome do desafio */
   const estCap = c => c <= 1 ? 0 : 20 + 30*(c - 2), ondasFase = n => n <= 5 ? 5 : n <= 10 ? 6 : 8, FT = ['pressa', 'pobre'];   /* as 2 primeiras são fixas e mansas; daí em diante, sorteio */
   function tracoFase(n) { for (let k = FT.length + 1; k <= n; k++) { const L = TRACOS.filter(id => (TEMPO_ON || !DESAFIOS.find(d => d.id === id).tempo) && id !== FT[k - 2]); FT.push(pick(rnd('f' + k), L)); } return FT[n - 1]; }
@@ -204,17 +205,19 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
   const faseD = () => { const d = ativo(); return d && d.fase ? d : null; };
   const forca = w => { const e = fdsD(); if (e) return e.cerco ? e.forca : 1 + (e.forca - 1)*Math.min(1, w/Math.max(1, e.ondas - 1));   /* torneio: sobe da 1ª onda à última, como nas fases (a +42% já na 1ª onda o robô caía na hora) */ const d = faseD(); return d ? 1 + (d.forca - 1)*Math.min(1, w/Math.max(1, d.ondas - 1)) : 1; };   // vida dos monstros: até +1% por fase, subindo da 1ª onda (normal) à última (simulador 24/12: 4% e já na 1ª onda travavam a economia)
   function aplicarFase(n) { return aplicar(infoFase(n)); }
-  function guardarFase(n, est) { const F = estFases(), antes = F[n] || 0, t0 = totalEst(); if (est <= antes) return { novas:0, cr:0, presente:false };
+  function guardarFase(n, est) { const F = estFases(), antes = F[n] || 0, t0 = totalEst(); if (est <= antes) return { novas:0, cr:0, dm:0, presente:false };
+    const c = Math.ceil(n/FASES_CAP), cheio = () => Array.from({ length:FASES_CAP }, (_, i) => estFase((c - 1)*FASES_CAP + i + 1)).every(e => e >= 3), jaCheio = cheio();
     F[n] = est; SAVE.set('fases', F); const novas = est - antes, presente = Math.floor((t0 + novas)/PRESENTE_EST) > Math.floor(t0/PRESENTE_EST);
-    if (presente) SAVE.set('presentes', SAVE.get('presentes', 0) + 1); return { novas, cr:CR_ESTRELA*novas, presente }; }
+    if (presente) SAVE.set('presentes', SAVE.get('presentes', 0) + 1); const dm = (n % FASES_CAP === 0 && !antes ? 10 : 0) + (!jaCheio && cheio() ? 30 : 0);   /* diamante só no que é raro: chefão do capítulo e capítulo inteiro com 3 estrelas */
+    return { novas, cr:CR_ESTRELA*novas, dm, presente }; }
 
 
   // ---- fim de semana: de sexta 18h a segunda 6h (Brasília), alternando torneio da escola e cerco do chefão; 3 vidas, sem "mais uma chance" ----
   // Torneio: partidas de 5 ondas com duas regras do catálogo juntas (as mesmas para todos, pela semente do fim de semana e do nº da partida); 7 vitórias é o fim da trilha.
   // Cerco: o chefão da vez vem nas ondas 4 e 6 com escolta; cada vitória abre o próximo nível (Normal, Difícil, Mestre, Lenda). O chefão gira a cada cerco.
   const VIDAS = 3, ONDAS_TORNEIO = 5, ONDAS_CERCO = 6, TORNEIO_FORCA = .07;   /* torneio: cada vitória deixa os monstros 7% mais fortes (sem isso o robô novato fechava 7 de 7) */
-  const TORNEIO_PREMIO = [10, 15, 'p', 25, 30, 'p', 60];   /* 'p' = presente */
-  const NIVEIS_CERCO = [{ nome:'Normal', forca:1, cr:15 }, { nome:'Difícil', forca:1.15, cr:30 }, { nome:'Mestre', forca:1.3, cr:50 }, { nome:'Lenda', forca:1.5, cr:80 }];
+  const TORNEIO_PREMIO = [100, 150, 'p', 250, 300, 'p', 600];   /* 'p' = presente */
+  const NIVEIS_CERCO = [{ nome:'Normal', forca:1, cr:150 }, { nome:'Difícil', forca:1.15, cr:300 }, { nome:'Mestre', forca:1.3, cr:500 }, { nome:'Lenda', forca:1.5, cr:800 }];
   const CERCO_CHEFES = ['boitata', 'curupira', 'mula'], NOME_CHEFE = { boitata:'Boitatá', curupira:'Curupira', mula:'Mula sem cabeça' };
   const ART = c => c === 'mula' ? 'a' : 'o', nomeCerco = c => `Cerco d${ART(c)} ${NOME_CHEFE[c]}`;   /* "da Mula", "do Curupira" */
   const TORNEIO_REGRAS = ['noite', 'inverno', 'pressa', 'pobre', 'fragil', 'so', 'meteoros', 'descanso', 'neblina', 'enxame', 'relampago'];
@@ -231,7 +234,7 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
     if (!e || e.chave !== j.chave || e.tipo !== j.tipo) e = { chave:j.chave, tipo:j.tipo, vit:0, vidas:VIDAS, nivel:0 };
     const fim = e.tipo === 'torneio' ? e.vit >= TORNEIO_PREMIO.length : e.nivel >= NIVEIS_CERCO.length;
     return { ...j, ...e, chefe:j.chefe, nomeChefe:NOME_CHEFE[j.chefe], art:ART(j.chefe), nomeEvento: e.tipo === 'cerco' ? nomeCerco(j.chefe) : 'Torneio da escola', proxNome: e.tipo === 'cerco' ? 'Torneio da escola' : nomeCerco(j.proxChefe), proxNomeChefe:NOME_CHEFE[j.proxChefe], proxArt:ART(j.proxChefe), acabou: fim || e.vidas <= 0, completo: fim }; }
-  const premioTorneio = i => { const v = TORNEIO_PREMIO[i]; return v === 'p' ? { tipo:'presente' } : { tipo:'diamante', v }; };
+  const premioTorneio = i => { const v = TORNEIO_PREMIO[i]; return v === 'p' ? { tipo:'presente' } : { tipo:'essencia', v }; };
   function regrasTorneio(e) { const r = rnd('tor' + e.chave + '-' + (e.vit + VIDAS - e.vidas)), L = TORNEIO_REGRAS.filter(id => TEMPO_ON || !DESAFIOS.find(d => d.id === id).tempo);
     const a = pick(r, L), M = L.filter(id => id !== a && !BRIGAM.some(([x, y]) => (x === a && y === id) || (y === a && x === id)));
     const so = pick(r, ['mago', 'fogo', 'mira', 'alqui']), nome = J.nomeTipo(so).toLowerCase(), f = t => t.replace('{t}', nome);   /* "Só …" do torneio: a torre muda a cada partida e só sai torre que segura sozinha (o robô perdia todas só com druida) */
@@ -240,16 +243,16 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
     if (e.tipo === 'torneio') { const [a, b] = regrasTorneio(e), n = e.vit + VIDAS - e.vidas + 1;
       return { id:'torneio', fds:'torneio', ids:[a.id, b.id], partes:[a, b], tipo:a.tipo || b.tipo, nome:`${a.nome} + ${b.nome}`, regra:`${a.regra} · ${b.regra}`, ondas:ONDAS_TORNEIO, partida:n, forca:1 + TORNEIO_FORCA*e.vit, premio:premioTorneio(Math.min(e.vit, TORNEIO_PREMIO.length - 1)), meta:{ txt:'Vença as 5 ondas', ok:() => true } }; }
     const nv = Math.min(e.nivel, NIVEIS_CERCO.length - 1), N = NIVEIS_CERCO[nv];
-    return { id:'cerco', fds:'cerco', cerco:true, chefe:e.chefe, nome:e.nomeEvento, nivel:nv, nomeNivel:N.nome, forca:N.forca, regra:`Nível ${N.nome} · ${e.art} ${e.nomeChefe} vem nas ondas 4 e 6`, ondas:ONDAS_CERCO, premio:{ tipo:'diamante', v:N.cr }, meta:{ txt:'Vença as 6 ondas', ok:() => true } }; }
+    return { id:'cerco', fds:'cerco', cerco:true, chefe:e.chefe, nome:e.nomeEvento, nivel:nv, nomeNivel:N.nome, forca:N.forca, regra:`Nível ${N.nome} · ${e.art} ${e.nomeChefe} vem nas ondas 4 e 6`, ondas:ONDAS_CERCO, premio:{ tipo:'essencia', v:N.cr }, meta:{ txt:'Vença as 6 ondas', ok:() => true } }; }
   const fdsD = () => { const d = ativo(); return d && d.fds ? d : null; };
   function aplicarFds() { return aplicar(infoFds()); }
   // fim de uma partida do evento: vitória sobe a trilha (ou o nível) e paga; derrota tira uma vida
   function guardarFds(won) { const e = fds(), d = fdsD(); if (!d || e.acabou) return null; const s = { chave:e.chave, tipo:e.tipo, vit:e.vit, vidas:e.vidas, nivel:e.nivel }; let premio = null;
-    if (won) { if (e.tipo === 'torneio') { premio = premioTorneio(s.vit); s.vit++; } else { premio = { tipo:'diamante', v:NIVEIS_CERCO[s.nivel].cr }; s.nivel++; }
+    if (won) { if (e.tipo === 'torneio') { premio = premioTorneio(s.vit); s.vit++; } else { premio = { tipo:'essencia', v:NIVEIS_CERCO[s.nivel].cr }; s.nivel++; }
       if (premio.tipo === 'presente') SAVE.set('presentes', SAVE.get('presentes', 0) + 1); }
     else s.vidas--;
     SAVE.set('fds', s); const f = fds(); guardarHist(f);
-    return { won, premio, cr: premio && premio.tipo === 'diamante' ? premio.v : 0, vit:f.vit, vidas:f.vidas, nivel:f.nivel, acabou:f.acabou, completo:f.completo }; }
+    return { won, premio, cr: premio && premio.tipo === 'essencia' ? premio.v : 0, vit:f.vit, vidas:f.vidas, nivel:f.nivel, acabou:f.acabou, completo:f.completo }; }
 
   // histórico do fim de semana (para o placar): um registro por evento jogado, o mais novo primeiro, até 8
   function guardarHist(f) { const H = SAVE.get('fdsHist', []).filter(h => h.chave !== f.chave), sem = +f.chave.slice(3);
@@ -259,14 +262,14 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
 
   // ---- presentes: 1 por partida de 4 ondas ou mais, e dos níveis da trilha ----
   const PRESENTE_ONDAS = 4;
-  function sortearPresente() { const u = Math.random();
-    return u < .6 ? { tipo:'diamante', v:8 + Math.floor(Math.random()*8) } : u < .85 ? { tipo:'diamante', v:20 + Math.floor(Math.random()*11) }
-         : u < .97 ? { tipo:'xp', v:8 } : { tipo:'diamante', v:60 }; }
+  function sortearPresente() { const u = Math.random(), de = (a, n) => a + Math.floor(Math.random()*n);   /* em média uns 20 de essência; diamante só no lendário */
+    return u < .6 ? { tipo:'essencia', v:de(10, 11) } : u < .85 ? { tipo:'essencia', v:de(25, 11) }
+         : u < .97 ? { tipo:'xp', v:8 } : { tipo:'diamante', v:5 }; }
   // o prêmio do próximo presente é sorteado antes e guardado: a tela usa a raridade para saber até que degrau o caixote sobe
   function proximoPresente() { let p = SAVE.get('presProx', null); if (!p) { p = sortearPresente(); SAVE.set('presProx', p); } return p; }
-  const raridade = p => p.tipo !== 'diamante' || p.v < 20 ? 'comum' : p.v < 50 ? 'raro' : 'lenda';
+  const raridade = p => p.tipo === 'diamante' ? 'lenda' : p.tipo === 'essencia' && p.v >= 25 ? 'raro' : 'comum';
   function abrirPresente() { const n = SAVE.get('presentes', 0); if (n <= 0) return null; const p = proximoPresente(); SAVE.set('presentes', n - 1); SAVE.set('presProx', null);
-    if (p.tipo === 'diamante') SAVE.set('cristais', cristais() + p.v); else ganharXp(p.v); return p; }
+    if (p.tipo === 'diamante') diamante(p.v); else if (p.tipo === 'essencia') essencia(p.v); else ganharXp(p.v); return p; }
   function abrirTodos() { const L = []; for (let p; (p = abrirPresente()); ) L.push(p); return L; }
 
   // fim da partida: XP na trilha, presente e a missão do desafio

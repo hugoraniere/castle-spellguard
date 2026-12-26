@@ -1,5 +1,5 @@
 // loja.js: a loja do jogo, tirada do index.html sem mudar a lógica nem os nomes.
-// Tem: os itens (LOJA, ABAS), o que já foi comprado (lojaLv, cristais, habilidades liberadas), as compras com cristais,
+// Tem: os itens (LOJA, ABAS), o que já foi comprado (lojaLv, cristais, habilidades liberadas), as compras com essência ou diamante,
 // os pacotes de diamantes, as ofertas do dia, o pagamento simulado (ÚNICO PONTO DE PAGAMENTO), o visual compacto da loja
 // (conceito "Brawl compacto": dlabelC, btn3dC, cartaoLojaC, fundoC, abasC), o desenho da tela (drawLoja, faixaLoja,
 // itensView, pacotesView, ofertasView, modalLoja, premioView, vooDiamantes) e o DEBUG +50.
@@ -8,38 +8,50 @@
 // index.html. Dentro das funções pode usar tudo (elas só rodam depois). Ficaram no index.html, de propósito: o PROG
 // (usa criarProgresso), a migração do Reparo e o lojaSync() do começo, os ouvintes de toque e roda da faixa e o
 // window.__ROLA (código que executa), e as peças de interface usadas por várias telas (btn3d, dlabel, cartaoLoja,
-// iconeItem, precoCristal, feito, fita, etiqueta, topo, saldo, fileira, relogio, tx/TIPO).
+// iconeItem, precoDuplo, feito, fita, etiqueta, topo, saldo, fileira, relogio, tx/TIPO).
 
 
 // aba 0 torres, 1 bônus, 2 escola. preco = um valor por nível do item
 const LOJA = [
-  { id:'gelo',     aba:0, nome:'Torre de gelo',   desc:'Deixa monstros mais lentos',    preco:[30],          ic:'ic_gelo' },
-  { id:'mira',     aba:0, nome:'Torre de mira',   desc:'Acerta forte e longe',   preco:[45],          ic:'ic_mira_arqueiro' },
-  { id:'alqui',    aba:0, nome:'Alquimista',      desc:'Veneno que passa a armadura', preco:[55],   ic:'ic_alqui' },
-  { id:'druida',   aba:0, nome:'Druida',          desc:'Raízes que prendem monstros', preco:[55],   ic:'ic_druida' },
-  { id:'lanca',    aba:4, nome:'Balista',         desc:'O arqueiro vira balista: fura a fila', preco:[50], ic:'ic_lanca' },
-  { id:'bando',    aba:4, nome:'Bando',           desc:'O arqueiro vira três arqueiros', preco:[50], ic:'ic_bando' },
-  { id:'balista',  aba:4, nome:'Lançador',        desc:'No castelo: lança que fura vários', preco:[60],     ic:'lanca' },
-  { id:'oleo',     aba:4, nome:'Óleo fervendo',   desc:'Poça quente na porta', preco:[50],     ic:'ic_oleo' },
-  { id:'ouro',     aba:1, nome:'Bolsa inicial',   desc:'Começa a partida com +20 de ouro',       preco:[25, 50, 90],  ic:'moeda' },
-  { id:'portao',   aba:1, nome:'Portão forte', desc:'+20 de vida no portão',      preco:[30, 60, 100], ic:'coracao' },
-  { id:'premio',   aba:1, nome:'Prêmio extra',  desc:'Na partida, +10 de ouro por onda',     preco:[40, 80],      ic:'moedas' },
-  { id:'desconto', aba:1, nome:'Desconto',        desc:'Torres 10% mais baratas',     preco:[50, 100],     ic:'ic_desconto' },
-  { id:'nivel3',   aba:2, nome:'Níveis das torres',  desc:'Mais um nível de melhoria',  preco:[70, 160, 280],          ic:'torre', selo:'3' },
-  { id:'obra',     aba:2, nome:'Obra rápida',     desc:'Obras 25% mais rápidas',      preco:[45],          ic:'ic_obra' },
-  { id:'hab_raio',    aba:3, nome:'Raio',          desc:'Cai num monstro e pula para outros', preco:[60, 120, 200],  ic:'ic_raio',    hab:'raio' },
-  { id:'hab_meteoro', aba:3, nome:'Chuva de fogo', desc:'Três rochas em brasa numa área',     preco:[80, 140, 240],  ic:'ic_meteoro', hab:'meteoro' },
-  { id:'hab_escudo',  aba:3, nome:'Escudo',        desc:'Protege torres e o portão',          preco:[70, 120, 200],  ic:'ic_escudo',  hab:'escudo' },
-  { id:'hab_tempo',   aba:3, nome:'Ampulheta',     desc:'Congela tudo por 4 segundos',    preco:[100, 160, 260], ic:'ic_tempo',   hab:'tempo' },
-  { id:'hab_terremoto', aba:3, nome:'Terremoto', desc:'Chão treme e prende os monstros', preco:[90, 150, 240], ic:'ic_terremoto', hab:'terremoto' },
-  { id:'hab_vendaval',  aba:3, nome:'Vendaval',  desc:'Vento empurra os monstros para trás', preco:[90, 150, 240], ic:'ic_vendaval', hab:'vendaval' },
-  { id:'hab_bencao',    aba:3, nome:'Bênção da sorte', desc:'Monstros dão mais ouro por um tempo', preco:[100, 160, 260], ic:'ic_bencao', hab:'bencao' } ];
+  { id:'gelo',     aba:0, nome:'Torre de gelo',   desc:'Deixa monstros mais lentos',    preco:[200],          ic:'ic_gelo' },
+  { id:'mira',     aba:0, nome:'Torre de mira',   desc:'Acerta forte e longe',   preco:[400],          ic:'ic_mira_arqueiro' },
+  { id:'alqui',    aba:0, nome:'Alquimista',      desc:'Veneno que passa a armadura', preco:[600],   ic:'ic_alqui' },
+  { id:'druida',   aba:0, nome:'Druida',          desc:'Raízes que prendem monstros', preco:[800],   ic:'ic_druida' },
+  { id:'lanca',    aba:4, nome:'Balista',         desc:'O arqueiro vira balista: fura a fila', preco:[800], ic:'ic_lanca' },
+  { id:'bando',    aba:4, nome:'Bando',           desc:'O arqueiro vira três arqueiros', preco:[800], ic:'ic_bando' },
+  { id:'balista',  aba:4, nome:'Lançador',        desc:'No castelo: lança que fura vários', preco:[1200],     ic:'lanca' },
+  { id:'oleo',     aba:4, nome:'Óleo fervendo',   desc:'Poça quente na porta', preco:[800],     ic:'ic_oleo' },
+  { id:'ouro',     aba:1, nome:'Bolsa inicial',   desc:'Começa a partida com +20 de ouro',       preco:[300, 800, 1600],  ic:'moeda' },
+  { id:'portao',   aba:1, nome:'Portão forte', desc:'+20 de vida no portão',      preco:[300, 800, 1600], ic:'coracao' },
+  { id:'premio',   aba:1, nome:'Prêmio extra',  desc:'Na partida, +10 de ouro por onda',     preco:[500, 1200],      ic:'moedas' },
+  { id:'desconto', aba:1, nome:'Desconto',        desc:'Torres 10% mais baratas',     preco:[600, 1500],     ic:'ic_desconto' },
+  { id:'nivel3',   aba:2, nome:'Níveis das torres',  desc:'Mais um nível de melhoria',  preco:[800, 2000, 4000],          ic:'torre', selo:'3' },
+  { id:'obra',     aba:2, nome:'Obra rápida',     desc:'Obras 25% mais rápidas',      preco:[600],          ic:'ic_obra' },
+  { id:'hab_raio',    aba:3, nome:'Raio',          desc:'Cai num monstro e pula para outros', preco:[400, 1200, 2800],  ic:'ic_raio',    hab:'raio' },
+  { id:'hab_meteoro', aba:3, nome:'Chuva de fogo', desc:'Três rochas em brasa numa área',     preco:[400, 1200, 2800],  ic:'ic_meteoro', hab:'meteoro' },
+  { id:'hab_escudo',  aba:3, nome:'Escudo',        desc:'Protege torres e o portão',          preco:[400, 1200, 2800],  ic:'ic_escudo',  hab:'escudo' },
+  { id:'hab_tempo',   aba:3, nome:'Ampulheta',     desc:'Congela tudo por 4 segundos',    preco:[400, 1200, 2800], ic:'ic_tempo',   hab:'tempo' },
+  { id:'hab_terremoto', aba:3, nome:'Terremoto', desc:'Chão treme e prende os monstros', preco:[400, 1200, 2800], ic:'ic_terremoto', hab:'terremoto' },
+  { id:'hab_vendaval',  aba:3, nome:'Vendaval',  desc:'Vento empurra os monstros para trás', preco:[400, 1200, 2800], ic:'ic_vendaval', hab:'vendaval' },
+  { id:'hab_bencao',    aba:3, nome:'Bênção da sorte', desc:'Monstros dão mais ouro por um tempo', preco:[400, 1200, 2800], ic:'ic_bencao', hab:'bencao' } ];
 const ABAS = ['Torres', 'Bônus', 'Escola', 'Magias', 'Armas'];   // Armas: caminhos do arqueiro e armas do castelo
 // habilidades que o jogador já liberou na loja (a frente das habilidades lê esta lista)
 const HAB_LIBERADAS = [];
 
 const lojaLv = id => SAVE.get('loja', {})[id] || 0;
-const cristais = () => SAVE.get('cristais', 0);
+const cristais = () => SAVE.get('cristais', 0);   // diamantes (a chave antiga continua)
+// duas moedas: a essência se ganha jogando e o diamante é o premium. Todo preço da loja é em essência; em diamante sai por 1/20
+const TAXA = 20, essencia = () => SAVE.get('essencia', 0);
+const darEssencia = v => { if (v) SAVE.set('essencia', essencia() + v); }, darDiamante = v => { if (v) SAVE.set('cristais', cristais() + v); };
+const custoDm = p => Math.ceil(p/TAXA), faltaDm = p => Math.ceil(Math.max(0, p - essencia())/TAXA);
+// como pagar: 'es' só essência, 'dm' só diamante, 'mix' toda a essência e o que faltar em diamante
+const pode = (m, p) => m === 'es' ? essencia() >= p : m === 'dm' ? cristais() >= custoDm(p) : cristais() >= faltaDm(p);
+const podePagar = p => pode('es', p) || pode('mix', p);
+function pagar(m, p) { if (m === 'es') darEssencia(-p); else if (m === 'dm') darDiamante(-custoDm(p)); else { const d = faltaDm(p); darEssencia(d ? -essencia() : -p); darDiamante(-d); } }
+const saldoDe = m => m === 'es' ? essencia() : cristais();
+// poderes: o nível 2 só depois de 20 partidas e o 3 depois de 50, pagando ou não
+const PARTIDAS_NIVEL = [0, 20, 50];
+const faltaPartidas = it => it.hab ? Math.max(0, (PARTIDAS_NIVEL[lojaLv(it.id)] || 0) - SAVE.get('partidas', 0)) : 0;
 /* TESTE: true libera as 4 habilidades sem comprar (só para esta versão de teste; no jogo final fica false) */
 const TESTE_LIBERAR = false;   // true só no artifact de teste: libera as 4 habilidades sem comprar
 const DEBUG_DIAMANTES = false;  // botão DEBUG "+50" perto do saldo (menu e loja); desligado em 25/12 a pedido do Hugo. true só para testar na sua máquina, sem publicar
@@ -49,10 +61,10 @@ function habMontagem() { const tem = habPosse(); if (tem.length <= VAGAS) return
 function montarToggle(k) { const tem = habPosse(); if (!tem.includes(k)) return false; let esc = habMontagem(); if (esc.includes(k)) { if (esc.length <= 1) return false; esc = esc.filter(x => x !== k); } else { if (esc.length >= VAGAS) return false; esc.push(k); } SAVE.set('montagem', esc); lojaSync(); return true; }
 function lojaSync() { HAB_LIBERADAS.length = 0; HAB_LIBERADAS.push(...habMontagem()); }
 
-function comprar(it, c = it.preco[lojaLv(it.id)]) { const n = lojaLv(it.id); if (c == null || it.preco[n] == null) return false;   /* c: preço com desconto (ofertas do dia) */
-  if (cristais() < c) { SFX.play('nega'); return false; }
-  const de = cristais(), L = SAVE.get('loja', {}); L[it.id] = n + 1; SAVE.set('loja', L); SAVE.set('cristais', de - c); lojaSync(); bestLoja(it.id);
-  ganhou({ it, nivel: n + 1 }, de); UI.lojaFx = { id:it.id, t:0 }; return true; }
+function comprar(it, m = 'es', c = it.preco[lojaLv(it.id)]) { const n = lojaLv(it.id); if (c == null || it.preco[n] == null || faltaPartidas(it)) return false;   /* c: preço com desconto (ofertas do dia) */
+  if (!pode(m, c)) { SFX.play('nega'); return false; }
+  const moedaM = m === 'es' ? 'es' : 'dm', de = saldoDe(moedaM), L = SAVE.get('loja', {}); L[it.id] = n + 1; SAVE.set('loja', L); pagar(m, c); lojaSync(); bestLoja(it.id);
+  ganhou({ it, nivel: n + 1 }, de, moedaM); UI.lojaFx = { id:it.id, t:0 }; return true; }
 // ---- diamantes à venda (dinheiro de verdade; nesta versão é compra de teste) ----
 // bônus = quanto a mais que o Punhado (50 por R$ 4,90) daria pelo mesmo preço
 const PACOTES = [
@@ -64,6 +76,10 @@ const PACOTES = [
   { id:'p1430', nome:'Baú',       qtd:1430, preco:99.90, ic:5, bonus:40, fita:'Melhor valor' } ];
 const reais = v => v.toFixed(2).replace('.', ',');
 const milhar = n => n.toLocaleString('pt-BR');
+const fmtSaldo = n => milhar(n);
+// pacote de início: uma vez só, depois de 4 partidas; antes e depois disso a vaga é do Saco da sorte
+const INICIO = { id:'inicio', nome:'Pacote de início', qtd:400, preco:9.90, ic:3, oferta:'pacote', inicio:true };
+const SACO = { id:'oferta', nome:'Saco da sorte', qtd:180, preco:9.90, ic:3, oferta:'pacote' };
 // ÚNICO PONTO DE PAGAMENTO. Hoje é simulado: não cobra nada e devolve true.
 // Para publicar: trocar o corpo por StoreKit (App Store) ou Play Billing (Google Play), pelo plugin do app nativo,
 // e devolver true só depois do recibo validado. Nada de cartão dentro do jogo.
@@ -75,27 +91,28 @@ function ofertasHoje() { const dia = diaHoje(); let O = SAVE.get('ofertas', null
   if (!O || O.dia !== dia) { const r = sorteio(dia), cand = LOJA.filter(it => lojaLv(it.id) < it.preco.length).map(it => it.id);
     for (let i = cand.length - 1; i > 0; i--) { const j = Math.floor(r()*(i + 1)); [cand[i], cand[j]] = [cand[j], cand[i]]; }
     O = { dia, brinde: 5 + Math.floor(r()*6), itens: cand.slice(0, 2), pegos:{} }; SAVE.set('ofertas', O); }
-  const out = [{ id:'brinde', tipo:'brinde', nome:'Brinde do dia', qtd:O.brinde, fita:'Grátis' }];
+  const out = [{ id:'brinde', tipo:'brinde', nome:'Brinde do dia', qtd:O.brinde*8, fita:'Grátis' }];
   O.itens.forEach((id, i) => { const it = LOJA.find(o => o.id === id); if (it) out.push({ id:'item' + i, tipo:'item', it, pct: i ? 30 : 50, fita:`-${i ? 30 : 50}%` }); });
-  out.push({ id:'pacote', tipo:'pacote', nome:'Saco da sorte', p:{ id:'oferta', nome:'Saco da sorte', qtd:180, preco:9.90, ic:3, oferta:'pacote' }, fita:'+80%' });
+  const ini = !SAVE.get('inicio', false) && SAVE.get('partidas', 0) >= 4, pac = ini ? INICIO : SACO;
+  out.push({ id:'pacote', tipo:'pacote', nome:pac.nome, p:pac, fita: ini ? 'Uma vez' : '+80%' });
   out.forEach(o => o.pego = !!O.pegos[o.id]); return out; }
 function marcaOferta(id) { const O = SAVE.get('ofertas', null); if (!O) return; O.pegos[id] = true; SAVE.set('ofertas', O); }
 const precoOferta = o => { const lv = lojaLv(o.it.id), c = o.it.preco[lv]; return c == null ? null : Math.max(1, Math.round(c*(1 - o.pct/100))); };
 function tempoOfertas() { const f = new Date(); f.setHours(24, 0, 0, 0); const s = Math.max(0, Math.floor((f - Date.now())/1000)), h = Math.floor(s/3600), m = Math.floor(s/60) % 60;
   return h ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m ${String(s % 60).padStart(2, '0')}s`; }
-// saldo mostrado: conta devagar até o valor real depois de uma compra (os diamantes voam até ele)
-function saldoVisto() { const a = UI.saldoAnim, real = cristais(); if (!a) return real; if (a.t < 0) return a.de;
+// saldo mostrado: conta devagar até o valor real depois de uma compra (as moedas voam até ele)
+function saldoVisto(m = 'dm') { const a = UI.saldoAnim, real = saldoDe(m); if (!a || (a.m || 'dm') !== m) return real; if (a.t < 0) return a.de;
   return Math.round(a.de + (real - a.de)*ease(cl((a.t - a.atraso)/.6))); }
-function ganhou(premio, de) { UI.saldoAnim = { de, t:-1, atraso: premio.qtd ? .5 : 0 }; UI.modal = { tipo:'premio', t:0, ...premio }; UI.lojaFx = null;
+function ganhou(premio, de, m = 'dm') { UI.saldoAnim = { de, m, t:-1, atraso: premio.qtd ? .5 : 0 }; UI.modal = { tipo:'premio', t:0, ...premio }; UI.lojaFx = null;
   SFX.play(premio.brinde ? 'brinde' : premio.qtd ? 'pacote' : 'compra'); }
-function pegarBrinde(o) { if (o.pego) return; const de = cristais(); SAVE.set('cristais', de + o.qtd); marcaOferta('brinde'); ganhou({ qtd:o.qtd, k:0, brinde:true }, de); }
-function comprarOferta(o) { const c = precoOferta(o); if (o.pego || c == null) return false; if (!comprar(o.it, c)) return false; marcaOferta(o.id); return true; }
+function pegarBrinde(o) { if (o.pego) return; const de = essencia(); darEssencia(o.qtd); marcaOferta('brinde'); ganhou({ qtd:o.qtd, k:0, brinde:true, es:true }, de, 'es'); }
+function comprarOferta(o, m) { const c = precoOferta(o); if (o.pego || c == null) return false; if (!comprar(o.it, m, c)) return false; marcaOferta(o.id); return true; }
 // compra com dinheiro: tela de confirmação (compra de teste) e, se der certo, credita
 function pedirPacote(p) { UI.modal = { tipo:'confirma', p, t:0 }; }
 async function confirmarPacote(p) { UI.modal = { tipo:'pagando', p, t:UI.modal ? UI.modal.t : 1 }; let ok = false;
   try { ok = await comprarPacote(p); } catch (e) { ok = false; }
   if (!ok) { UI.modal = null; SFX.play('nega'); return false; }
-  const de = cristais(); SAVE.set('cristais', de + p.qtd); if (p.oferta) marcaOferta(p.oferta);
+  const de = cristais(); SAVE.set('cristais', de + p.qtd); if (p.oferta) marcaOferta(p.oferta); if (p.inicio) SAVE.set('inicio', true);
   ganhou({ qtd:p.qtd, k:p.ic }, de); return true; }
 
 // loja: saldo no alto, abas, cartões 2 por linha (ícone, nome, nível, descrição, preço) e Voltar
@@ -275,7 +292,7 @@ function tetoFileira(textos, k, w) { if (!C) return 0; const t = Math.max(TIPO[k
 const folgaAlta = r => r.h > 400 ? 10 : 0;   /* cartão alto (celular em pé): a faixa do nome e os textos respiram mais */
 function itensView(area, b, aba) { const its = LOJA.filter(it => it.aba === aba), fx = UI.lojaFx, rs = fileira(area, its.length, 340, 440, SP.md);
   its.forEach((it, i) => card(it, rs[i])); EIXO = null;
-  function card(it, r) { const lv = lojaLv(it.id), max = lv >= it.preco.length, c = it.preco[lv], pode = !max && cristais() >= c, [c0, c1] = LCOR[aba], P = SP.md, PX = P + folgaInc(r)/2;
+  function card(it, r) { const lv = lojaLv(it.id), max = lv >= it.preco.length, c = it.preco[lv], [c0, c1] = LCOR[aba], P = SP.md, PX = P + folgaInc(r)/2;
     cartaoLoja(r, c0, c1, fx && fx.id === it.id && fx.t < .6 ? .6*(1 - fx.t/.6) : 0);
     reg('card', r, { box:b, group:'cartao', label:`cartão ${it.nome}` });
     const ib = R(r.x + PX, r.y + P, r.w - 2*PX, r.h - 2*P);
@@ -293,7 +310,7 @@ function itensView(area, b, aba) { const its = LOJA.filter(it => it.aba === aba)
     dl.forEach((l, k) => tx(l, R(ib.x, dy + k*DL, ib.w, DL), 'desc', { box:ib, parent:true, teto:tetoFileira(its.flatMap(q => linhas2(q.desc, TIPO.desc.size, ib.w)), 'desc', ib.w) }));
     const br = dentroCartao(r, R(ib.x, ib.y + ib.h - BTH, ib.w, BTH));
     if (max) { feito(br, L > 1 ? 'Máximo' : 'Comprado'); return; }
-    precoCristal(br, c, pode, () => comprar(it), { box:ib, label:`comprar ${it.nome}`, parent:true }); } }
+    if (faltaPartidas(it)) precoTravado(br, faltaPartidas(it), { box:ib, parent:true }); else precoDuplo(br, c, m => comprar(it, m), { chave:'loja' + it.id, box:ib, label:`comprar ${it.nome}`, parent:true }); } }
 // pacotes de diamantes: 6 cartões do pequeno ao baú, preço em reais, bônus e fita nos maiores
 function pacotesView(area, b) { const rs = fileira(area, PACOTES.length, 250, 460, SP.md);
   PACOTES.forEach((p, i) => { const r = rs[i], P = SP.sm, PX = SP.md + folgaInc(r)/2; cartaoLoja(r, COR_DM[0], COR_DM[1]); reg('card', r, { box:b, group:'cartao', label:`pacote ${p.nome}` });
@@ -316,20 +333,20 @@ function ofertasView(area, b) { const os = ofertasHoje(), rs = fileira(area, os.
     const dy = iy + ih + SP.sm, br = dentroCartao(r, R(ib.x, ib.y + ib.h - BTH, ib.w, BTH));
     if (o.tipo === 'item') { const c = precoOferta(o), lv = lojaLv(o.it.id), cheio = o.it.preco[lv];
       if (o.pego || c == null) { tx(o.it.preco.length > 1 ? `Nível ${lv}` : 'Já é seu', R(ib.x, dy, ib.w, DL), 'valor', { box:ib, parent:true }); feito(br, 'Comprado'); }
-      else { ctx.save(); if (!C) ctx.globalAlpha = .8; const w = dlabel(`${cheio}`, R(ib.x + 24, dy, ib.w - 24, DL), C ? 34 : 30, { box:ib, parent:true, forte:true }), gx = cx + ex(dy + DL/2) + 12 - w/2 - 16; gem(gx, dy + DL/2, 13); ctx.restore();   /* preço cheio, menor e apagado, com risco fino abaixo do meio */
-        reg('img', R(gx - 13, dy + DL/2 - 13, 26, 26), { box:R(ib.x + ex(dy + DL/2), ib.y, ib.w, ib.h), label:'cristal', parent:true });
-        ctx.save(); ctx.strokeStyle = '#ff4d5e'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(gx - 16, dy + DL*.62); ctx.lineTo(cx + ex(dy + DL/2) + 12 + w/2 + 2, dy + DL*.5); ctx.stroke(); ctx.restore();
-        precoCristal(br, c, cristais() >= c, () => comprarOferta(o), { box:ib, label:`comprar oferta ${o.it.nome}`, parent:true }); } }
-    else { const q = o.tipo === 'brinde' ? o.qtd : o.p.qtd, dw = tx(`+${q}`, R(ib.x, dy, ib.w - 40, DL), 'valor', { box:ib, parent:true }); const dg = ex(dy + DL/2); gem(cx + dg + dw/2 - 2 + (C ? 12 : 0), dy + DL/2, 17);
-      reg('img', R(cx + dg + dw/2 - 19 + (C ? 12 : 0), dy + DL/2 - 17, 34, 34), { box:R(ib.x + dg, ib.y, ib.w, ib.h), label:'cristal', parent:true });
+      else { ctx.save(); if (!C) ctx.globalAlpha = .8; const w = dlabel(milhar(cheio), R(ib.x + 24, dy, ib.w - 24, DL), C ? 34 : 30, { box:ib, parent:true, forte:true }), gx = cx + ex(dy + DL/2) + 12 - w/2 - 16; ess(gx, dy + DL/2, 13); ctx.restore();   /* preço cheio, menor e apagado, com risco fino abaixo do meio */
+        reg('img', R(gx - 13, dy + DL/2 - 13, 26, 26), { box:R(ib.x + ex(dy + DL/2), ib.y, ib.w, ib.h), label:'essência', parent:true });
+        ctx.save(); ctx.strokeStyle = '#ff4d5e'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(gx + 14, dy + DL*.6); ctx.lineTo(cx + ex(dy + DL/2) + 12 + w/2 + 2, dy + DL*.5); ctx.stroke(); ctx.restore();
+        if (faltaPartidas(o.it)) precoTravado(br, faltaPartidas(o.it), { box:ib, parent:true }); else precoDuplo(br, c, m => comprarOferta(o, m), { chave:'oferta' + o.id, box:ib, label:`comprar oferta ${o.it.nome}`, parent:true }); } }
+    else { const q = o.tipo === 'brinde' ? o.qtd : o.p.qtd, dw = tx(`+${q}`, R(ib.x, dy, ib.w - 40, DL), 'valor', { box:ib, parent:true }); const dg = ex(dy + DL/2); moeda(o.tipo === 'brinde' ? 'es' : 'dm', cx + dg + dw/2 - 2 + (C ? 12 : 0), dy + DL/2, 17);
+      reg('img', R(cx + dg + dw/2 - 19 + (C ? 12 : 0), dy + DL/2 - 17, 34, 34), { box:R(ib.x + dg, ib.y, ib.w, ib.h), label:'moeda', parent:true });
       if (o.pego) feito(br, o.tipo === 'brinde' ? 'Volta amanhã' : 'Comprado');
       else if (o.tipo === 'brinde') { const f = btn3d(br, BT.verde, () => pegarBrinde(o), { box:ib, label:'pegar brinde', parent:true }); dlabel('Pegar', R(f.x + SP.sm, f.y, f.w - 2*SP.sm, f.h), 36, { box:f, parent:true }); }
       else { const f = btn3d(br, BT.verde, () => pedirPacote(o.p), { box:ib, label:'comprar pacote do dia', parent:true }); precoReais(o.p.preco, f); } }
     fita(o.fita, R(r.x + ex(r.y), r.y, r.w, r.h), b); }); EIXO = null; }
 // diamantes voando do centro até o saldo depois de fechar a recompensa
-function vooDiamantes(b) { const v = UI.voo; v.t += 1/60; if (v.t > 1.3) { UI.voo = null; return; } const [tx2, ty2] = UI.saldoPos || [b.x + b.w - 100, b.y + 32], x0 = v.x0 ?? UW/2, y0 = v.y0 ?? b.y + b.h*.45;   /* missão: saem do botão Pegar */
+function vooDiamantes(b) { const v = UI.voo; v.t += 1/60; if (v.t > 1.3) { UI.voo = null; return; } const [tx2, ty2] = (v.m === 'es' ? UI.saldoPos : UI.saldoPosDm) || [b.x + b.w - 100, b.y + 32], x0 = v.x0 ?? UW/2, y0 = v.y0 ?? b.y + b.h*.45;   /* missão: saem do botão Pegar */
   for (let i = 0; i < v.n; i++) { const k = cl((v.t - i*.05)/.55); if (k <= 0 || k >= 1) continue; const e = ease(k), a = i*2.4, sx = x0 + Math.cos(a)*40, sy = y0 + Math.sin(a)*30;
-    const mx = tx2 + Math.cos(a)*30, my = ty2 + 90,   /* sobem por baixo do saldo: não passam por cima do "Novas em" */ x = (1 - e)**2*sx + 2*(1 - e)*e*mx + e*e*tx2, y = (1 - e)**2*sy + 2*(1 - e)*e*my + e*e*ty2; gem(x, y, 18 - 6*e); }
+    const mx = tx2 + Math.cos(a)*30, my = ty2 + 90,   /* sobem por baixo do saldo: não passam por cima do "Novas em" */ x = (1 - e)**2*sx + 2*(1 - e)*e*mx + e*e*tx2, y = (1 - e)**2*sy + 2*(1 - e)*e*my + e*e*ty2; moeda(v.m || 'dm', x, y, 18 - 6*e); }
   if (!v.som && v.t > .55) { v.som = true; SFX.play('saldo'); } }
 // janelas por cima da loja: confirmação da compra de teste e a recompensa
 function modalLoja(b) { const m = UI.modal; m.t += 1/60; CARD_TX = false; UIB.length = 0; AUD.length = 0;   /* só a janela recebe toque */
@@ -353,14 +370,14 @@ function premioView(b, m) { const t = m.t, cx = UW/2, cy = b.y + b.h*.4, s = 210
   ctx.save(); ctx.translate(cx, cy); ctx.rotate(t*.35); ctx.globalAlpha = .5*cl(t/.3);   // raios de luz girando
   for (let i = 0; i < 14; i++) { ctx.rotate(Math.PI*2/14); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-30, -320); ctx.lineTo(30, -320); ctx.closePath(); const g = ctx.createLinearGradient(0, 0, 0, -320); g.addColorStop(0, 'rgba(255,240,170,.9)'); g.addColorStop(1, 'rgba(255,240,170,0)'); ctx.fillStyle = g; ctx.fill(); }
   ctx.restore(); const gl = ctx.createRadialGradient(cx, cy, 0, cx, cy, 180); gl.addColorStop(0, 'rgba(255,250,210,.75)'); gl.addColorStop(1, 'rgba(255,250,210,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(cx, cy, 180, 0, 7); ctx.fill();
-  if (t < 1.1) for (let i = 0; i < 12; i++) { const a = i*Math.PI/6 + .3, d = 60 + 280*ease(cl(t/1.1)); ctx.save(); ctx.globalAlpha = 1 - cl(t/1.1); gem(cx + Math.cos(a)*d, cy + Math.sin(a)*d*.7, 14); ctx.restore(); }   // estouro de cristais
-  if (s > 1) { if (m.it) iconeItem(m.it, cx, cy, s); else pacoteIcon(m.k, cx, cy, s); }
+  if (t < 1.1) for (let i = 0; i < 12; i++) { const a = i*Math.PI/6 + .3, d = 60 + 280*ease(cl(t/1.1)); ctx.save(); ctx.globalAlpha = 1 - cl(t/1.1); moeda(m.es ? 'es' : 'dm', cx + Math.cos(a)*d, cy + Math.sin(a)*d*.7, 14); ctx.restore(); }   // estouro de cristais
+  if (s > 1) { if (m.it) iconeItem(m.it, cx, cy, s); else if (m.es) ess(cx, cy, s*.42); else pacoteIcon(m.k, cx, cy, s); }
   reg('img', R(cx - 105, cy - 105, 210, 210), { box:b, label:'prêmio' });
   const ty = cy + 105 + SP.sm;
   if (t > .25) { ctx.save(); ctx.globalAlpha = cl((t - .25)/.2);
     ctx.save(); ctx.globalAlpha *= .75; ctx.beginPath(); ctx.roundRect(UW/2 - 300, ty - SP.xs, 600, 80 + 42 + 2*SP.xs, 24); ctx.fillStyle = '#0e0a1e'; ctx.fill(); ctx.restore();   /* faixa atrás do texto: nada do fundo compete */
-    if (m.qtd) { const n = Math.round(m.qtd*ease(cl((t - .25)/.6))); dlabel(`+${milhar(n)}`, R(b.x, ty, b.w, 80), 64, { fill:'#ffd23f', box:b }); dlabel('diamantes', R(b.x, ty + 80, b.w, 42), 32, { box:b }); }
+    if (m.qtd) { const n = Math.round(m.qtd*ease(cl((t - .25)/.6))); dlabel(`+${milhar(n)}`, R(b.x, ty, b.w, 80), 64, { fill:'#ffd23f', box:b }); dlabel(m.es ? 'de essência' : 'diamantes', R(b.x, ty + 80, b.w, 42), 32, { box:b }); }
     else { dlabel(m.it.nome, R(b.x, ty, b.w, 66), 52, { fill:'#ffd23f', box:b }); dlabel(m.it.preco.length > 1 && !(m.nivel === 1 && foraBuild(m.it)) ? `Nível ${m.nivel}!` : (foraBuild(m.it) ? 'Vagas cheias: troque em Montar build' : m.it.hab ? 'Magia liberada!' : m.it.aba === 0 ? 'Torre liberada!' : 'Liberado!'), R(b.x, ty + 66, b.w, 42), 32, { box:b }); }
     ctx.restore(); }
   if (t > .8) { ctx.save(); ctx.globalAlpha = .7 + .3*Math.sin(t*4); dlabel('Toque para continuar', R(b.x, b.y + b.h - 40, b.w, 40), 28, { box:b }); ctx.restore(); }
-  addHit(UW/2, UH/2, UW*4, UH*4, () => { if (m.t < .5) return; UI.modal = null; if (UI.saldoAnim) UI.saldoAnim.t = 0; if (m.qtd) { UI.voo = { t:0, n: Math.min(12, 4 + Math.round(Math.log2(m.qtd))) }; SFX.play('voo'); } }); }
+  addHit(UW/2, UH/2, UW*4, UH*4, () => { if (m.t < .5) return; UI.modal = null; if (UI.saldoAnim) UI.saldoAnim.t = 0; if (m.qtd) { UI.voo = { t:0, m:m.es ? 'es' : 'dm', n: Math.min(12, 4 + Math.round(Math.log2(m.qtd))) }; SFX.play('voo'); } }); }
