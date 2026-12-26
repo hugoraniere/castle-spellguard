@@ -332,6 +332,7 @@ const ASSETS = { fundo_patio:'assets/fundo_patio.jpg', portao1:'assets/mapa/port
   m_drag0:'assets/inimigos/dragao34_right_0.png', m_drag1:'assets/inimigos/dragao34_right_1.png', m_drag2:'assets/inimigos/dragao34_right_2.png', m_drag3:'assets/inimigos/dragao34_right_3.png' };   // dragão que voa no céu do saguão
 // quadros de fogo (bola voando, explosão, chama)
 for (const id of MAPA_ORDEM) ASSETS['mini_' + id] = MAPAS[id].mini;   // cartão do mapa no saguão e aviso de mapa novo
+ASSETS.estrada_inv = PANT ? 'assets/pantano/estrada_inverno.png?v=1' : 'assets/mapa/estrada_inverno.png?v=1';   // a terra do mapa em tom de inverno (ferramentas/estrada_inverno.py)
 if (MP.img) Object.assign(ASSETS, MP.img);   // fundo do mapa da vez
 for (const [n, q] of [['bola', 4], ['expl', 5], ['chama', 4]]) for (let i = 0; i < q; i++) ASSETS[n + i] = `assets/fx/${n}${i}.png`;
 // peças pintadas das magias do jogador (Gemini): assets/fx/hab/
@@ -1122,13 +1123,14 @@ function montes() { NEVE.width = W; NEVE.height = H; const g = NEVE.getContext('
     const gr = g.createLinearGradient(0, y - R, 0, y + R*.7); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.55, '#eef5ff'); gr.addColorStop(1, '#b9cbe4');   // volume: topo branco, base azul-acinzentada
     forma(0); g.lineWidth = 1.2; g.strokeStyle = 'rgb(70,88,128)'; g.stroke(); g.fillStyle = gr; g.fill(); } }
 let ESTRADA = null;   // o caminho como Path2D (neve pisada no inverno)
-// estrada de inverno: a do jogo e, com arte pintada à esquerda, o caminho dela (mapas.js: ladoRua), num traço só (sem sobrepor)
-let ESTR_INV = null;
-function estradaInv() { if (!MP.ladoRua || !ladoArte(IM.mapa)) return estrada(); if (!ESTR_INV) { ESTR_INV = new Path2D(); MP.ladoRua.forEach(([x, y], i) => i ? ESTR_INV.lineTo(x, y) : ESTR_INV.moveTo(x, y)); ESTR_INV.addPath(estrada()); } return ESTR_INV; }
-function estrada() { if (!ESTRADA) { montes(); ESTRADA = new Path2D(); for (let d = 0; d <= TOTAL - 70; d += 8) { const [x, y] = at(d); d ? ESTRADA.lineTo(x, y) : ESTRADA.moveTo(x, y); }
+function estrada() { if (!ESTRADA) { montes(); ESTRADA = new Path2D(); for (let d = 0; d <= TOTAL - 6; d += 8) { const [x, y] = at(d); d ? ESTRADA.lineTo(x, y) : ESTRADA.moveTo(x, y); }
     const g = NEVE.getContext('2d'); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-out'; 
     furos(g, 1, 1); g.restore(); }   // geada fraca em volta do castelo e das plataformas
   return ESTRADA; }
+// a estrada na neve: a terra da própria arte, com a largura, os sulcos e a chegada ao portão (o traço liso de antes não seguia a margem e parava
+// numa ponta redonda; Hugo, 25/12). No pântano a imagem inclui a arte pintada à esquerda do mapa
+function ruaNeve() { const R = IM.estrada_inv, L = MP.ladoEsqW; if (!L) return chMapa(R); const x0 = ladoArte(IM.mapa) ? VR[0] : 0;
+  ctx.save(); ctx.beginPath(); ctx.rect(...rPx(x0, 0, W, H)); ctx.clip(); ctx.drawImage(R, -L, 0, W + L, H); ctx.restore(); }
 function luzes() { const L = TOCHAS.map(([x, y]) => [x, y - 30, 88]);   // [x, y, raio]
   for (const t of S.towers) if (t && !t.ruina) { const [x, y] = SPOTS[t.spot]; L.push(t.type === 'fogo' && !(t.obra > 0 && !t.sobe) ? [x, y - 60, 200] : [x + 34, y - 28, 95]); }
   return L; }
@@ -1174,7 +1176,7 @@ function faixaMiolo(g, y0, y1, k, cima, baixo, fora) { const v = g.createLinearG
   if (cima) { v.addColorStop(0, z); v.addColorStop(4*k/h, z); v.addColorStop(110*k/h, a); } else v.addColorStop(0, a);
   if (baixo) { v.addColorStop(1 - 110*k/h, a); v.addColorStop(1 - 4*k/h, z); v.addColorStop(1, z); } else v.addColorStop(1, a);
   return v; }
-function neveSuave(CH, cima, baixo, lados) { if (!(cima || baixo) && !lados) return CH; const ch = 'm' + (+cima + 2*baixo + 4*lados), M = NEVE_S[ch]; if (M && M.src === CH) return M.c;
+function neveSuave(CH, cima, baixo, lados) { if (!(cima || baixo) && !lados) return CH; const ch = (CH === IM.estrada_inv ? 'e' : 'm') + (+cima + 2*baixo + 4*lados), M = NEVE_S[ch]; if (M && M.src === CH) return M.c;
   const c = document.createElement('canvas'); c.width = CH.width; c.height = CH.height; const g = c.getContext('2d'); g.drawImage(CH, 0, 0); g.globalCompositeOperation = 'destination-in';
   if (cima || baixo) { g.fillStyle = faixaMiolo(g, 0, c.height, c.height/H, cima, baixo, false); g.fillRect(0, 0, c.width, c.height); }
   if (lados) { const k = c.width/W, fl = LADO_FE.L*k, fr = LADO_FE.R*k;   // celular largo: a neve do mapa entra aos poucos na mesma largura da faixa lateral (sem isso, linha dura na beirada)
@@ -1241,11 +1243,11 @@ function tempoVeu(geada, frio, noite, mapa) { const vr = [VR[0], VR[1], VR[2] - 
   ctx.globalAlpha = 1; }
 // mapa: logo depois do desenho do mapa, embaixo de monstros e torres (o cenário nunca esconde monstro)
 function drawCeu() { if (!TEMPO_ON || CEU.n + CEU.neve < .01) return; ctx.save(); ctx.setTransform(WT); const L = CEU.n > .01 ? escuro() : [];
-  if (CEU.neve > .01) { tempoVeu(.35, .12, 0, true); const CH = chaoNeve(); neveFora(.86*CEU.neve); if (CH) { ctx.globalAlpha = .86*CEU.neve; chMapa(CH); } ctx.save(); ctx.beginPath(); ctx.rect(...rPx(ladoArte(IM.mapa) ? VR[0] : 0, 0, W, H)); ctx.clip();   /* estrada de inverno só dentro do mapa (ou da arte pintada ao lado, por onde o caminho continua), como a de verão (fora dele virava uma barra solta na faixa do lado) */ ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = CEU.neve; ctx.strokeStyle = corBeira(228, 220, 255); ctx.lineWidth = 56; ctx.lineJoin = ctx.lineCap = 'round'; ctx.stroke(estradaInv()); ctx.restore();   /* estrada de inverno lavanda clara, par da noite */ const R = estradaInv(); ctx.globalAlpha = CEU.neve; ctx.drawImage(NEVE, 0, 0, W, H);   // chão branco-azulado chegando por manchas (as copas da borda nevam pela máscara: calota por peça fazia faixas sobre as árvores pintadas no mapa)
-    ctx.save(); ctx.beginPath(); ctx.rect(...rPx(ladoArte(IM.mapa) ? VR[0] : 0, 0, W, H)); ctx.clip(); ctx.globalAlpha = .46*CEU.neve; ctx.strokeStyle = corBeira(120, 104, 88); ctx.lineWidth = 58; ctx.lineJoin = ctx.lineCap = 'round'; ctx.stroke(R); ctx.restore(); ctx.globalAlpha = 1; }   // geada, montes de neve e a estrada de neve pisada (continua legível)
+  if (CEU.neve > .01) { tempoVeu(.35, .12, 0, true); const CH = chaoNeve(); neveFora(.86*CEU.neve); if (CH) { ctx.globalAlpha = .86*CEU.neve; chMapa(CH); } estrada(); ctx.globalAlpha = CEU.neve; ctx.drawImage(NEVE, 0, 0, W, H);   // chão branco-azulado chegando por manchas (as copas da borda nevam pela máscara: calota por peça fazia faixas sobre as árvores pintadas no mapa)
+    ctx.globalAlpha = CEU.neve; ruaNeve(); ctx.globalAlpha = 1; }   // geada, montes de neve e a estrada de neve pisada (continua legível)
   if (CEU.n > .01) { ctx.globalCompositeOperation = 'saturation'; ctx.globalAlpha = .5*CEU.n; ctx.fillStyle = 'rgb(128,128,128)'; ctx.fillRect(VR[0] - 2, VR[1] - 2, VR[2] - VR[0] + 4, VR[3] - VR[1] + 4); ctx.globalCompositeOperation = 'source-over';   // à noite as cores apagam (flores não acendem)
     tempoVeu(0, 0, .74 + .06*CEU.neve);   // a neve clareia: no inverno o escuro é mais forte
-    if (CEU.neve > .01) { ctx.globalCompositeOperation = 'screen'; const CH = chaoNeve(); neveFora(.95*CEU.n*CEU.neve); if (CH) { ctx.globalAlpha = .95*CEU.n*CEU.neve; chMapa(CH); } ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = .85*CEU.n*CEU.neve; ctx.strokeStyle = 'rgb(150,140,178)'; ctx.lineWidth = 56;   /* estrada lavanda, mais escura que a neve: o caminho dos monstros continua lendo */ ctx.lineJoin = ctx.lineCap = 'round'; ctx.stroke(estrada());    /* a pedra das plataformas fica no tom da noite de verão, sem virar poço */ ctx.globalCompositeOperation = 'source-over'; }   // à noite a neve do chão continua clara; a estrada pisada clareia um pouco (terra, não asfalto) e segue mais escura que a neve
+    if (CEU.neve > .01) { ctx.globalCompositeOperation = 'screen'; const CH = chaoNeve(); neveFora(.95*CEU.n*CEU.neve); if (CH) { ctx.globalAlpha = .95*CEU.n*CEU.neve; chMapa(CH); } ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = CEU.n*CEU.neve; ruaNeve();   /* estrada lavanda, mais escura que a neve: o caminho dos monstros continua lendo */    /* a pedra das plataformas fica no tom da noite de verão, sem virar poço */ ctx.globalCompositeOperation = 'source-over'; }   // à noite a neve do chão continua clara; a estrada pisada clareia um pouco (terra, não asfalto) e segue mais escura que a neve
     ctx.globalAlpha = CEU.n; ctx.globalCompositeOperation = 'lighter';   // brilho quente das chamas no chão
     for (const [x, y, r] of L) { const p = 1 + .06*Math.sin(S.time*9 + x), rr = r*.6*p, g = ctx.createRadialGradient(x, y, 0, x, y, rr); g.addColorStop(0, 'rgba(255,170,70,.3)'); g.addColorStop(1, 'rgba(255,120,30,0)'); ctx.fillStyle = g; ctx.fillRect(x - rr, y - rr, 2*rr, 2*rr); }
     ctx.globalCompositeOperation = 'source-over'; if (CEU.neve > .01) { ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .3*CEU.n*CEU.neve; ctx.drawImage(NEVE, 0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; }   // a neve continua lendo no escuro
@@ -3082,10 +3084,6 @@ const LADOS_C = new Map();
 // largura do esfumado das faixas laterais sobre o mapa (unidades): à esquerda longo e em curva suave (sem linha onde começa);
 // à direita curto, porque o castelo encosta na beirada e o esfumado comia a torre (revisor, 24/12)
 const LADO_FE = { L: 96, R: 28 };
-// cor que some nas beiradas onde há faixa lateral (estrada de inverno): entra junto com o esfumado, sem ponta reta (revisor, 24/12)
-function corBeira(r, g, b) { const L = VR[0] < -.5 && !ladoArte(IM.mapa), R = VR[2] > W + .5 && !ladoArte(IM.mapa, 1); if (!L && !R) return `rgb(${r},${g},${b})`; const v = ctx.createLinearGradient(0, 0, W, 0), c = t => `rgba(${r},${g},${b},${t*t*(3 - 2*t)})`;
-  for (let i = 0; i <= 8; i++) { if (L) v.addColorStop(LADO_FE.L/W*i/8, c(i/8)); if (R) v.addColorStop(1 - LADO_FE.R/W*i/8, c(i/8)); }
-  if (!L) v.addColorStop(0, c(1)); if (!R) v.addColorStop(1, c(1)); return v; }
 function rampa(g, x0, x1) { const v = g.createLinearGradient(x0, 0, x1, 0); for (let i = 0; i <= 8; i++) { const t = i/8, s = t*t*(3 - 2*t); v.addColorStop(t, `rgba(0,0,0,${s})`); } return v; }   // 0 em x0, 1 em x1, em S
 // cenário pintado à esquerda do mapa (mapas.js: img.lado_esq, 272 de largura, emenda no x 0): no lugar do espelho desfocado; a neve dele sai pela mesma regra de luz do chão
 const LADO_NEVE = {};
