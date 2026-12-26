@@ -1706,7 +1706,7 @@ function contagemOnda(b, sec, k, p) { const hs = HUD.s, bon = chamarBonus(), rot
   ctx.save(); placaT(-w/2, -h/2, w, h); ctx.clip(); ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(-w/2, h/2 - 6, w, 6); ctx.fillStyle = '#ffd23f'; ctx.fillRect(-w/2, h/2 - 6, w*k, 6); ctx.restore();   /* o tempo que falta, no pé da placa */
   dtxt(rot, x, y, T1); dtxt(`${sec}s`, x + lw + vao, y, T2); ctx.restore();
   if (bon > 0) { const s = `+${bon}`, W = Math.ceil(larg(s, 22) + 28 + 24), Y = -b.r/hs - 10; ctx.save(); ctx.translate(b.x, b.y); ctx.scale(p*hs, p*hs); pilulaD(-W/2, Y - 15, W, 30); imgC('moeda', -W/2 + 24, Y, 24); dtxt(s, -W/2 + 39, Y, 22, { fill:'#ffd23f' }); ctx.restore(); } }
-function drawHUD() {
+function drawHUD() { if (S.end && S.end.t >= 0) return;   /* placar do fim: vida, ouro e botões somem, para o título ficar limpo */
   ctx.save(); ctx.setTransform(WT); const FF = sz => `400 ${sz}px ${FD}`;
   if (BAR.on) { woodBar(VR[1], BAR.top, true); woodBar(BAR.bot, VR[3], false);
     const b = BTN.wave, waiting = S.mode === 'build', info = waveInfo();
@@ -1929,21 +1929,22 @@ function drawMenu() { // menu em cima da plataforma escolhida: escolher o tipo d
 // um botão redondo do menu (torre ou portão), desenhado em tamanho base e ampliado em tela pequena
 function drawMenuBtn(m0) { const vida = m0.build && !TT[m0.build].arma && PROG.regra('pacto'), ok = m0.cost != null && (vida ? S.lives > PROG.PACTO : S.gold >= m0.cost), br = m0.r/HUD.s;
   const preco = (y, v, ok) => { pilulaD(-40, y - 15, 80, 30); ctx.font = `400 22px ${FD}`; const x0 = -(30 + ctx.measureText(v).width)/2; imgC('moeda', x0 + 13, y, 26); dtxt(v, x0 + 30, y, 22, { fill: ok ? '#ffd23f' : '#ff9b8a' }); };   // preço sempre em ouro: é a moeda da partida
+  const nome = (s, z, o) => txtV(s, 0, -br - 14, z, { ol:true, olw:.22, ...o });   // contorno escuro mais firme que o do dtxt: o branco lê na grama e na neve
   ctx.save(); ctx.translate(m0.x, m0.y); ctx.scale(HUD.s, HUD.s);
   if (m0.destroi || m0.cancela) { const certo = m0.destroi && S.pre === 'destruir';   // destruir: não devolve nada; o 1º toque pede confirmação
     circ3d(0, 0, br, certo ? BT.amarelo : BT.madeira); ctx.lineCap = 'round'; const k = br*.36;
     ctx.beginPath(); ctx.moveTo(-k, -k - 1); ctx.lineTo(k, k - 1); ctx.moveTo(k, -k - 1); ctx.lineTo(-k, k - 1); ctx.lineWidth = 11; ctx.strokeStyle = '#1b1030'; ctx.stroke(); ctx.lineWidth = 6; ctx.strokeStyle = '#e8432f'; ctx.stroke();
-    dtxt(m0.cancela ? 'Cancelar' : certo ? 'Certeza?' : 'Destruir', 0, -br - 14, 22, { align:'center', fill: certo ? '#ffd23f' : '#ffffff' });
+    nome(m0.cancela ? 'Cancelar' : certo ? 'Certeza?' : 'Destruir', 22, { align:'center', fill: certo ? '#ffd23f' : '#ffffff' });
     if (m0.cancela) preco(br + 12, '+' + fmtK(m0.value), true);
     ctx.restore(); return; }
   const runa = m0.runa && RUNA_COR[m0.runa];
   circ3d(0, 0, br, m0.cost == null || ok ? BT.madeira : BT.ardosia);   // sem ouro: ardósia apagada (nunca transparente)
   if (m0.build || runa || m0.n5 || m0.vira) { const c = runa || (m0.n5 ? '#ff8a3a' : m0.vira ? '#ffd23f' : LOOK[m0.build].cor || '#ffd23f');   /* os dois caminhos com o mesmo aro */   /* vira: caminho do arqueiro (balista ou bando), com nome em cima */ ctx.beginPath(); ctx.arc(0, -1, br - 5, 0, 7); ctx.strokeStyle = c; ctx.lineWidth = 4; ctx.stroke();   // cor e nome do tipo, da runa ou do nível 5
-    dtxt(m0.build ? TT[m0.build].nome : m0.nome, 0, -br - 14, m0.build ? 22 : 20, { align:'center', fill:c }); }
+    nome(m0.build ? TT[m0.build].nome : m0.nome, m0.build ? 22 : 20, { align:'center' });   /* nome em branco: colorido sumia na grama (Hugo, 25/12) */ }
   if (runa) { dtxt(m0.runa, 0, 1, 46, { align:'center', fill:runa }); }
   else if (m0.img) { if (!(m0.cost == null || ok)) ctx.filter = 'saturate(.35) brightness(.85)'; iconFit(m0.img, 0, -1, m0.clear ? 40 : br*1.2, m0.clear ? 2.2 : 0); ctx.filter = 'none'; }
-  if (m0.clear) dtxt('Limpar', 0, -br - 14, 22, { align:'center' });
-  if (m0.up || m0.fix || m0.reforco) dtxt(m0.fix ? 'Consertar' : m0.reforco ? 'Reforçar' : 'Melhorar', 0, -br - 14, 22, { align:'center', fill: m0.cost == null || ok ? '#8ef05a' : '#ffffff' });   /* verde só quando dá */
+  if (m0.clear) nome('Limpar', 22, { align:'center' });
+  if (m0.up || m0.fix || m0.reforco) nome(m0.fix ? 'Consertar' : m0.reforco ? 'Reforçar' : 'Melhorar', 22, { align:'center', fill: m0.cost == null || ok ? '#8ef05a' : '#ffffff' });   /* verde só quando dá */
   if ((m0.up || m0.n5) && m0.cost != null) { const bx = br*.72, by = -br*.72;   // selo de melhorar, no canto do botão
     ctx.beginPath(); ctx.arc(bx, by, 14, 0, 7); ctx.fillStyle = ok ? '#33b324' : '#58637b'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(bx, by - 7); ctx.lineTo(bx + 7, by + 4.5); ctx.lineTo(bx - 7, by + 4.5); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); }
@@ -3178,7 +3179,7 @@ cv.addEventListener('pointerdown', e => {
   if (ui) { UI.semToque = false; ui.fn(); if (!UI.semToque) SFX.play('toque'); return; }
   if (UI.screen === 'title') { if (UI.t > .4) { SFX.play('abertura'); if (FS.can && !FS.on() && matchMedia('(pointer:coarse)').matches) FS.pedir(); go('menu'); } return; }
   if (UI.screen !== 'game') return;
-  if (hit(BTN.sound)) { SFX.toggle(); SFX.play('toque'); return; }
+  if (!(S.end && S.end.t >= 0) && hit(BTN.sound)) { SFX.toggle(); SFX.play('toque'); return; }
   if (S.paused || S.mode === 'chance') return;
   if (S.end && S.end.t < 0) { S.end.t = 0; S.gateFall = Math.max(S.gateFall, CENA.painel); return; }   // pula a cena da derrota
   if (S.end) { if (S.end.t >= 0 && S.end.t < END_T.done) { S.end.t = END_T.done; S.end.snd = 3; S.end.coin = true; } return; }
