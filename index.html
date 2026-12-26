@@ -1717,7 +1717,7 @@ function drawHUD() {
   // pausa, velocidade e som: botões quadrados 3D
   hudBtn(BTN.pause, BT.cinza); pauseIcon(); ctx.restore();
   hudBtn(BTN.sound, BT.cinza);   /* o ícone mostra ligado/desligado */ soundIcon(); ctx.restore();
-  hudBtn(BTN.speed, S.speed === 2 ? BT.amarelo : BT.cinza); dtxt(S.speed === 2 ? '2x' : '1x', 0, 0, 28, { align:'center' }); ctx.restore();
+  hudBtn(BTN.speed, S.speed > 1 ? BT.amarelo : BT.cinza); if (S.speed > 1) mbTx(S.speed + 'x', 0, 2, 32, { al:'center', f:FD, c:'#2a1a0e', sombra:'rgba(255,248,215,.7)' }); else dtxt('1x', 0, 2, 28, { align:'center' }); ctx.restore();   /* letra escura no amarelo, como no Jogar do saguão */
   // chamar a onda: botão amarelo com as espadas; em cima, a contagem numa pílula com barra que esvazia até a onda vir sozinha
   if (S.mode === 'build' && !S.end) { const p = 1 + .05*Math.sin(S.time*5), b = BTN.wave, tot = S.wave === 0 ? WAIT.first : WAIT.between, sec = Math.ceil(S.next);
     ctx.save(); ctx.translate(b.x, b.y); ctx.scale(p, p); hudBtn({ x:0, y:0, r:b.r }, BT.amarelo); iconFit('espadas', 0, 0, 62, 0); ctx.restore(); ctx.restore();
@@ -2889,7 +2889,7 @@ function fileira(area, n, wmax, hmax, gap) { const ch = Math.min(hmax, area.h), 
 // - Chegam juntos: "Onda vencida" + estação viram um cartão só; uma onda nova tira da fila a onda velha.
 // - Mais importante passa na frente: o que foi interrompido volta para a fila (a onda velha some; a estação volta se mal apareceu).
 // - O jogador mirando um poder (ou lendo o aviso do botão) tem a vez: a zona some e o relógio dela para.
-// - Tempo real: no 2x os avisos duram o mesmo para ler.
+// - Tempo real: no 2x e no 3x os avisos duram o mesmo para ler.
 const AV = { resposta:[0, 2.2], chefe:[1, 6.6], monstro:[2, 6.6], desafio:[3, 5.5], chance:[3, 4.5], fase:[4, 3], mapa:[3, 4.5], onda:[5, 2.4], missao:[6, 3], catalogo:[7, 2.4] };   // [prioridade, segundos]
 const avVivo = b => !!b && !!(b.text || b.tipo) && (b.hold || b.t < (b.dur || 2.4));
 const avPri = b => b.pri ?? (b.kind ? AV[KIND[b.kind] && KIND[b.kind].chefe ? 'chefe' : 'monstro'][0] : AV.onda[0]);   // aviso antigo, sem tipo (testes, abertura)
@@ -3182,7 +3182,7 @@ cv.addEventListener('pointerdown', e => {
   if (S.banner.hold) { SFX.play('toque'); S.banner.hold = false; S.banner.t = 2.4; return; }
   { const bn = S.banner, c = bn.caixa; if (bn.kind && c && bn.t < bn.dur - .4 && px >= c[0] && px <= c[2] && py >= c[1] && py <= c[3]) { bn.t = bn.dur - .4; SFX.play('toque'); return; } }   // toque no cartão do monstro: fecha (some no mesmo esmaecer do fim)
   if (hit(BTN.pause)) { S.paused = true; SFX.play('toque'); return; }
-  if (hit(BTN.speed)) { S.speed = S.speed === 1 ? 2 : 1; SFX.play('toque'); return; }
+  if (hit(BTN.speed)) { S.speed = S.speed % 3 + 1;   /* 1x, 2x, 3x e volta */ SFX.play('toque'); return; }
   if (S.mode === 'build' && hit(BTN.wave)) { const b = chamarBonus();   // chamou antes da hora: ganha ouro
     if (b >= JOG.cedo) jogada('cedo', BTN.wave.x - 30, BTN.wave.y - BTN.wave.r - 120);
     if (b > 0) { S.gold += b; S.coinBump = .35; SFX.play('moedas', { delay:.1 }); S.fx.push({ kind:'gold', x:BTN.wave.x - 20, y:BTN.wave.y - BTN.wave.r - 20, t:0, v:b }); }
