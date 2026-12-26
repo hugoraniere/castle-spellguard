@@ -262,7 +262,7 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
   function sortearPresente() { const u = Math.random();
     return u < .6 ? { tipo:'diamante', v:8 + Math.floor(Math.random()*8) } : u < .85 ? { tipo:'diamante', v:20 + Math.floor(Math.random()*11) }
          : u < .97 ? { tipo:'xp', v:8 } : { tipo:'diamante', v:60 }; }
-  // o prêmio do próximo presente é sorteado antes e guardado: a cor do caixote mostra a raridade antes de abrir
+  // o prêmio do próximo presente é sorteado antes e guardado: a tela usa a raridade para saber até que degrau o caixote sobe
   function proximoPresente() { let p = SAVE.get('presProx', null); if (!p) { p = sortearPresente(); SAVE.set('presProx', p); } return p; }
   const raridade = p => p.tipo !== 'diamante' || p.v < 20 ? 'comum' : p.v < 50 ? 'raro' : 'lenda';
   function abrirPresente() { const n = SAVE.get('presentes', 0); if (n <= 0) return null; const p = proximoPresente(); SAVE.set('presentes', n - 1); SAVE.set('presProx', null);

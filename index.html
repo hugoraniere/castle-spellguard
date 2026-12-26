@@ -44,14 +44,14 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script src="fogo.js?v=1"></script>
 <script src="ambiente.js?v=4"></script>
 <script src="som.js?v=5"></script>
-<script src="progresso.js?v=11"></script>
+<script src="progresso.js?v=12"></script>
 <script src="pantano.js?v=9"></script>
 <script src="mapas.js?v=22"></script>
 <script src="loja.js?v=2"></script>
 <script src="modos.js?v=1"></script>
 <script src="tour.js?v=1"></script>
 <script src="campanha.js?v=1"></script>
-<script src="caixas.js?v=6"></script>
+<script src="caixas.js?v=7"></script>
 <script>
 // o código fica no escopo global (sem função em volta) para que loja.js e outros arquivos enxerguem as mesmas constantes e funções
 const W = 1268, H = 712;                     // mundo = pixels do mapa do Gemini
@@ -627,7 +627,7 @@ function makeEnemy(kind, d = 0, tier) { const K = KIND[kind], w = WAVE(S.wave); 
     view:'right', hold:0, ang:0, castCd: 1 + Math.random()*2, walk:Math.random()*3, speed: TROLL_SPEED*K.speed*T.speed[tier - 1]*(1 + .04*Math.min(S.wave, 12))*(0.94 + Math.random()*.12)*PROG.vel() }; }
 // poderes dos chefões: um sorteio por segundo
 function queimaTorre(t, dano, aosPoucos) { const [sx, sy] = SPOTS[t.spot]; t.hp = (t.hp ?? TORRE_HP) - dano; t.dano = aosPoucos ? .25 : .5; S.shake = Math.max(S.shake, aosPoucos ? .05 : .15);
-  if (t.hp <= 0) { t.hp = 0; t.ruina = true; t.cai = t.obra > 0 ? null : 0; S.ruinas++; S.torreCaiu = true; t.atk = null; t.stun = 0; SFX.play('explosao'); SFX.play('portao', { delay:.1 }); S.shake = .4;
+  if (t.hp <= 0) { t.hp = 0; t.ruina = true; t.cai = t.obra > 0 ? null : 0; t.lvlT = 0; t.festa = false; S.ruinas++; S.torreCaiu = true; t.atk = null; t.stun = 0; SFX.play('explosao'); SFX.play('portao', { delay:.1 }); S.shake = .4;
     S.fx.push({ kind:'lasca', x:sx, y:sy - 50, t:0, n:8 }, { kind:'poeira', x:sx, y:sy, t:-.35 }); } }
 // o dragão não sopra de qualquer lugar: procura, daqui até 130 px à frente na estrada, o ponto em que a boca fica longe da torre e o ângulo cabe numa das vistas de ataque
 const alvoFogo = t => { const [x, y] = SPOTS[t.spot]; return [x, y - 62]; };
@@ -795,7 +795,7 @@ function update(dt) { if (S.mode === 'chance') { S.oferta.t += dt; return; }   /
       if ((t.bate = (t.bate || 0) - dt) <= 0) { t.bate = .55 + Math.random()*.3; SFX.play('martelo');   // martelada: lasca de madeira no andaime
         const [sx, sy] = SPOTS[t.spot]; S.fx.push({ kind:'lasca', x:sx + (Math.random() < .5 ? -44 : 44), y:sy - 20 - Math.random()*80*obraK(t), t:0, n:2 }); }
       if (t.obra > 0) continue;
-      t.obra = 0; const subiu = t.sobe; if (t.sobe) { if (t.tipoNovo) { t.type = t.tipoNovo; t.tipoNovo = null; t._L = null; bestTorre(t.type); } if (t.n5Nova) { t.n5 = true; t.n5Nova = false; t._L = null; } else if (t.runaNova) { t.runa = t.runaNova; t.runaNova = null; t._L = null; } else t.lvl++; t.sobe = false; } if (!subiu) t.hp = TORRE_HP; if (t.conserto) { t.conserto = false; t.ruina = false; }   /* melhorar não cura: só o conserto (e a torre nova) sai com a vida cheia */ t.lvlT = .9; t.cd = .3; t.gasto = 0;
+      t.obra = 0; const subiu = t.sobe; if (t.sobe) { if (t.tipoNovo) { t.type = t.tipoNovo; t.tipoNovo = null; t._L = null; bestTorre(t.type); } if (t.n5Nova) { t.n5 = true; t.n5Nova = false; t._L = null; } else if (t.runaNova) { t.runa = t.runaNova; t.runaNova = null; t._L = null; } else t.lvl++; t.sobe = false; } if (!subiu) t.hp = TORRE_HP; t.festa = !t.conserto; if (t.conserto) { t.conserto = false; t.ruina = false; }   /* melhorar não cura: só o conserto (e a torre nova) sai com a vida cheia */ t.lvlT = .9; t.cd = .3; t.gasto = 0;
       SFX.play('obra_pronta'); const [sx, sy] = SPOTS[t.spot]; S.fx.push({ kind:'poeira', x:sx, y:sy, t:0 }); continue; }
     if (t.ruina) { if (t.cai != null && (t.cai += dt) > Fogo.CAI) t.cai = null; t.fogo = 0; t.atk = null; continue; }   // ruína não atira até ser consertada
     t.cd -= dt*(S.parado > 0 && S.tempoRapido ? 2 : 1); t.recuo = Math.max(0, (t.recuo || 0) - dt); t.lvlT = Math.max(0, (t.lvlT || 0) - dt); t.stun = Math.max(0, (t.stun || 0) - dt); if (t.stun > 0) t.atk = null;   // travada pelo gnomo
@@ -999,8 +999,8 @@ const img = (k, x, y, w, h) => ctx.drawImage(IM[k], x, y, w, h ?? w*IM[k].height
 const hSpr = (k, x, y, w, ax = .5, ay = .5, h) => { const im = IM['h_' + k]; if (!im) return; h = h ?? w*im.height/im.width; ctx.drawImage(im, x - w*ax, y - h*ay, w, h); };
 const imgC = (k, x, y, w) => { const h = w*IM[k].height/IM[k].width; ctx.drawImage(IM[k], x - w/2, y - h/2, w, h); };
 
-// brilho de nível novo: um anel de luz sobe pela torre logo após a melhoria
-function lvlFlash(t) { if (!t.lvlT) return; const k = 1 - t.lvlT/.9, [x, y] = SPOTS[t.spot];
+// brilho do conserto pronto: um anel de luz sobe pela torre (torre nova e nível novo têm a festa do drawTower)
+function lvlFlash(t) { if (!t.lvlT || t.festa) return; const k = 1 - t.lvlT/.9, [x, y] = SPOTS[t.spot];
   ctx.save(); ctx.setTransform(WT); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.sin(Math.PI*k);
   const c = LOOK[t.type].luz, yy = y - 150*ease(k);
   const g = ctx.createRadialGradient(x, yy, 0, x, yy, 90); g.addColorStop(0, `rgba(${c},.9)`); g.addColorStop(1, `rgba(${c},0)`);
@@ -1093,11 +1093,28 @@ function drawObra(t) { const [x, y] = SPOTS[t.spot], k = obraK(t), nova = !t.sob
   let top = nova ? obraImg('obra' + (obraEtapa(t) + 1), x, y) : obraImg('andaime', x, y + 2);
   if (nova && t.etapa !== obraEtapa(t)) { if (t.etapa != null) { S.fx.push({ kind:'poeira', x, y, t:0 }); SFX.play('madeira_pesada', { vol:.5 }); } t.etapa = obraEtapa(t); }   // poeira a cada etapa
   if (!nova) top = Math.max(top, 136);
+  if (t.parado) ctx.setTransform(t.parado);   /* a barra e o martelo não tremem nem amassam com a torre */
   const w = 70, bx = x - w/2, by = y - top - 14;
   ctx.fillStyle = 'rgba(20,12,8,.85)'; ctx.fillRect(bx - 3, by - 3, w + 6, 13); ctx.fillStyle = '#f3c84a'; ctx.fillRect(bx, by, w*k, 7);
   const im = IM.ic_obra, a = .35*Math.sin(S.time*9); ctx.translate(bx - 14, by + 3); ctx.rotate(a); ctx.drawImage(im, -13, -13, 26, 26*im.height/im.width);
   ctx.restore(); }
+function clarosTorres() { for (const t of S.towers) if (t && t.festa && t.lvlT > .1) { const [x, y] = SPOTS[t.spot];
+  ctx.save(); ctx.setTransform(WT); ctx.globalAlpha = .65; Caixas.clarao(ctx, x, y - 60, (.9 - t.lvlT)/.8, LOOK[t.type]?.luz || '255,220,150', 46 + 8*t.lvl); ctx.restore(); } }
+// torre nova e nível novo: a reação em 5 batidas do caixote (skill animacao-cutout, "Reação e espetáculo"): aperta no fim da obra,
+// clarão atrás, pula esticada, pousa amassando com faíscas; o mago chega um pouco depois. Conserto não faz festa
 function drawTower(t) {
+  const d = t.festa && t.lvlT ? .9 - t.lvlT : 9, aperta = t.obra > 0 && t.obra < .5 && !t.conserto;
+  if (d === 9 && !aperta) return drawTorreCorpo(t);
+  const [x, y] = SPOTS[t.spot], base = y + 24; let sx = 1, sy = 1, dy = 0, giro = 0;
+  if (aperta) { const a = 1 - t.obra/.5; sx = 1 + .12*a*a; sy = 1 - .12*a*a; giro = Math.sin(S.time*60)*2.6*a; }
+  else if (d < .45) { const k = Math.sin(d/.45*Math.PI), alto = Math.max(6, Math.min(34, y - 226)); dy = -alto*k; sx = 1 - .08*k*alto/34; sy = 1 + .13*k*alto/34; }   /* perto dos botões do alto o pulo é menor */
+  else if (d < .65) { const k = Math.sin((d - .45)/.2*Math.PI); sx = 1 + .13*k; sy = 1 - .13*k; }
+  const W0 = WT, bob = t.bob; t.semMago = d < .45; if (d >= .45 && d < .65) t.bob = bob - 30*(1 - ease((d - .45)/.2));   /* o mago chega depois: cai no lugar quando a torre pousa */
+  t.parado = W0; WT = W0.translate(x, base + dy).rotate(giro).scale(sx, sy).translate(-x, -base); drawTorreCorpo(t); WT = W0; t.bob = bob; t.semMago = false; t.parado = null;
+  if (d > .45 && d < .9) { const k = d - .45; ctx.save(); ctx.setTransform(WT); ctx.globalAlpha = 1 - k/.45; ctx.lineCap = 'round';   // faíscas: riscos na direção do voo
+    for (let i = 0; i < 12; i++) { const a = -Math.PI*(i + .5)/12, v = 130 + i*53 % 90, r = 46 + i*29 % 22 + v*k, px = x + Math.cos(a)*r, py = base - 10 + Math.sin(a)*r*.6 + 150*k*k, c = 9 + i*7 % 8;
+      ctx.strokeStyle = i % 3 ? '#ffb020' : '#fff06a'; ctx.lineWidth = (3 + i % 3)*(1 - k); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + Math.cos(a)*c, py + Math.sin(a)*c*.6); ctx.stroke(); } ctx.restore(); } }
+function drawTorreCorpo(t) {
   if (TT[t.type].arma) return drawArma(t);
   const fogo = t.type === 'fogo', dy = TT[t.type].dy[t.lvl], LK = LOOK[t.type];
   if (t.ruina && t.cai != null && !(t.obra > 0)) { const [x, y] = SPOTS[t.spot], e = TS*(1 + .03*t.lvl), T = TT[t.type], ox = T.left ? T.left[t.lvl] : 0;   // desabando
@@ -1106,7 +1123,7 @@ function drawTower(t) {
   if (t.obra > 0 && !t.sobe && !t.conserto) {   // torre nova subindo de baixo para cima, ainda sem o mago
     drawObra(t); return; }
   ctx.save(); ctx.setTransform(WT.multiply(towerM(t))); towerImg(t); ctx.restore();
-  if (LK.bando) for (let j = 0; j < BANDO.length; j++) { ctx.save(); ctx.setTransform(WT.multiply(bandoM(t, j))); ctx.drawImage(IM[LK.mago], 0, 0); ctx.restore();
+  if (t.semMago) {} else if (LK.bando) for (let j = 0; j < BANDO.length; j++) { ctx.save(); ctx.setTransform(WT.multiply(bandoM(t, j))); ctx.drawImage(IM[LK.mago], 0, 0); ctx.restore();
     ctx.save(); ctx.setTransform(WT.multiply(bandoBraco(t, j))); ctx.drawImage(IM[LK.braco], 0, 0); ctx.restore(); }
   else if (LK.maquina) {}   /* a balista vai por cima das ameias, depois do parapeito */
   else { ctx.save(); ctx.setTransform(WT.multiply(magoM(t))); ctx.drawImage(IM[LK.mago], 0, 0); ctx.restore();
@@ -1116,7 +1133,7 @@ function drawTower(t) {
   if (LK.maquina) { const [mx, my] = maquinaPos(t), b = IM.bal_corpo, bw = 62 + 3*t.lvl, bh = bw*b.height/b.width, a = t.ang ?? Math.PI*.85, flip = Math.cos(a) > 0, rc = 7*Math.sin(Math.PI*cl((t.recuo || 0)/.3));
     ctx.save(); ctx.setTransform(WT); ctx.translate(mx, my); ctx.rotate(flip ? a : a - Math.PI); if (flip) ctx.scale(-1, 1); ctx.drawImage(b, -bw/2 + rc, -bh/2, bw, bh); ctx.restore(); }   /* a arte aponta para a esquerda */
   // brilho do cristal (a besta não brilha)
-  if (!LK.glow) { lvlStars(t); lvlFlash(t); if (t.obra > 0) drawObra(t); return; }
+  if (!LK.glow || t.semMago) { lvlStars(t); lvlFlash(t); if (t.obra > 0) drawObra(t); return; }
   const [x, y] = tipOf(t), g = .25 + t.glow*.6 + .06*Math.sin(S.time*5 + t.spot);
   ctx.save(); ctx.setTransform(WT); ctx.globalCompositeOperation = 'lighter';
   const r = 7 + 10*t.glow, gr = ctx.createRadialGradient(x, y, 0, x, y, r); const C = LK.glow;
@@ -2643,7 +2660,7 @@ function drawSubida(b, P, t, cx, base, TAM) { const n = PROG.presentes(), muitos
     dlabel('Abrir todos', R(f.x, f.y, f.w, f.h), 30, { box:b, parent:true }); }
   dlabel('Toque!', R(cx - 150, base + 24, 300, 52), 40, { box:b });
   addHit(UW/2, UH/2, UW*2, UH*2, () => { if (t < CHEGA || P.treme !== undefined) return;
-    if (P.n < alvo) { P.treme = UI.t; SFX.play('toque'); return; }
+    if (P.n < alvo) { P.treme = UI.t; return; }   /* o som do toque já sai no tratador */
     P.tipo = Caixas.TIPOS[P.n]; P.p = PROG.abrirPresente(); P.t = UI.t; if (!P.p) go('menu'); else SFX.play('abrir'); }); }
 
 // abrir todos: os 5 maiores lado a lado, estourando em cascata; o total soma todos, mesmo os que não aparecem
@@ -3169,6 +3186,7 @@ function draw() { UIB = []; AUD = []; SUPS = []; EIXO = null; C = UI.screen === 
     const er = ARMA_SPOT[i] ? [24, 13] : [62, 38], cy = ARMA_SPOT[i] ? y - 8 : y; ctx.beginPath(); ctx.ellipse(x, cy, er[0], er[1], 0, 0, 7); ctx.strokeStyle = `rgba(255,${ARMA_SPOT[i] ? '214,90' : '240,170'},${(S.sel === i ? .95 : (ARMA_SPOT[i] ? .55 : .25) + .35*p)})`; ctx.lineWidth = S.sel === i ? 4 : 3; ctx.stroke();
     if (ARMA_SPOT[i]) { ctx.lineWidth = 4; ctx.strokeStyle = `rgba(255,226,122,${.7 + .3*p})`; ctx.beginPath(); ctx.moveTo(x - 7, cy); ctx.lineTo(x + 7, cy); ctx.moveTo(x, cy - 6); ctx.lineTo(x, cy + 6); ctx.stroke(); } }   // castelo: anel dourado e um + no lugar vazio
   drawCupulaPortao(); drawChaoHab();
+  clarosTorres();   // antes de tudo que tem profundidade: o clarão de uma torre pronta nunca cobre a vizinha
   // trolls e torres por profundidade (y)
   const list = [...[...S.fechada].map(i => ({ y: SPOTS[i][1] + 10, f: () => drawObst(i) })), ...S.trolls.filter(t => !KIND[t.kind].voa).map(t => ({ y: at(t.d)[1], f: () => { luar(t); drawEscudo(t); estadoAtras(t); inimigoNeve(t); drawFrio(t); estadoFrente(t); } })), ...S.towers.filter(Boolean).map(t => ({ y: SPOTS[t.spot][1] + 10, f: () => { drawTower(t); if (t.stun > 0) drawStun(t); } }))];
   list.sort((a, b) => a.y - b.y).forEach(o => o.f());

@@ -15,16 +15,17 @@ const Caixas = (() => {
   const cl = v => Math.max(0, Math.min(1, v)), sai = k => 1 - (1 - cl(k))**3, volta = k => { k = cl(k) - 1; return 1 + 2.7*k*k*k + 1.7*k*k; };
 
   // a caixa secreta é feita na hora, das peças do comum: escurecidas e com o "?" na frente (guardada depois que a fonte chega)
-  function secreta(nome) { if (IMG['secreta' + nome]) return IMG['secreta' + nome]; const i = IMG['comum' + nome], [w, h, cx, base] = M.comum[nome]; if (!i.complete || !i.naturalWidth) return null;
+  const MARGEM = 40;
+  function secreta(nome) { const feito = IMG['secreta' + nome], fonte = document.fonts.check('210px "Lilita One"'); if (feito && (feito.pronta || !fonte)) return feito; const i = IMG['comum' + nome], [w, h, cx, base] = M.comum[nome]; if (!i.complete || !i.naturalWidth) return null;
     const o = document.createElement('canvas'), g = o.getContext('2d'); o.width = w; o.height = h; g.drawImage(i, 0, 0, w, h);
     g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(40,20,78,.8)'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over';
     g.font = '400 210px "Lilita One", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 26; g.strokeStyle = '#1b1030'; g.strokeText('?', cx, base - h*.48); g.fillStyle = '#ffd23f'; g.fillText('?', cx, base - h*.48);
-    if (document.fonts.check('210px "Lilita One"')) IMG['secreta' + nome] = o; return o; }
+    const b = document.createElement('canvas'), bg = b.getContext('2d'); b.width = w + 2*MARGEM; b.height = h + 2*MARGEM; bg.shadowColor = 'rgba(200,170,255,.95)'; bg.shadowBlur = 26; bg.drawImage(o, MARGEM, MARGEM);   /* contorno de luz: a caixa escura não some no fundo escuro */
+    b.pronta = fonte; return IMG['secreta' + nome] = b; }
 
   function peca(c, tipo, nome, x, y, tam, sx = 1, sy = 1, giro = 0) {   // y = base da peça
     const sec = tipo === 'secreta', i = sec ? secreta(nome) : IMG[tipo + nome], [w, h, cx, base] = M[sec ? 'comum' : tipo][nome], s = tam/CUBO; if (!i || (!sec && (!i.complete || !i.naturalWidth))) return;
-    c.save(); if (sec) { c.shadowColor = 'rgba(200,170,255,.95)'; c.shadowBlur = 26; }   /* contorno de luz: a caixa escura não some no fundo escuro */
-    c.translate(x, y - h*s/2); c.rotate(giro); c.translate(0, h*s/2); c.scale(sx*s, sy*s); c.drawImage(i, -cx, -base, w, h); c.restore(); }
+    c.save(); c.translate(x, y - h*s/2); c.rotate(giro); c.translate(0, h*s/2); c.scale(sx*s, sy*s); if (sec) c.drawImage(i, -cx - MARGEM, -base - MARGEM); else c.drawImage(i, -cx, -base, w, h); c.restore(); }
   function sombra(c, x, y, rx, a = .4) { c.save(); c.fillStyle = `rgba(10,6,20,${a})`; c.beginPath(); c.ellipse(x, y - rx*.08, rx, rx*.22, 0, 0, 7); c.fill(); c.restore(); }
   function brilho(c, x, y, r, a, cor) { if (a <= 0) return; c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(x, y, 0, x, y, r);
     g.addColorStop(0, `rgba(${cor},${a})`); g.addColorStop(1, `rgba(${cor},0)`); c.fillStyle = g; c.fillRect(x - r, y - r, 2*r, 2*r); c.restore(); }
@@ -75,9 +76,9 @@ const Caixas = (() => {
       if (d < 1.3) { for (let i = 0; i < nf; i++) { const a = -Math.PI/2 + ((i*.618) % 1 - .5)*2.5, v = tam*(1.1 + (i*.37 % 1)*1.6), px = x + Math.cos(a)*v*d, py = boca + Math.sin(a)*v*d + tam*1.7*d*d;
         c.globalAlpha = cl(1.3 - d); faisca(c, px, py, tam*(.025 + (i % 3)*.014), ['#ffd23f', '#8fe6ff', '#ff9ae0', '#fff'][i % 4]); } c.globalAlpha = 1; } } }
 
-  // clarão da subida de raridade: raios na cor do novo caixote e um anel que abre; k de 0 a 1
+  // clarão da subida (caixote ou torre; tipo = raridade ou 'r,g,b'): raios na cor do novo e um anel que abre; k de 0 a 1
   function clarao(c, x, y, k, tipo, tam) { if (k <= 0 || k >= 1) return; c.save(); c.translate(x, y); c.globalCompositeOperation = 'lighter'; c.rotate(k*1.2);
-    c.fillStyle = `rgba(${LUZ[tipo]},${.5*(1 - k)})`; for (let i = 0; i < 14; i++) { c.rotate(Math.PI/7); c.beginPath(); c.moveTo(0, 0); c.lineTo(-tam*.11, -tam*2.3); c.lineTo(tam*.11, -tam*2.3); c.fill(); }
+    c.fillStyle = `rgba(${LUZ[tipo] || tipo},${.5*(1 - k)})`; for (let i = 0; i < 14; i++) { c.rotate(Math.PI/7); c.beginPath(); c.moveTo(0, 0); c.lineTo(-tam*.11, -tam*2.3); c.lineTo(tam*.11, -tam*2.3); c.fill(); }
     c.lineWidth = tam*.055*(1 - k); c.strokeStyle = `rgba(255,255,255,${.7*(1 - k)})`; c.beginPath(); c.arc(0, 0, tam*(.4 + 1.7*k), 0, 7); c.stroke(); c.restore(); }
 
   return { parada, chegando, abrindo, clarao, TIPOS, ESTOURO, volta, sai };
