@@ -1283,14 +1283,17 @@ function olhos(tr, a) { const c = cabeca(tr); if (!c) return; const pisca = (S.t
   ctx.restore(); }
 // branco na neve (clarão do golpe e espírito de quem morre pelo mago): contorno azul-escuro rente à silhueta, para não sumir no chão branco.
 // O monstro é desenhado numa tela à parte, pintado de azul-escuro e carimbado em volta (2 px para cada lado). Só nesses instantes curtos.
-const SIL_N = document.createElement('canvas');
+const SIL_FOLGA = 3;   // lado da tela do clarão, em alturas do monstro: cabe arma, pata e fogo para fora do corpo
+const SIL_N = {};   // lado em pixels -> tela pequena, só do tamanho do monstro (uma do tamanho da tela inteira pesava muito no iPhone)
 function inimigoNeve(tr, ghost) { if (!(TEMPO_ON && CEU.neve > .05 && tr.flash > 0 && alive(tr))) return drawEnemy(tr, ghost);   // só o clarão do golpe (quem morre some sem contorno)
-  const c = ctx.canvas; if (SIL_N.width !== c.width || SIL_N.height !== c.height) { SIL_N.width = c.width; SIL_N.height = c.height; }
-  const g = SIL_N.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, SIL_N.width, SIL_N.height);
-  const keep = ctx; ctx = g; drawEnemy(tr, ghost); ctx = keep;
-  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgb(28,44,88)'; g.fillRect(0, 0, SIL_N.width, SIL_N.height); g.globalCompositeOperation = 'source-over';
+  const [x, y] = at(tr.d), h = hgt(tr), base = WT, n = 2**Math.ceil(Math.log2(SIL_FOLGA*Math.max(h, wid(tr))*base.a));   // potência de 2: poucas telas, reaproveitadas
+  const bx = Math.round(base.a*x + base.e - n/2), by = Math.round(base.d*(y - h*.5) + base.f - n/2);   // canto em pixel inteiro: mesmo desenho, sem borrar
+  let c = SIL_N[n]; if (!c) { c = SIL_N[n] = document.createElement('canvas'); c.width = c.height = n; }
+  const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, n, n);
+  const keep = ctx; ctx = g; WT = new DOMMatrix([1, 0, 0, 1, -bx, -by]).multiply(base); drawEnemy(tr, ghost); ctx = keep; WT = base;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgb(28,44,88)'; g.fillRect(0, 0, n, n); g.globalCompositeOperation = 'source-over';
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; const d = Math.max(1.5, 1.6*WT.a), e = d*.7;
-  for (const [dx, dy] of [[-d, 0], [d, 0], [0, -d], [0, d], [-e, -e], [e, -e], [-e, e], [e, e]]) ctx.drawImage(SIL_N, Math.round(dx), Math.round(dy));
+  for (const [dx, dy] of [[-d, 0], [d, 0], [0, -d], [0, d], [-e, -e], [e, -e], [-e, e], [e, e]]) ctx.drawImage(c, bx + Math.round(dx), by + Math.round(dy));
   ctx.restore(); drawEnemy(tr, ghost); }
 // calota de neve de um desenho: a borda de cima da silhueta (a silhueta menos ela mesma descida alguns pixels). Feita uma vez por imagem.
 // sombra da noite de um desenho (a silhueta pintada de azul-escuro), para o que é desenhado depois do escuro do mapa
@@ -1656,11 +1659,22 @@ function waveInfo() {
   if (S.mode === 'wave') return `Onda ${S.wave + 1}: faltam ${S.queue + S.trolls.filter(t => t.state !== 'die').length}`;
   return `Onda ${S.wave + 1}: ${waveDesc(S.wave)}`; }
 
+// ícone do HUD com contorno e sombra borrada, guardado pronto: borrar a cada quadro era o que mais pesava no desenho. Refaz só quando muda tamanho, posição ou imagem
+const HUD_IC = {};   // nome -> { chave, im, c, m }
+function iconeSombra(id, im, x, y, raio, sombra, pinta) { const t = ctx.getTransform(), px = t.a*x + t.e, py = t.d*y + t.f, ix = Math.floor(px), iy = Math.floor(py);
+  const comSombra = () => { ctx.shadowColor = sombra.cor; ctx.shadowBlur = sombra.blur; ctx.shadowOffsetY = 2; };
+  if (ctx.globalAlpha < 1) { ctx.save(); comSombra(); pinta(x, y); ctx.restore(); return; }
+  const chave = [t.a, t.d, raio, (px - ix).toFixed(3), (py - iy).toFixed(3)].join(); let o = HUD_IC[id];
+  if (!o || o.chave !== chave || o.im !== im) { const m = Math.ceil(raio*t.a) + 2*sombra.blur + 4, c = o ? o.c : document.createElement('canvas');
+    c.width = c.height = 2*m + 1; o = HUD_IC[id] = { chave, im, c, m };
+    const keep = ctx; ctx = c.getContext('2d'); ctx.setTransform(t.a, 0, 0, t.d, m + px - ix, m + py - iy); comSombra(); pinta(0, 0); ctx = keep; }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(o.c, ix - o.m, iy - o.m); ctx.restore(); }
+
 // ---- HUD da partida (Hugo, 24/12, versão B): vida e ouro sem fundo atrás, ícone solto com contorno escuro e sombra,
 // número em Lilita com contorno; estação e período sem nome: só um ícone pequeno quando há debuff (inverno, noite).
 // Tocar no ícone abre um balão curto com o que ele faz. Onda e recorde no canto de baixo à esquerda.
 function valorHud(ic, txt, x, y, o = {}) { const is = o.is || 38, sz = o.sz || 30, b = o.bump || 1, dx = o.dx || 0;   // devolve a largura (unidades do HUD)
-  ctx.save(); ctx.shadowColor = 'rgba(8,4,16,.6)'; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2; iconFit(ic, x + is/2, y, is*b, 2.6); ctx.restore();
+  iconeSombra(ic, IM[ic], x + is/2, y, is*b*.75 + 2.6, { cor:'rgba(8,4,16,.6)', blur:5 }, (px, py) => iconFit(ic, px, py, is*b, 2.6));
   dtxt(txt, x + is + 6 + dx, y, sz, { fill:o.fill }); ctx.font = `400 ${sz}px ${FD}`; return is + 6 + dx + ctx.measureText(txt).width + sz*.24; }
 // os debuffs de agora: inverno e noite (verão e dia não mostram nada)
 function debuffs() { const f = FASE(), L = []; if (!f.est) return L;
@@ -1669,7 +1683,7 @@ function debuffs() { const f = FASE(), L = []; if (!f.est) return L;
   return L; }
 const DICA = { k:null, t0:0, x:0, y:0 }, DICA_T = 4;   // balão do debuff tocado (some sozinho em 4 s)
 function hudDica(k) { DICA.k = DICA.k === k ? null : k; DICA.t0 = performance.now(); }
-function iconeDebuff(d, cx, cy) { ctx.save(); ctx.shadowColor = 'rgba(8,4,16,.5)'; ctx.shadowBlur = 2; ctx.shadowOffsetY = 2; icone(d.k, cx, cy, 17);   /* sombra curta: não enche os vãos do floco (o contorno já vem na imagem) */ ctx.restore();
+function iconeDebuff(d, cx, cy) { iconeSombra(d.k, IM[d.k === 'lua' ? 'ui_lua_hud' : 'ui_neve'], cx, cy, 32, { cor:'rgba(8,4,16,.5)', blur:2 }, (px, py) => icone(d.k, px, py, 17));   /* sombra curta: não enche os vãos do floco (o contorno já vem na imagem) */
   if (DICA.k === d.k) { DICA.x = HUD.x + (cx + 28)*HUD.s; DICA.y = HUD.y + cy*HUD.s; }   // chamado dentro do painel (origem HUD.x, HUD.y, escala HUD.s)
   addHit(cx, cy, 50, 50, () => hudDica(d.k)); }
 // ícones de debuff: em coluna embaixo da vida (tela deitada) ou em linha ao lado do ouro (tela em pé, com a faixa de cima); 50 de toque cada
