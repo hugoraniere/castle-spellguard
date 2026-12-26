@@ -1043,7 +1043,7 @@ function drawArma(t) { const [x, y] = SPOTS[t.spot], nova = t.obra > 0 && !t.sob
         ctx.strokeStyle = '#7a3a08'; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(x0 - 20, y0 + 20, POCA[0], lerp(y0, POCA[1] - 6, q)); ctx.stroke();
         ctx.strokeStyle = '#ffb43a'; ctx.lineWidth = 4; ctx.stroke(); } } }
   ctx.restore();
-  if (t.obra > 0) { ctx.save(); ctx.setTransform(WT); const k = obraK(t), w = 50, bx = x - w/2, by = y - 64;
+  if (t.obra > 0) { ctx.save(); ctx.setTransform(t.parado || WT); const k = obraK(t), w = 50, bx = x - w/2, by = y - 64;
     ctx.fillStyle = 'rgba(20,12,8,.85)'; ctx.fillRect(bx - 3, by - 3, w + 6, 13); ctx.fillStyle = '#f3c84a'; ctx.fillRect(bx, by, w*k, 7); ctx.restore(); }
   else if (S.sel === t.spot) { ctx.save(); ctx.setTransform(WT); for (let i = 0; i <= t.lvl; i++) star(x - (t.lvl*7) + i*14, y + 8, 6); ctx.restore(); }   // estrelas só quando selecionada: o castelo é apertado
   lvlFlash(t); }
@@ -1099,21 +1099,21 @@ function drawObra(t) { const [x, y] = SPOTS[t.spot], k = obraK(t), nova = !t.sob
   const im = IM.ic_obra, a = .35*Math.sin(S.time*9); ctx.translate(bx - 14, by + 3); ctx.rotate(a); ctx.drawImage(im, -13, -13, 26, 26*im.height/im.width);
   ctx.restore(); }
 function clarosTorres() { for (const t of S.towers) if (t && t.festa && t.lvlT > .1) { const [x, y] = SPOTS[t.spot];
-  ctx.save(); ctx.setTransform(WT); ctx.globalAlpha = .65; Caixas.clarao(ctx, x, y - 60, (.9 - t.lvlT)/.8, LOOK[t.type]?.luz || '255,220,150', 46 + 8*t.lvl); ctx.restore(); } }
+  ctx.save(); ctx.setTransform(WT); ctx.globalAlpha = .42; Caixas.clarao(ctx, x, y - 60, (.9 - t.lvlT)/.8, LOOK[t.type]?.luz || '255,220,150', 36 + 6*t.lvl); ctx.restore(); } }
 // torre nova e nível novo: a reação em 5 batidas do caixote (skill animacao-cutout, "Reação e espetáculo"): aperta no fim da obra,
 // clarão atrás, pula esticada, pousa amassando com faíscas; o mago chega um pouco depois. Conserto não faz festa
 function drawTower(t) {
   const d = t.festa && t.lvlT ? .9 - t.lvlT : 9, aperta = t.obra > 0 && t.obra < .5 && !t.conserto;
   if (d === 9 && !aperta) return drawTorreCorpo(t);
   const [x, y] = SPOTS[t.spot], base = y + 24; let sx = 1, sy = 1, dy = 0, giro = 0;
-  if (aperta) { const a = 1 - t.obra/.5; sx = 1 + .12*a*a; sy = 1 - .12*a*a; giro = Math.sin(S.time*60)*2.6*a; }
-  else if (d < .45) { const k = Math.sin(d/.45*Math.PI), alto = Math.max(6, Math.min(34, y - 226)); dy = -alto*k; sx = 1 - .08*k*alto/34; sy = 1 + .13*k*alto/34; }   /* perto dos botões do alto o pulo é menor */
-  else if (d < .65) { const k = Math.sin((d - .45)/.2*Math.PI); sx = 1 + .13*k; sy = 1 - .13*k; }
-  const W0 = WT, bob = t.bob; t.semMago = d < .45; if (d >= .45 && d < .65) t.bob = bob - 30*(1 - ease((d - .45)/.2));   /* o mago chega depois: cai no lugar quando a torre pousa */
+  if (aperta) { const a = 1 - t.obra/.5; sx = 1 + .09*a*a; sy = 1 - .09*a*a; giro = Math.sin(S.time*60)*1.8*a; }
+  else if (d < .45) { const k = Math.sin(d/.45*Math.PI), alto = Math.max(6, Math.min(22, y - 226)); dy = -alto*k; sx = 1 - .05*k*alto/22; sy = 1 + .08*k*alto/22; }   /* perto dos botões do alto o pulo é menor */
+  else if (d < .65) { const k = Math.sin((d - .45)/.2*Math.PI); sx = 1 + .08*k; sy = 1 - .08*k; }
+  const W0 = WT, bob = t.bob; t.semMago = d < .45; if (d >= .45 && d < .65) t.bob = bob - 20*(1 - ease((d - .45)/.2));   /* o mago chega depois: cai no lugar quando a torre pousa */
   t.parado = W0; WT = W0.translate(x, base + dy).rotate(giro).scale(sx, sy).translate(-x, -base); drawTorreCorpo(t); WT = W0; t.bob = bob; t.semMago = false; t.parado = null;
   if (d > .45 && d < .9) { const k = d - .45; ctx.save(); ctx.setTransform(WT); ctx.globalAlpha = 1 - k/.45; ctx.lineCap = 'round';   // faíscas: riscos na direção do voo
-    for (let i = 0; i < 12; i++) { const a = -Math.PI*(i + .5)/12, v = 130 + i*53 % 90, r = 46 + i*29 % 22 + v*k, px = x + Math.cos(a)*r, py = base - 10 + Math.sin(a)*r*.6 + 150*k*k, c = 9 + i*7 % 8;
-      ctx.strokeStyle = i % 3 ? '#ffb020' : '#fff06a'; ctx.lineWidth = (3 + i % 3)*(1 - k); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + Math.cos(a)*c, py + Math.sin(a)*c*.6); ctx.stroke(); } ctx.restore(); } }
+    for (let i = 0; i < 8; i++) { const a = -Math.PI*(i + .5)/8, v = 90 + i*53 % 60, r = 46 + i*29 % 22 + v*k, px = x + Math.cos(a)*r, py = base - 10 + Math.sin(a)*r*.6 + 150*k*k, c = 9 + i*7 % 8;
+      ctx.strokeStyle = i % 3 ? '#ffb020' : '#fff06a'; ctx.lineWidth = (2.5 + i % 3*.7)*(1 - k); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + Math.cos(a)*c, py + Math.sin(a)*c*.6); ctx.stroke(); } ctx.restore(); } }
 function drawTorreCorpo(t) {
   if (TT[t.type].arma) return drawArma(t);
   const fogo = t.type === 'fogo', dy = TT[t.type].dy[t.lvl], LK = LOOK[t.type];
