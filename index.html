@@ -44,7 +44,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script src="fogo.js?v=1"></script>
 <script src="ambiente.js?v=4"></script>
 <script src="som.js?v=5"></script>
-<script src="progresso.js?v=14"></script>
+<script src="progresso.js?v=16"></script>
 <script src="pantano.js?v=9"></script>
 <script src="bichos.js?v=2"></script>
 <script src="mapas.js?v=22"></script>
@@ -337,7 +337,7 @@ const ASSETS = { fundo_patio:'assets/fundo_patio.jpg', portao1:'assets/mapa/port
   fogo1:'assets/torre/fogo1.png', fogo2:'assets/torre/fogo2.png', fogo3:'assets/torre/fogo3.png', mago:'assets/torre/mago.png', braco:'assets/torre/braco.png', mago_fogo:'assets/torre/mago_fogo.png', braco_fogo:'assets/torre/braco_fogo.png', projetil:'assets/torre/projetil.png', impacto:'assets/torre/impacto.png',
   ui_presente_vermelho:'assets/ui/ui_presente_vermelho.png', ui_relogio:'assets/ui/ui_relogio.png', ui_diamante:'assets/ui/ui_diamante.png', essencia:'assets/loja/essencia.png', ui_missoes:'assets/ui/ui_missoes.png', ui_trofeu:'assets/ui/ui_trofeu.png', ui_ajuda:'assets/ui/ui_ajuda.png', ui_presente:'assets/ui/ui_presente.png', ui_lua:'assets/ui/ui_lua.png', ui_estrela:'assets/ui/ui_estrela.png', ui_estrela_vazia:'assets/ui/ui_estrela_vazia.png', ui_engrenagem:'assets/ui/ui_engrenagem.png', ui_som:'assets/ui/ui_som.png', ui_som_off:'assets/ui/ui_som_off.png', ui_tela_cheia:'assets/ui/ui_tela_cheia.png', ui_voltar:'assets/ui/ui_voltar.png', ui_tela_sair:'assets/ui/ui_tela_sair.png', ui_missoes_vazia:'assets/ui/ui_missoes_vazia.png', ui_som_0:'assets/ui/ui_som_0.png', ui_som_1:'assets/ui/ui_som_1.png', ui_diamante_brilho:'assets/ui/ui_diamante_brilho.png', ui_trofeu_brilho:'assets/ui/ui_trofeu_brilho.png',
   ui_neve:'assets/ui/ui_neve.png', ui_lua_hud:'assets/ui/ui_lua_hud.png',   // floco (Gemini) e lua do HUD, no estilo e no contorno do coração e da moeda
-  coracao:'assets/hud/coracao.png', moeda:'assets/hud/moeda.png', bandeira:'assets/hud/bandeira.png', placa:'assets/hud/placa.png', botao:'assets/hud/botao.png', espadas:'assets/hud/espadas.png', barra:'assets/hud/barra.png', pergaminho:'assets/hud/pergaminho.png',
+  m_fase:'assets/missoes/fase.png', m_onda:'assets/missoes/onda.png', m_noite:'assets/missoes/noite.png', coracao:'assets/hud/coracao.png', moeda:'assets/hud/moeda.png', bandeira:'assets/hud/bandeira.png', placa:'assets/hud/placa.png', botao:'assets/hud/botao.png', espadas:'assets/hud/espadas.png', barra:'assets/hud/barra.png', pergaminho:'assets/hud/pergaminho.png',
   m_drag0:'assets/inimigos/dragao34_right_0.png', m_drag1:'assets/inimigos/dragao34_right_1.png', m_drag2:'assets/inimigos/dragao34_right_2.png', m_drag3:'assets/inimigos/dragao34_right_3.png' };   // dragão que voa no céu do saguão
 // quadros de fogo (bola voando, explosão, chama, jato do dragão), estragos da torre queimada e tufos de fumaça (fogo.js)
 for (const id of MAPA_ORDEM) ASSETS['mini_' + id] = MAPAS[id].mini;   // cartão do mapa no saguão e aviso de mapa novo
@@ -2616,7 +2616,7 @@ function drawMissoes(b) { topo(b, 'Missões');
   const inc = y => ws ? segue(R(x0, top, ws, h), y) : 0;
   dlabel('Diárias', R(lx + SP.md + inc(top + 15), top, 200, 30), 30, { align:'left', box:b });
   dlabel(horasFim() > 1 ? `Novas em ${horasFim()} horas` : 'Novas em 1 hora', R(lx + lw - 320 + inc(top + 15), top + 2, 320, 28), 22, { align:'right', fill:'#dfe2e8', box:b });
-  L.forEach((m, i) => { if (m.semana) return; entrada(i + 1, k => { const y = top + cab + i*(rh + SP.sm), r = R(lx + inc(y + rh/2), y, lw, rh), cy = y + rh/2, tx = 112, tw = lw - tx - 296;
+  L.forEach((m, i) => { if (m.semana) return; entrada(i + 1, k => { const y = top + cab + i*(rh + SP.sm), r = R(lx + inc(y + rh/2), y, lw, rh), cy = y + rh/2, tx = 108, tw = lw - tx - 276;
     painel(r);
     arteMissaoTela(m, i, r.x + 60 + segue(r, cy), cy, 64, b);
     const TL = lines(m.txt, 22, tw, 700).slice(0, 2), alt = TL.length*26 + 22, y0 = cy - alt/2;

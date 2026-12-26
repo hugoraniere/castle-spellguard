@@ -23,12 +23,12 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
   const POOL = [
     // as de sempre: viram as fáceis (e as médias/difíceis quando falta opção no começo do jogo)
     { id:'mortes',    ic:'espadas',  txt:n => `Derrote ${n} monstros`,                 n:{ f:40, m:60, d:90 } },
-    { id:'ondas',     ic:'bandeira', txt:n => `Vença ${n} ondas`,                      n:{ f:8, m:12, d:16 } },
-    { id:'fogo',      ic:'ic_fogo',  txt:n => `Derrote ${n} monstros queimando`,       n:{ f:15, m:25 } },
+    { id:'ondas',     ic:'m_onda', txt:n => `Vença ${n} ondas`,                      n:{ f:8, m:12, d:16 } },
+    { id:'fogo',      ic:'ic_fogo',  txt:n => `Queime ${n} monstros`,       n:{ f:15, m:25 } },
     { id:'magias',    ic:'ic_raio',  txt:n => `Use ${n} magias`,                       n:{ f:3, m:5 }, ok:() => HAB_LIBERADAS.length > 0 },
     { id:'torres',    ic:'ic_obra',  txt:n => `Construa ${n} torres`,                  n:{ f:6, m:10 } },
     { id:'melhorias', ic:'ic_mago',  txt:n => `Melhore torres ${n} vezes`,             n:{ f:4, m:8 } },
-    { id:'desafio',   ic:'lua',      txt:() => 'Jogue o desafio do dia',               n:{ f:1 } },
+    { id:'desafio',   ic:'m_noite',  txt:() => 'Jogue o desafio do dia',               n:{ f:1 } },
     { id:'perfeitas', ic:'coracao',  txt:n => `Vença ${n} ondas sem o portão apanhar`, n:{ d:5 } },
     // monstro + torre ou efeito
     { id:'aranhasFogo',  mon:'aranha',  ic:'ic_fogo',   txt:n => `Queime ${n} aranhas`,                     n:{ f:5 },  ok:viu('aranha') },
@@ -39,26 +39,26 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
     { id:'sacis',        mon:'saci',    ic:'ic_mira',   txt:n => `Pegue ${n} sacis antes de sumirem`,       n:{ m:3 },  ok:viu('saci') },
     { id:'dragaoVeneno', mon:'dragao',  ic:'ic_alqui',  txt:() => 'Derrube o dragão envenenado',            n:{ d:1 },  ok:e(torre('alqui'), viu('dragao')) },
     { id:'dragoesMira',  mon:'dragao',  ic:'ic_mira',   txt:n => `Derrube ${n} dragões com a Mira`,         n:{ d:2 },  ok:e(torre('mira'), viu('dragao')) },
-    { id:'mulaGelo',     mon:'mula',    ic:'ic_gelo',   txt:() => 'Derrote a Mula sem cabeça congelada',    n:{ d:1 },  ok:e(torre('gelo'), viu('mula')) },
+    { id:'mulaGelo',     mon:'mula',    ic:'ic_gelo',   txt:() => 'Derrote a Mula congelada',    n:{ d:1 },  ok:e(torre('gelo'), viu('mula')) },
     { id:'boitata',      mon:'boitata',                 txt:() => 'Vença o Boitatá sem perder torres', n:{ s:1 }, ok:viu('boitata') },
     // com limite: vale a onda alcançada cumprindo a regra
-    { id:'poucasTorres', ic:'ic_obra',  tipo:'marca', txt:n => `Chegue à onda ${n} com no máximo 4 torres`,   n:{ d:8 },  ok:onda(8) },
+    { id:'poucasTorres', ic:'ic_obra',  tipo:'marca', txt:n => `Onda ${n} com até 4 torres`,   n:{ d:8 },  ok:onda(8) },
     { id:'semMagia',     ic:'ic_raio',  tipo:'marca', apaga:true, txt:n => `Chegue à onda ${n} sem usar magias`, n:{ m:6 }, ok:e(onda(6), () => HAB_LIBERADAS.length > 0) },
     { id:'soFogo',       ic:'ic_fogo',  tipo:'marca', txt:n => `Chegue à onda ${n} só com torres de Fogo`,    n:{ d:8 },  ok:onda(8) },
-    { id:'semMelhorar',  ic:'ic_mago',  tipo:'marca', txt:n => `Chegue à onda ${n} sem melhorar torres`, n:{ m:6 }, ok:onda(6) },
-    { id:'portao10',     ic:'coracao',  tipo:'marca', txt:n => `Chegue à onda ${n} com o portão intacto`,     n:{ s:10 }, ok:onda(10) },
+    { id:'semMelhorar',  ic:'ic_mago',  tipo:'marca', txt:n => `Onda ${n} sem melhorar torres`, n:{ m:6 }, ok:onda(6) },
+    { id:'portao10',     ic:'coracao',  tipo:'marca', txt:n => `Onda ${n} com o portão intacto`,     n:{ s:10 }, ok:onda(10) },
     // tempo e poderes
     { id:'raio3',       ic:'ic_raio',    txt:() => 'Acerte 3 monstros com um Raio só',          n:{ m:1 }, ok:hab('raio') },
-    { id:'meteoro4',    ic:'ic_meteoro', txt:() => 'Derrote 4 monstros com uma Chuva de fogo',  n:{ d:1 }, ok:hab('meteoro') },
+    { id:'meteoro4',    ic:'ic_meteoro', txt:() => 'Derrote 4 com uma Chuva de fogo',  n:{ d:1 }, ok:hab('meteoro') },
     { id:'tempo6',      ic:'ic_tempo',   txt:n => `Segure ${n} monstros com a Ampulheta`,       n:{ f:6 }, ok:hab('tempo') },
-    { id:'escudoSalva', ic:'ic_escudo',  txt:() => 'Salve uma torre quase caindo com o Escudo', n:{ m:1 }, ok:hab('escudo') },
-    { id:'rapida',      ic:'relogio',    txt:() => 'Vença uma onda em menos de 25 segundos',    n:{ m:1 } },
+    { id:'escudoSalva', ic:'ic_escudo',  txt:() => 'Escudo numa torre quase caindo', n:{ m:1 }, ok:hab('escudo') },
+    { id:'rapida',      ic:'m_onda',     txt:() => 'Vença uma onda em 25 segundos',    n:{ m:1 } },
     { id:'combo',       ic:'espadas',    txt:() => 'Derrote 5 monstros em 3 segundos',          n:{ m:1 } },
     // modos (passo 5 da pontuação): levam o jogador às fases, ao desafio do dia e ao evento do fim de semana
-    { id:'fase',         ic:'pergaminho', txt:() => 'Vença uma fase',                            n:{ f:1 } },
+    { id:'fase',         ic:'m_fase',     txt:() => 'Vença uma fase',                            n:{ f:1 } },
     { id:'estrelasFase', ic:'estrelas3',   txt:n => `Ganhe ${n} estrelas novas nas fases`,       n:{ m:4 } },
     { id:'fase3',        ic:'estrelas3',   txt:() => 'Vença uma fase com as 3 estrelas',          n:{ d:1 }, ok:() => totalEst() > 0 },
-    { id:'desafio3',     ic:'lua',       txt:() => 'Ganhe as 3 estrelas do desafio do dia',     n:{ d:1 } },
+    { id:'desafio3',     ic:'m_noite',   txt:() => '3 estrelas no desafio do dia',     n:{ d:1 } },
     { id:'evento',       ic:'espadas',   txt:() => 'Vença no evento do fim de semana', n:{ m:1 }, ok:() => { const e = fds(); return e.aberto && !e.acabou && e.ms > 12*36e5; } } ];   /* evento: só com ele aberto e tempo para jogar */
   const NIVEIS = ['f', 'm', 'd'];
   const semanaChave = () => { const d = BR(), j = Date.UTC(d.getUTCFullYear(), 0, 1), dj = new Date(j).getUTCDay(); return `${d.getUTCFullYear()}-s${Math.floor(((d - j)/864e5 + dj)/7)}`; };
