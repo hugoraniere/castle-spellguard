@@ -18,7 +18,7 @@ const LOJA = [
   { id:'alqui',    aba:0, nome:'Alquimista',      desc:'Veneno que passa a armadura', preco:[600],   ic:'ic_alqui' },
   { id:'druida',   aba:0, nome:'Druida',          desc:'Raízes que prendem monstros', preco:[800],   ic:'ic_druida' },
   { id:'lanca',    aba:4, nome:'Balista',         desc:'O arqueiro vira balista: fura a fila', preco:[800], ic:'ic_lanca' },
-  { id:'bando',    aba:4, nome:'Bando',           desc:'O arqueiro vira três arqueiros', preco:[800], ic:'ic_bando' },
+  { id:'bando',    aba:4, nome:'Bando',           desc:'O arqueiro vira um bando de arqueiros', preco:[800], ic:'ic_bando' },
   { id:'balista',  aba:4, nome:'Lançador',        desc:'No castelo: lança que fura vários', preco:[1200],     ic:'lanca' },
   { id:'oleo',     aba:4, nome:'Óleo fervendo',   desc:'Poça quente na porta', preco:[800],     ic:'ic_oleo' },
   { id:'ouro',     aba:1, nome:'Bolsa inicial',   desc:'Começa a partida com +20 de ouro',       preco:[300, 800, 1600],  ic:'moeda' },
@@ -285,7 +285,7 @@ function faixaLoja(area, b) { const HH = 30, gap = SP.md, sg = SP.lg*2; let x = 
 
 const ABA_NOME = ['Torre', 'Bônus', 'Escola', 'Magia', 'Arma'];
 // resumo de uma linha para o cartão de oferta (a descrição inteira não cabe no celular pequeno)
-const CURTO = { gelo:'Deixa lentos', mira:'Acerta longe', alqui:'Fura armadura', druida:'Raízes prendem', lanca:'Fura a fila', bando:'Três arqueiros', balista:'Fura vários', oleo:'Poça quente', ouro:'+20 de ouro', portao:'+20 de vida',
+const CURTO = { gelo:'Deixa lentos', mira:'Acerta longe', alqui:'Fura armadura', druida:'Raízes prendem', lanca:'Fura a fila', bando:'Mais arqueiros', balista:'Fura vários', oleo:'Poça quente', ouro:'+20 de ouro', portao:'+20 de vida',
   premio:'Ouro a cada onda', desconto:'Torres mais baratas', nivel3:'Mais um nível', obra:'Obra mais rápida', hab_raio:'Raio em cadeia', hab_meteoro:'Rochas em brasa', hab_escudo:'Protege torres', hab_tempo:'Congela 4 s' };
 /* um tamanho só de letra para a fileira: o do texto mais comprido, para um cartão não sair com letra menor que o vizinho */
 function tetoFileira(textos, k, w) { if (!C) return 0; const t = Math.max(TIPO[k].size*(C.kf || C.k), 12.4*DPR/Math.hypot(ctx.getTransform().a, ctx.getTransform().b)); ctx.font = `${TIPO[k].weight || C.wf || 600} ${t}px ${FT}`;

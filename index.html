@@ -48,7 +48,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script src="pantano.js?v=9"></script>
 <script src="bichos.js?v=2"></script>
 <script src="mapas.js?v=22"></script>
-<script src="loja.js?v=4"></script>
+<script src="loja.js?v=5"></script>
 <script src="modos.js?v=3"></script>
 <script src="tour.js?v=4"></script>
 <script src="campanha.js?v=3"></script>
@@ -210,7 +210,7 @@ const TT = {
   fogo: { nome:'Fogo', img:['fogo1','fogo2','fogo3'], left:[0,-4,0], top:[-38,17,0], dy:[-15,0,0], lv:[
     {cost:90,  dmg:21, cd:1.4, range:165, area:75},
     {cost:80,  dmg:32, cd:1.3, range:175, area:82},
-    {cost:120, dmg:46, cd:1.2, range:185, area:92}] },
+    {cost:120, dmg:53, cd:1.2, range:185, area:92}] },
   // gelo: pouco dano, mas deixa lento; no nível 3 o frio pega em volta e, por sorteio, congela
   gelo: { nome:'Gelo', img:['gelo1','gelo2','gelo3'], left:[0,-4,0], top:[-38,17,0], dy:[-15,0,0], lv:[
     {cost:80,  dmg:17, cd:1.1, range:165, lento:.4,  lentoT:2},
@@ -225,21 +225,21 @@ const TT = {
   alqui: { nome:'Alquimista', img:['alqui1','alqui2','alqui3'], left:[0,-4,0], top:[-38,17,40], dy:[-15,0,0], lv:[
     {cost:85,  dmg:12, cd:1.6, range:160, area:58, veneno:8,  venT:3,   corroi:.15},
     {cost:75,  dmg:20, cd:1.5, range:170, area:64, veneno:13, venT:3,   corroi:.2},
-    {cost:115, dmg:30, cd:1.4, range:180, area:72, veneno:21, venT:3.5, corroi:.28}] },
+    {cost:115, dmg:34, cd:1.4, range:180, area:72, veneno:24, venT:3.5, corroi:.28}] },
   // druida: semente que vira raízes; por sorteio prende o monstro no chão (voador não é pego); no nível 3 lança duas sementes
   druida: { nome:'Druida', img:['druida1','druida2','druida3'], left:[0,-4,0], top:[-38,17,40], dy:[-15,0,0], lv:[
     {cost:80,  dmg:24, cd:1.3, range:170, prende:.3,  prendeT:1.2, alvos:1},
     {cost:70,  dmg:40, cd:1.2, range:180, prende:.38, prendeT:1.4, alvos:1},
-    {cost:110, dmg:66, cd:1.1, range:195, prende:.45, prendeT:1.7, alvos:2}] },
-  // caminhos do arqueiro no nível 2: balista (lança que fura a fila) ou bando (vários arqueiros, muitos tiros fracos)
+    {cost:110, dmg:74, cd:1.1, range:195, prende:.45, prendeT:1.7, alvos:2}] },
+  // caminhos do arqueiro no nível 2: balista (lança que fura a fila) ou bando (2 arqueiros, depois 3; muitos tiros fracos)
   lanca: { nome:'Balista', img:['mira1','mira2','mira3'], left:[0,-4,0], top:[-38,17,40], dy:[-15,0,0], lv:[
     {cost:100, dmg:46,  cd:2.2, range:255, crit:.1},
-    {cost:110, dmg:120, cd:2.3, range:290, fura:3},
-    {cost:150, dmg:220, cd:2.1, range:320, fura:5}] },
+    {cost:140, dmg:115, cd:2.4, range:285, fura:3},
+    {cost:240, dmg:210, cd:2.3, range:310, fura:4}] },
   bando: { nome:'Bando', img:['mira1','mira2','mira3'], left:[0,-4,0], top:[-38,17,40], dy:[-15,0,0], lv:[
     {cost:100, dmg:46, cd:2.2, range:255, crit:.1},
-    {cost:100, dmg:30, cd:.75, range:250, flechas:2},
-    {cost:140, dmg:48, cd:.65, range:270, flechas:3}] },
+    {cost:130, dmg:30, cd:.8,  range:245, flechas:2},
+    {cost:220, dmg:46, cd:.7,  range:265, flechas:3}] },
   // armas do castelo (cada uma num lugar fixo). balista: lança grande em linha reta que atravessa vários
   balista: { nome:'Lançador', arma:true, img:['ic_balista','ic_balista','ic_balista'], lv:[
     {cost:150, dmg:50,  cd:3.6, range:330, fura:3},
@@ -274,10 +274,10 @@ const RUNA = {
   balista: { A:{ nome:'Lança longa', d:'fura até 10 monstros', m:{ fura:10/6, range:1.1 } }, B:{ nome:'Lança pesada', d:'dano ×1,7', m:{ dmg:1.7 } } },
   alqui: { A:{ nome:'Nuvem', d:'veneno maior e mais longo', m:{ area:1.4, venT:1.5 } }, B:{ nome:'Ácido', d:'corrói 2× mais e queima mais', m:{ corroi:2, veneno:1.4 } } },
   druida: { A:{ nome:'Espinhos', d:'dano ×1,8', m:{ dmg:1.8 } }, B:{ nome:'Floresta', d:'prende mais e por mais tempo', m:{ prende:1.5, prendeT:1.4 } } },
-  lanca: { A:{ nome:'Lança longa', d:'fura até 9 monstros', m:{ fura:9/5, range:1.1 } }, B:{ nome:'Lança pesada', d:'dano ×1,7', m:{ dmg:1.7 } } },
+  lanca: { A:{ nome:'Lança longa', d:'fura até 7 monstros', m:{ fura:9/5, range:1.1 } }, B:{ nome:'Lança pesada', d:'dano ×1,4', m:{ dmg:1.4 } } },
   bando: { A:{ nome:'Flecha de fogo', d:'dano ×1,6', m:{ dmg:1.6 } }, B:{ nome:'Mais arqueiros', d:'5 flechas por vez', m:{ flechas:5/3 } } },
   oleo: { A:{ nome:'Chamas', d:'a poça sempre pega fogo', m:{ fogo:1/.35 } }, B:{ nome:'Caldeirão', d:'poça maior e mais longa', m:{ area:1.35, poca:1.5 } } } };
-const RUNA_CUSTO = { mago:200, fogo:220, gelo:190, mira:220, balista:240, oleo:200, alqui:210, druida:210, lanca:240, bando:230 }, RUNA_OBRA = 8, RUNA_COR = { A:'#ff6b8b', B:'#e6ccff' };
+const RUNA_CUSTO = { mago:200, fogo:220, gelo:190, mira:220, balista:240, oleo:200, alqui:210, druida:210, lanca:420, bando:380 }, RUNA_OBRA = 8, RUNA_COR = { A:'#ff6b8b', B:'#e6ccff' };
 const LVL = t => { const L = TT[t.type].lv[t.lvl]; if (!t.runa) return L;
   if (!t._L) { const m = RUNA[t.type][t.runa].m; t._L = { ...L }; for (const k in m) t._L[k] = (t._L[k] || 0)*m[k]; if (t.n5) t._L.dmg *= NIVEL5.dmg; } return t._L; };
 // PROTÓTIPO: nível 5 = o caminho escolhido no nível 4 fica mais forte (por enquanto só número; sem arte nem botão)
@@ -336,8 +336,8 @@ const ASSETS = { fundo_patio:'assets/fundo_patio.jpg', portao1:'assets/mapa/port
   alqui1:'assets/torre/alqui1.png', alqui2:'assets/torre/alqui2.png', alqui3:'assets/torre/alqui3.png', mago_alqui:'assets/torre/mago_alqui.png', braco_alqui:'assets/torre/braco_alqui.png', proj_alqui:'assets/torre/proj_alqui.png', imp_alqui:'assets/torre/imp_alqui.png',
   druida1:'assets/torre/druida1.png', druida2:'assets/torre/druida2.png', druida3:'assets/torre/druida3.png', mago_druida:'assets/torre/mago_druida.png', braco_druida:'assets/torre/braco_druida.png', proj_druida:'assets/torre/proj_druida.png', imp_druida:'assets/torre/imp_druida.png',
   fogo1:'assets/torre/fogo1.png', fogo2:'assets/torre/fogo2.png', fogo3:'assets/torre/fogo3.png', mago:'assets/torre/mago.png', braco:'assets/torre/braco.png', mago_fogo:'assets/torre/mago_fogo.png', braco_fogo:'assets/torre/braco_fogo.png', projetil:'assets/torre/projetil.png', impacto:'assets/torre/impacto.png',
-  ui_presente_vermelho:'assets/ui/ui_presente_vermelho.png', ui_relogio:'assets/ui/ui_relogio.png', ui_diamante:'assets/ui/ui_diamante.png', essencia:'assets/loja/essencia.png', ui_missoes:'assets/ui/ui_missoes.png', ui_trofeu:'assets/ui/ui_trofeu.png', ui_ajuda:'assets/ui/ui_ajuda.png', ui_presente:'assets/ui/ui_presente.png', ui_lua:'assets/ui/ui_lua.png', ui_estrela:'assets/ui/ui_estrela.png', ui_estrela_vazia:'assets/ui/ui_estrela_vazia.png', ui_engrenagem:'assets/ui/ui_engrenagem.png', ui_som:'assets/ui/ui_som.png', ui_som_off:'assets/ui/ui_som_off.png', ui_tela_cheia:'assets/ui/ui_tela_cheia.png', ui_voltar:'assets/ui/ui_voltar.png', ui_tela_sair:'assets/ui/ui_tela_sair.png', ui_missoes_vazia:'assets/ui/ui_missoes_vazia.png', ui_som_0:'assets/ui/ui_som_0.png', ui_som_1:'assets/ui/ui_som_1.png', ui_diamante_brilho:'assets/ui/ui_diamante_brilho.png', ui_trofeu_brilho:'assets/ui/ui_trofeu_brilho.png',
-  ui_neve:'assets/ui/ui_neve.png', ui_lua_hud:'assets/ui/ui_lua_hud.png',   // floco (Gemini) e lua do HUD, no estilo e no contorno do coração e da moeda
+  ui_presente_vermelho:'assets/ui/ui_presente_vermelho.png', ui_relogio:'assets/ui/ui_relogio.png', ui_diamante:'assets/loja/diamante.png', essencia:'assets/loja/essencia.png', ui_missoes:'assets/ui/ui_missoes.png', ui_trofeu:'assets/ui/ui_trofeu.png', ui_ajuda:'assets/ui/ui_ajuda.png', ui_presente:'assets/ui/ui_presente.png', ui_lua:'assets/missoes/noite.png', ui_estrela:'assets/ui/ui_estrela.png', ui_estrela_vazia:'assets/ui/ui_estrela_vazia.png', ui_engrenagem:'assets/ui/ui_engrenagem.png', ui_som:'assets/ui/ui_som.png', ui_som_off:'assets/ui/ui_som_off.png', ui_tela_cheia:'assets/ui/ui_tela_cheia.png', ui_voltar:'assets/ui/ui_voltar.png', ui_tela_sair:'assets/ui/ui_tela_sair.png', ui_missoes_vazia:'assets/ui/ui_missoes_vazia.png', ui_som_0:'assets/ui/ui_som_0.png', ui_som_1:'assets/ui/ui_som_1.png', ui_diamante_brilho:'assets/ui/ui_diamante_brilho.png', ui_trofeu_brilho:'assets/ui/ui_trofeu_brilho.png',
+  ui_neve:'assets/ui/ui_neve.png', ui_lua_hud:'assets/missoes/noite.png',   // floco (Gemini) e lua do HUD, no estilo e no contorno do coração e da moeda
   m_fase:'assets/missoes/fase.png', m_onda:'assets/missoes/onda.png', m_noite:'assets/missoes/noite.png', coracao:'assets/hud/coracao.png', moeda:'assets/hud/moeda.png', bandeira:'assets/hud/bandeira.png', placa:'assets/hud/placa.png', botao:'assets/hud/botao.png', espadas:'assets/hud/espadas.png', barra:'assets/hud/barra.png', pergaminho:'assets/hud/pergaminho.png',
   m_drag0:'assets/inimigos/dragao34_right_0.png', m_drag1:'assets/inimigos/dragao34_right_1.png', m_drag2:'assets/inimigos/dragao34_right_2.png', m_drag3:'assets/inimigos/dragao34_right_3.png' };   // dragão que voa no céu do saguão
 // quadros de fogo (bola voando, explosão, chama, jato do dragão), estragos da torre queimada e tufos de fumaça (fogo.js)
@@ -607,11 +607,12 @@ function towerM(t) { const [x,y] = SPOTS[t.spot]; const tr = t.fogo > 0 || t.tra
   return new DOMMatrix().translate(x + tr, y + 4).scale(TS*(1 + .03*t.lvl)).translate(-TA[0], -TA[1]); }
 function magoM(t) { return towerM(t).translate(MAGO.at[0], MAGO.at[1] + TT[t.type].dy[t.lvl] + t.bob).scale(t.face*MAGO.s, MAGO.s*(1 + .04*t.glow)).translate(-MAGO.feet[0], -MAGO.feet[1]); }
 function bracoM(t) { return magoM(t).translate(MAGO.sh[0], MAGO.sh[1] - 26*t.lift).rotate(t.arm).translate(-BRACO.sh[0], -BRACO.sh[1]); }
+const BANDO2 = [{ dx:-46, dy:-24, s:.96, fase:.06 }, { dx:46, dy:-14, s:.98, fase:0 }], turma = t => t.lvl < 2 ? BANDO2 : BANDO;   // 2 arqueiros no nível 2, 3 no 3
 const BANDO = [{ dx:-70, dy:-34, s:.92, fase:.12 }, { dx:70, dy:-34, s:.92, fase:.06 }, { dx:0, dy:-14, s:1, fase:0 }];   // os de trás primeiro
-function bandoM(t, j) { const b = BANDO[j]; return towerM(t).translate(MAGO.at[0] + b.dx, MAGO.at[1] + b.dy + TT[t.type].dy[t.lvl] + t.bob).scale(t.face*MAGO.s*b.s, MAGO.s*b.s).translate(-MAGO.feet[0], -MAGO.feet[1]); }
-function bandoBraco(t, j) { const w = t.atk ? wizardArm({ ...t, atk:{ t: Math.max(0, t.atk.t - BANDO[j].fase) } }) : { arm:t.arm, lift:0 };
+function bandoM(t, j) { const b = turma(t)[j]; return towerM(t).translate(MAGO.at[0] + b.dx, MAGO.at[1] + b.dy + TT[t.type].dy[t.lvl] + t.bob).scale(t.face*MAGO.s*b.s, MAGO.s*b.s).translate(-MAGO.feet[0], -MAGO.feet[1]); }
+function bandoBraco(t, j) { const w = t.atk ? wizardArm({ ...t, atk:{ t: Math.max(0, t.atk.t - turma(t)[j].fase) } }) : { arm:t.arm, lift:0 };
   return bandoM(t, j).translate(MAGO.sh[0], MAGO.sh[1] - 26*w.lift).rotate(w.arm).translate(-BRACO.sh[0], -BRACO.sh[1]); }
-function arqueiro(t, j) { const p = bandoBraco(t, BANDO.length - 1 - (j % BANDO.length)).transformPoint(new DOMPoint(227, 30)); return [p.x, p.y]; }
+function arqueiro(t, j) { const p = bandoBraco(t, turma(t).length - 1 - (j % turma(t).length)).transformPoint(new DOMPoint(227, 30)); return [p.x, p.y]; }
 function maquinaPos(t) { const p = towerM(t).transformPoint(new DOMPoint(MAGO.at[0], MAGO.at[1] + TT[t.type].dy[t.lvl] - 62 - [0, 0, 26][t.lvl])); return [p.x, p.y]; }   /* no nível 3 a máquina sobe para cima do parapeito */
 function tipOf(t) { if (LOOK[t.type].maquina) { const [x, y] = maquinaPos(t), a = t.ang ?? Math.PI; return [x + Math.cos(a)*26, y + Math.sin(a)*26]; }
   const tp = LOOK[t.type].tip || BRACO.tip, p = bracoM(t).transformPoint(new DOMPoint(tp[0], tp[1])); return [p.x, p.y]; }
@@ -1141,7 +1142,7 @@ function drawTorreCorpo(t) {
   if (t.obra > 0 && !t.sobe && !t.conserto) {   // torre nova subindo de baixo para cima, ainda sem o mago
     drawObra(t); return; }
   ctx.save(); ctx.setTransform(WT.multiply(towerM(t))); towerImg(t); ctx.restore();
-  if (t.semMago) {} else if (LK.bando) for (let j = 0; j < BANDO.length; j++) { ctx.save(); ctx.setTransform(WT.multiply(bandoM(t, j))); ctx.drawImage(IM[LK.mago], 0, 0); ctx.restore();
+  if (t.semMago) {} else if (LK.bando) for (let j = 0; j < turma(t).length; j++) { ctx.save(); ctx.setTransform(WT.multiply(bandoM(t, j))); ctx.drawImage(IM[LK.mago], 0, 0); ctx.restore();
     ctx.save(); ctx.setTransform(WT.multiply(bandoBraco(t, j))); ctx.drawImage(IM[LK.braco], 0, 0); ctx.restore(); }
   else if (LK.maquina) {}   /* a balista vai por cima das ameias, depois do parapeito */
   else { ctx.save(); ctx.setTransform(WT.multiply(magoM(t))); ctx.drawImage(IM[LK.mago], 0, 0); ctx.restore();
@@ -2901,14 +2902,14 @@ function topo(b, titulo, fn = () => go('menu')) { const rr = TB*.4, cx = b.x + T
 // saldos das duas moedas de fora da partida; x é a borda esquerda, ou a direita se dir; devolve a largura
 // mais: + verde na ponta e a pílula inteira leva à aba Diamantes (como o + de moeda dos jogos de celular)
 function saldo(b, x, dir, mais) { if (!C) return saldoV(b, x, dir, mais); ctx.font = `400 32px ${FD}`; const py = b.y + 8, PM = mais ? 40 + SP.xs : 0, a = UI.saldoAnim;
-  const itens = ['es', 'dm'].map(m => { const num = fmtSaldo(saldoVisto(m)); return { m, num, w:46 + ctx.measureText(num).width + 32*.24 + SP.sm + (m === 'dm' ? PM : 0) }; });
+  const itens = ['es', 'dm'].map(m => { const num = fmtSaldo(saldoVisto(m)); return { m, num, w:54 + ctx.measureText(num).width + 32*.24 + SP.sm + (m === 'dm' ? PM : 0) }; });
   const pw = itens[0].w + SP.xs + itens[1].w, px = dir ? x - pw : x; let cx = px;
   for (const it of itens) { const pulo = a && a.m === it.m && a.t > a.atraso && a.t < a.atraso + .7 ? 1 + .08*Math.sin((a.t - a.atraso)/.7*Math.PI) : 1, pm = it.m === 'dm' ? PM : 0;
     ctx.save(); ctx.translate(cx + it.w/2, b.y + TB/2); ctx.scale(pulo, pulo); ctx.translate(-cx - it.w/2, -b.y - TB/2);
-    pilulaD(cx, py, it.w, TB - 16); moeda(it.m, cx + 20, b.y + TB/2, 20); dlabel(it.num, R(cx + 40, b.y, it.w - 40 - SP.xs - pm, TB), 32, { box:b, parent:true });
+    pilulaD(cx, py, it.w, TB - 16); moeda(it.m, cx + 28, b.y + TB/2, 20); dlabel(it.num, R(cx + 48, b.y, it.w - 48 - SP.xs - pm, TB), 32, { box:b, parent:true });
     if (pm) { const f = btn3d(R(cx + it.w - 4 - 40, py + 2, 40, TB - 20), BT.verde); ctx.save(); ctx.translate(f.x + f.w/2, f.y + f.h/2); ctx.lineCap = 'round';
       for (const [c, w] of [['#1b1030', 11], ['#ffffff', 5.5]]) { ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(9, 0); ctx.moveTo(0, -9); ctx.lineTo(0, 9); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke(); } ctx.restore(); }
-    ctx.restore(); UI[it.m === 'es' ? 'saldoPos' : 'saldoPosDm'] = [cx + 20, b.y + TB/2]; cx += it.w + SP.xs; }
+    ctx.restore(); UI[it.m === 'es' ? 'saldoPos' : 'saldoPosDm'] = [cx + 28, b.y + TB/2]; cx += it.w + SP.xs; }
   if (mais) { const hr = R(px, b.y, pw, TB); reg('btn', hr, { box:b, hit:true, label:'saldo (comprar diamantes)' }); addHit(hr.x + hr.w/2, hr.y + hr.h/2, hr.w, hr.h, () => { UI.aba = 'diamantes'; UI.modal = null; if (UI.screen !== 'loja') go('loja'); }); }
   else reg('img', R(px, py, pw, TB - 16), { box:b, label:'saldo' }); return pw; }
 // fundo de cartão da loja: degradê da categoria, contorno, brilho no alto e sombra
@@ -3426,7 +3427,7 @@ const BEST_TORRES = [
   { id:'t_alqui', tipo:'alqui', ic:'ic_alqui', frase:'Frascos de veneno que passam a armadura.', forte:'O veneno queima aos poucos e corrói.', fraco:'Pouco dano no golpe.' },
   { id:'t_druida', tipo:'druida', ic:'ic_druida', frase:'Sementes que viram raízes no chão.', forte:'Prende monstros no lugar.', fraco:'Não pega quem voa.' },
   { id:'t_lanca', tipo:'lanca', ic:'ic_lanca', frase:'O arqueiro troca o arco por uma lança.', forte:'Fura a fila inteira.', fraco:'Atira devagar.' },
-  { id:'t_bando', tipo:'bando', ic:'ic_bando', frase:'Três arqueiros no lugar de um.', forte:'Muitas flechas por vez.', fraco:'Cada flecha é fraca.' } ];
+  { id:'t_bando', tipo:'bando', ic:'ic_bando', frase:'Dois arqueiros no lugar de um, depois três.', forte:'Muitas flechas por vez.', fraco:'Cada flecha é fraca.' } ];
 // poder do jogador (HAB) e arma do castelo (TT com arma:true)
 const BEST_PODERES = [
   { id:'h_raio', hab:'raio', ic:'ic_raio', nome:'Raio', frase:'Cai num monstro e pula para outros.', uso:'Toque no botão e depois num monstro.' },
