@@ -140,7 +140,7 @@ function tourCartao(b, a, p, n, t) { const txt = typeof p.texto === 'function' ?
     ctx.beginPath(); ctx.roundRect(c.x, pe, c.w, TOUR_PE, [0, 0, 6, 6]); ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(c.x + 4, c.y + 1, c.w - 8, 2); });
   sup(c, '#000', false);
   // o mago: busto apoiado na faixa, passando um pouco do alto do cartão; respira devagar
-  { const im = IM.mago, mw = M.mago, esc = mw/im.width, mh = Math.min(pe - q.y, im.height*esc*.7), mx = c.x + mw/2, bob = 1.5*Math.sin(UI.t*2.4); ctx.save(); ctx.beginPath(); ctx.rect(mx - mw/2 - 4, pe - mh - 8, mw + 8, mh + 8); ctx.clip(); ctx.drawImage(im, mx - mw/2, pe - mh + 2 + bob, mw, im.height*esc); ctx.restore(); }
+  const im = TorreArte.peca('mago0'); if (im) { const mw = M.mago, esc = mw/im.width, mh = Math.min(pe - q.y, im.height*esc*.7), mx = c.x + mw/2, bob = 1.5*Math.sin(UI.t*2.4); ctx.save(); ctx.beginPath(); ctx.rect(mx - mw/2 - 4, pe - mh - 8, mw + 8, mh + 8); ctx.clip(); ctx.drawImage(im, mx - mw/2, pe - mh + 2 + bob, mw, im.height*esc); ctx.restore(); }
   const tx = c.x + M.mago + SP.sm, tw = c.x + c.w - SP.lg - tx, ty = c.y + SP.md, box = R(tx, c.y, tw + SP.xs, c.h);
   dlabel(p.titulo, R(tx, ty, tw, Math.round(ZT*1.3)), ZT, { align:'left', fill:'#ffd23f', box }); ESCURO++; corpo(c.w).draw(R(tx + ZT*.12, ty + Math.round(ZT*1.3) + SP.xs, tw, 0), box); ESCURO--;
   // faixa: passos, Pular e o botão que segue

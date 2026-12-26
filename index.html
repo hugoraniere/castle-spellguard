@@ -50,9 +50,13 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script src="mapas.js?v=22"></script>
 <script src="loja.js?v=5"></script>
 <script src="modos.js?v=4"></script>
-<script src="tour.js?v=4"></script>
+<script src="tour.js?v=5"></script>
 <script src="campanha.js?v=4"></script>
 <script src="caixas.js?v=7"></script>
+<script src="torres_dados.js?v=3"></script>
+<script src="torres.js?v=7"></script>
+<script src="torres_obra.js?v=6"></script>
+<script src="torres_fx.js?v=6"></script>
 <script src="fim.js?v=1"></script>
 <script src="logo.js?v=2"></script>
 <script>
@@ -251,17 +255,19 @@ const TT = {
     {cost:110, dmg:15, cd:5.5, range:80, area:58, poca:3,   dps:7},
     {cost:90,  dmg:25, cd:5,   range:80, area:64, poca:3.5, dps:11},
     {cost:130, dmg:40, cd:4.5, range:80, area:72, poca:4,   dps:16, fogo:.35}] } };
+// a arte de cada nível e de cada caminho vem de torres.js (img = níveis 1 a 3; topo = caminhos A e B do nível 4)
+for (const k in TorreArte.ARTE) Object.assign(TT[k], { img:TorreArte.ARTE[k].slice(0, 3).map(TorreArte.chave), topo:TorreArte.ARTE[k].slice(3).map(TorreArte.chave) });
 const POCA = [1146, 402];   // onde o óleo cai, na frente do portão
-// cara de cada tipo: imagens do mago e do braço, cor do brilho (centro, meio, borda) e cor dos menus
-const LOOK = { mago:{ mago:'mago', braco:'braco', glow:['190,250,255', '80,220,255', '40,160,255'], cor:'#7fd8ff', anel:'120,220,255', luz:'170,140,255' },
-  fogo:{ mago:'mago_fogo', braco:'braco_fogo', glow:['255,240,180', '255,150,40', '255,60,0'], cor:'#ff8a2a', anel:'255,170,90', luz:'255,170,60' },
-  gelo:{ mago:'mago_gelo', braco:'braco_gelo', glow:['240,255,255', '170,235,255', '90,190,255'], cor:'#bfeaff', anel:'200,240,255', luz:'200,240,255' },
+// cara de cada tipo: cor do brilho (centro, meio, borda) e cor dos menus
+const LOOK = { mago:{ glow:['190,250,255', '80,220,255', '40,160,255'], cor:'#7fd8ff', anel:'120,220,255', luz:'170,140,255' },
+  fogo:{ glow:['255,240,180', '255,150,40', '255,60,0'], cor:'#ff8a2a', anel:'255,170,90', luz:'255,170,60' },
+  gelo:{ glow:['240,255,255', '170,235,255', '90,190,255'], cor:'#bfeaff', anel:'200,240,255', luz:'200,240,255' },
   balista:{ cor:'#e8c07a', anel:'232,192,122', luz:'255,220,150' }, oleo:{ cor:'#ffab3a', anel:'255,171,58', luz:'255,190,90' },
-  mira:{ mago:'mago_mira', braco:'braco_mira', glow:null, tip:[227,30], cor:'#9be36a', anel:'160,230,110', luz:'190,240,140' },
-  alqui:{ mago:'mago_alqui', braco:'braco_alqui', glow:['255,225,255', '225,110,255', '150,40,220'], tip:[151,151], cor:'#d77bff', anel:'215,123,255', luz:'225,160,255' },
-  druida:{ mago:'mago_druida', braco:'braco_druida', glow:['255,250,210', '255,205,70', '230,140,20'], tip:[205,54], cor:'#ffb43a', anel:'255,180,58', luz:'255,215,120' },
-  lanca:{ mago:null, glow:null, maquina:true, tip:[0,0], cor:'#e8c07a', anel:'232,192,122', luz:'255,220,150' },
-  bando:{ mago:'mago_mira', braco:'braco_mira', glow:null, tip:[227,30], cor:'#9be36a', anel:'160,230,110', luz:'190,240,140', bando:3 } };
+  mira:{ glow:null, tip:[227,30], cor:'#9be36a', anel:'160,230,110', luz:'190,240,140' },
+  alqui:{ glow:['255,225,255', '225,110,255', '150,40,220'], tip:[151,151], cor:'#d77bff', anel:'215,123,255', luz:'225,160,255' },
+  druida:{ glow:['255,250,210', '255,205,70', '230,140,20'], tip:[205,54], cor:'#ffb43a', anel:'255,180,58', luz:'255,215,120' },
+  lanca:{ glow:null, maquina:true, tip:[0,0], cor:'#e8c07a', anel:'232,192,122', luz:'255,220,150' },
+  bando:{ glow:null, tip:[227,30], cor:'#9be36a', anel:'160,230,110', luz:'190,240,140' } };
 // arqueiro de nível 1 escolhe o caminho no nível 2 (só os caminhos liberados na loja; sem nenhum, continua arqueiro)
 const CAMINHO = { mira:['lanca', 'bando'] };
 const TIPOS = ['mago', 'fogo', 'gelo', 'mira', 'alqui', 'druida'];
@@ -329,14 +335,14 @@ function at(d) { d = Math.max(0, Math.min(TOTAL, d)); let i = 1; while (i < CUM.
 // ---- imagens ----
 const IM = {};
 const load = (k, src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => { IM[k] = i; res(); }; i.onerror = () => rej(src); i.src = src; });
-const ASSETS = { titulo:'assets/titulo.jpg', fundo_patio:'assets/fundo_patio.jpg', portao1:'assets/mapa/portao1.png', portao2:'assets/mapa/portao2.png', obst0:'assets/mapa/obst0.png', obst1:'assets/mapa/obst1.png', obst2:'assets/mapa/obst2.png', mapa:'assets/mapa.jpg?v=3', mapa_ext:'assets/mapa_ext.jpg?v=4', logo:'assets/logo.png', logo_curto:'assets/logo_curto.png', abertura:'assets/abertura.jpg', torre:'assets/torre/torre.png', torre_n1:'assets/torre/torre_n1.png', torre_n2:'assets/torre/torre_n2.png',
+const ASSETS = { torre:'assets/torres/mtorre2.png', titulo:'assets/titulo.jpg', fundo_patio:'assets/fundo_patio.jpg', portao1:'assets/mapa/portao1.png', portao2:'assets/mapa/portao2.png', obst0:'assets/mapa/obst0.png', obst1:'assets/mapa/obst1.png', obst2:'assets/mapa/obst2.png', mapa:'assets/mapa.jpg?v=3', mapa_ext:'assets/mapa_ext.jpg?v=4', logo:'assets/logo.png', logo_curto:'assets/logo_curto.png', abertura:'assets/abertura.jpg', 
   bal_base:'assets/castelo/bal_base.png', bal_corpo:'assets/castelo/bal_corpo.png', lanca:'assets/castelo/lanca.png', oleo_caldeirao:'assets/castelo/oleo_caldeirao.png', oleo_cavalete:'assets/castelo/oleo_cavalete.png', oleo_fogo:'assets/castelo/oleo_fogo.png', ic_balista:'assets/castelo/ic_balista.png', ic_oleo:'assets/castelo/ic_oleo.png',
   ic_terremoto:'assets/hud/ic_terremoto.png', ic_vendaval:'assets/hud/ic_vendaval.png', ic_desconto:'assets/hud/ic_desconto.png', ic_reparo:'assets/hud/ic_reparo.png', ic_bencao:'assets/hud/ic_bencao.png', ic_mago:'assets/hud/ic_mago.png', ic_fogo:'assets/hud/ic_fogo.png', ic_gelo:'assets/hud/ic_gelo.png', ic_mira:'assets/hud/ic_mira.png', ic_mira_cartao:'assets/hud/ic_mira_cartao.png', ic_mira_arqueiro:'assets/hud/ic_mira_arqueiro.png', ic_obra:'assets/hud/ic_obra.png', ic_raio:'assets/hud/ic_raio.png', ic_meteoro:'assets/hud/ic_meteoro.png', ic_tempo:'assets/hud/ic_tempo.png', ic_escudo:'assets/hud/ic_escudo.png', pac0:'assets/loja/pac0.png', pac2:'assets/loja/pac2.png', pac3:'assets/loja/pac3.png', pac4:'assets/loja/pac4.png', pac5:'assets/loja/pac5.png', diamante:'assets/loja/diamante.png', presente:'assets/ui/ui_presente.png', obra1:'assets/obra/obra1.png', obra2:'assets/obra/obra2.png', obra3:'assets/obra/obra3.png', andaime:'assets/obra/andaime.png', ruina:'assets/torre/ruina.png', ic_alqui:'assets/hud/ic_alqui.png', ic_druida:'assets/hud/ic_druida.png', ic_bando:'assets/hud/ic_bando.png', ic_lanca:'assets/hud/ic_lanca.png', ic_chefe:'assets/hud/ic_chefe.png',
-  gelo1:'assets/torre/gelo1.png', gelo2:'assets/torre/gelo2.png', gelo3:'assets/torre/gelo3.png', mago_gelo:'assets/torre/mago_gelo.png', braco_gelo:'assets/torre/braco_gelo.png',
-  mira1:'assets/torre/mira1.png', mira2:'assets/torre/mira2.png', mira3:'assets/torre/mira3.png', mago_mira:'assets/torre/mago_mira.png', braco_mira:'assets/torre/braco_mira.png', virote:'assets/torre/virote.png',
-  alqui1:'assets/torre/alqui1.png', alqui2:'assets/torre/alqui2.png', alqui3:'assets/torre/alqui3.png', mago_alqui:'assets/torre/mago_alqui.png', braco_alqui:'assets/torre/braco_alqui.png', proj_alqui:'assets/torre/proj_alqui.png', imp_alqui:'assets/torre/imp_alqui.png',
-  druida1:'assets/torre/druida1.png', druida2:'assets/torre/druida2.png', druida3:'assets/torre/druida3.png', mago_druida:'assets/torre/mago_druida.png', braco_druida:'assets/torre/braco_druida.png', proj_druida:'assets/torre/proj_druida.png', imp_druida:'assets/torre/imp_druida.png',
-  fogo1:'assets/torre/fogo1.png', fogo2:'assets/torre/fogo2.png', fogo3:'assets/torre/fogo3.png', mago:'assets/torre/mago.png', braco:'assets/torre/braco.png', mago_fogo:'assets/torre/mago_fogo.png', braco_fogo:'assets/torre/braco_fogo.png', projetil:'assets/torre/projetil.png', impacto:'assets/torre/impacto.png',
+  
+  virote:'assets/torre/virote.png',
+  proj_alqui:'assets/torre/proj_alqui.png', imp_alqui:'assets/torre/imp_alqui.png',
+  proj_druida:'assets/torre/proj_druida.png', imp_druida:'assets/torre/imp_druida.png',
+  projetil:'assets/torre/projetil.png', impacto:'assets/torre/impacto.png',
   ui_presente_vermelho:'assets/ui/ui_presente_vermelho.png', ui_relogio:'assets/ui/ui_relogio.png', ui_diamante:'assets/loja/diamante.png', essencia:'assets/loja/essencia.png', ui_missoes:'assets/ui/ui_missoes.png', ui_trofeu:'assets/ui/ui_trofeu.png', ui_ajuda:'assets/ui/ui_ajuda.png', ui_presente:'assets/ui/ui_presente.png', ui_lua:'assets/missoes/noite.png', ui_estrela:'assets/ui/ui_estrela.png', ui_estrela_vazia:'assets/ui/ui_estrela_vazia.png', ui_engrenagem:'assets/ui/ui_engrenagem.png', ui_som:'assets/ui/ui_som.png', ui_som_off:'assets/ui/ui_som_off.png', ui_tela_cheia:'assets/ui/ui_tela_cheia.png', ui_voltar:'assets/ui/ui_voltar.png', ui_tela_sair:'assets/ui/ui_tela_sair.png', ui_missoes_vazia:'assets/ui/ui_missoes_vazia.png', ui_som_0:'assets/ui/ui_som_0.png', ui_som_1:'assets/ui/ui_som_1.png', ui_diamante_brilho:'assets/ui/ui_diamante_brilho.png', ui_trofeu_brilho:'assets/ui/ui_trofeu_brilho.png',
   ui_neve:'assets/ui/ui_neve.png', ui_lua_hud:'assets/missoes/noite.png',   // floco (Gemini) e lua do HUD, no estilo e no contorno do coração e da moeda
   m_fase:'assets/missoes/fase.png', m_onda:'assets/missoes/onda.png', m_noite:'assets/missoes/noite.png', coracao:'assets/hud/coracao.png', moeda:'assets/hud/moeda.png', bandeira:'assets/hud/bandeira.png', placa:'assets/hud/placa.png', botao:'assets/hud/botao.png', espadas:'assets/hud/espadas.png', barra:'assets/hud/barra.png', pergaminho:'assets/hud/pergaminho.png',
@@ -495,9 +501,11 @@ const HAB_ERRO = { raio:'Nenhum monstro aí', meteoro:'', escudo:'Nenhuma torre 
 const habDano = k => WAVE(S.wave).hp*k;
 // proteção pintada: cada torre (e o portão) tem uma variação com o escudo já na arte (runas e aura dourada, Gemini);
 // a variação entra por cima da imagem normal com fade. Sem variação (armas do castelo), fica a cúpula de vidro antiga.
-const PROT = ['torre_n1', 'torre_n2', 'torre', 'fogo1', 'fogo2', 'fogo3', 'gelo1', 'gelo2', 'gelo3', 'mira1', 'mira2', 'mira3', 'alqui1', 'alqui2', 'alqui3', 'druida1', 'druida2', 'druida3', 'portao0', 'portao1', 'portao2'];
+Object.assign(ASSETS, TorreArte.ASSETS);
+const PROT = ['portao0', 'portao1', 'portao2'];
 for (const n of PROT) ASSETS['p_' + n] = `assets/protecao/${n}.png`;   /* variações com proteção pintada: carregam junto com o resto */
 const PROT_BOX = [1118, 300, 88, 112];   // onde entra a variação do portão (recorte do próprio mapa, em unidades do mundo)
+// (as torres novas ainda não têm variação pintada: o escudo delas é a cúpula)
 const protImg = t => { const T = TT[t.type]; return !T.arma && T.img && IM['p_' + T.img[t.lvl]]; };
 const protPortao = () => !!IM.p_portao0;
 // força da variação: entra em .35 s, pulsa de leve no último 1,5 s (aviso de que vai acabar) e sai em .4 s
@@ -619,22 +627,10 @@ function salvaPlacar(onda, chances) { if (onda <= 0) return 0; const nome = SAVE
   let e = tab.find(x => x.nome === nome); if (!e) tab.push(e = { nome, onda:0 }); if (onda > (e.onda || 0)) Object.assign(e, { onda, chances, data:Date.now() }), delete e.est, delete e.pts;
   tab.sort((a, b) => (b.onda || 0) - (a.onda || 0)); const top = tab.slice(0, 5); SAVE.set(KM('placar'), top); return top.indexOf(e) + 1; }
 
-// ---- torre: posição do cristal (mesma cadeia de transformações do desenho) ----
-const TS = .24, TA = [195,572];                 // escala da torre e ponto da base que senta na plataforma
-const MAGO = { s:.56, feet:[121,370], at:[192,378], sh:[75,228] }, BRACO = { sh:[25,108], tip:[166,25] };
-function towerM(t) { const [x,y] = SPOTS[t.spot]; const tr = t.fogo > 0 || t.tranco > 0 ? 1.1*(t.fogo || 0)*Math.sin(S.time*47) + 3.2*Math.max(0, t.tranco || 0)/.3*Math.sin(S.time*62) : 0;   // treme queimando e leva um tranco com o feitiço
-  return new DOMMatrix().translate(x + tr, y + 4).scale(TS*(1 + .03*t.lvl)).translate(-TA[0], -TA[1]); }
-function magoM(t) { return towerM(t).translate(MAGO.at[0], MAGO.at[1] + TT[t.type].dy[t.lvl] + t.bob).scale(t.face*MAGO.s, MAGO.s*(1 + .04*t.glow)).translate(-MAGO.feet[0], -MAGO.feet[1]); }
-function bracoM(t) { return magoM(t).translate(MAGO.sh[0], MAGO.sh[1] - 26*t.lift).rotate(t.arm).translate(-BRACO.sh[0], -BRACO.sh[1]); }
-const BANDO2 = [{ dx:-46, dy:-24, s:.96, fase:.06 }, { dx:46, dy:-14, s:.98, fase:0 }], turma = t => t.lvl < 2 ? BANDO2 : BANDO;   // 2 arqueiros no nível 2, 3 no 3
-const BANDO = [{ dx:-70, dy:-34, s:.92, fase:.12 }, { dx:70, dy:-34, s:.92, fase:.06 }, { dx:0, dy:-14, s:1, fase:0 }];   // os de trás primeiro
-function bandoM(t, j) { const b = turma(t)[j]; return towerM(t).translate(MAGO.at[0] + b.dx, MAGO.at[1] + b.dy + TT[t.type].dy[t.lvl] + t.bob).scale(t.face*MAGO.s*b.s, MAGO.s*b.s).translate(-MAGO.feet[0], -MAGO.feet[1]); }
-function bandoBraco(t, j) { const w = t.atk ? wizardArm({ ...t, atk:{ t: Math.max(0, t.atk.t - turma(t)[j].fase) } }) : { arm:t.arm, lift:0 };
-  return bandoM(t, j).translate(MAGO.sh[0], MAGO.sh[1] - 26*w.lift).rotate(w.arm).translate(-BRACO.sh[0], -BRACO.sh[1]); }
-function arqueiro(t, j) { const p = bandoBraco(t, turma(t).length - 1 - (j % turma(t).length)).transformPoint(new DOMPoint(227, 30)); return [p.x, p.y]; }
-function maquinaPos(t) { const p = towerM(t).transformPoint(new DOMPoint(MAGO.at[0], MAGO.at[1] + TT[t.type].dy[t.lvl] - 62 - [0, 0, 26][t.lvl])); return [p.x, p.y]; }   /* no nível 3 a máquina sobe para cima do parapeito */
-function tipOf(t) { if (LOOK[t.type].maquina) { const [x, y] = maquinaPos(t), a = t.ang ?? Math.PI; return [x + Math.cos(a)*26, y + Math.sin(a)*26]; }
-  const tp = LOOK[t.type].tip || BRACO.tip, p = bracoM(t).transformPoint(new DOMPoint(tp[0], tp[1])); return [p.x, p.y]; }
+// ---- torre: de onde sai o tiro ----
+function arqueiro(t, j) { return TorreArte.mao(t, j); }
+function maquinaPos(t) { const [x, y] = TorreArte.piso(t); return [x, y - 16]; }
+function tipOf(t) { if (LOOK[t.type].maquina) { const [x, y] = maquinaPos(t), a = t.ang ?? Math.PI; return [x + Math.cos(a)*26, y + Math.sin(a)*26]; } return TorreArte.mao(t); }
 // braço do mago no ataque: carrega (sobe o cajado), lança (estica para a frente), volta
 function wizardArm(t) { if (!t.atk) return { arm: 3*Math.sin(S.time*2 + t.spot), glow: 0, lift: 0 };
   const u = t.atk.t;   // ergue o cajado (o ombro sobe, o cristal vai para cima e para trás), depois aponta para a frente
@@ -840,14 +836,14 @@ function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // 
     if (TT[t.type].arma) { armaUpdate(t, L, dt); continue; }
     if (t.atk) { t.atk.t += dt;
       if (!t.atk.fired && t.atk.t >= .32) { t.atk.fired = true; const [x,y] = tipOf(t), tr = t.atk.target;
-        if (t.type === 'fogo') { const dur = .75, [tx, ty] = at(tr.d + (tr.state === 'walk' ? tr.speed*dur : 0)); const fk = fogoK(); S.fire.push({ x0:x, y0:y, tx, ty, t:0, dur, dmg:L.dmg*fk.dano, area:L.area*fk.area, lvl:t.lvl }); }
+        if (t.type === 'fogo') { const dur = .75, [tx, ty] = at(tr.d + (tr.state === 'walk' ? tr.speed*dur : 0)); const fk = fogoK(); S.fire.push({ x0:x, y0:y, tx, ty, t:0, dur, n:TorreFx.nivel(t), via:TorreFx.via(t), dmg:L.dmg*fk.dano, area:L.area*fk.area, lvl:t.lvl }); }
         else if (t.type === 'mira') { SFX.play('besta'); const crit = Math.random() < L.crit; S.shots.push({ kind:'mira', x, y, target:tr, dmg:L.dmg*(crit ? 2 : 1), crit, lvl:t.lvl, tx:0, ty:0, vx:0, vy:0, life:0, v:1300 }); }
-        else if (t.type === 'alqui') { const dur = .7, [tx, ty] = at(tr.d + (tr.state === 'walk' ? tr.speed*velK(tr)*dur : 0)); S.fire.push({ alqui:L, x0:x, y0:y, tx, ty, t:0, dur, dmg:L.dmg, area:L.area, lvl:t.lvl }); }
-        else if (t.type === 'druida') { SFX.play('druida'); for (const o of t.atk.alvos || [tr]) S.shots.push({ kind:'druida', x, y, target:o, dmg:L.dmg, L, lvl:t.lvl, tx:0, ty:0, vx:0, vy:0, life:0, v:620 }); }
+        else if (t.type === 'alqui') { const dur = .7, [tx, ty] = at(tr.d + (tr.state === 'walk' ? tr.speed*velK(tr)*dur : 0)); S.fire.push({ alqui:L, n:TorreFx.nivel(t), via:TorreFx.via(t), x0:x, y0:y, tx, ty, t:0, dur, dmg:L.dmg, area:L.area, lvl:t.lvl }); }
+        else if (t.type === 'druida') { SFX.play('druida'); for (const o of t.atk.alvos || [tr]) S.shots.push({ kind:'druida', n:TorreFx.nivel(t), via:TorreFx.via(t), x, y, target:o, dmg:L.dmg, L, lvl:t.lvl, tx:0, ty:0, vx:0, vy:0, life:0, v:620 }); }
         else if (t.type === 'bando') { SFX.play('arco'); (t.atk.alvos || [tr]).forEach((o, j) => { const [ax, ay] = arqueiro(t, j); S.shots.push({ kind:'mira', x:ax, y:ay, target:o, dmg:L.dmg, lvl:t.lvl, tx:0, ty:0, vx:0, vy:0, life:0, v:1200 }); }); }
         else if (t.type === 'lanca') { const [ox, oy] = at(tr.d), a = Math.atan2(oy - hgt(tr)*.45 - y, ox - x); t.ang = a; t.recuo = .3;
           S.shots.push({ reto:true, x, y, vx:Math.cos(a), vy:Math.sin(a), v:950, dist:0, max:rangeOf(t)*1.25, hit:new Set(), fura:Math.round(L.fura), dmg:L.dmg, life:0 }); SFX.play('balista'); }
-        else if (t.type === 'gelo') { SFX.play('gelo'); S.shots.push({ kind:'gelo', x, y, target:tr, dmg:L.dmg, L:geloL(L), lvl:t.lvl, tx:0, ty:0, vx:0, vy:0, life:0 }); }
+        else if (t.type === 'gelo') { SFX.play('gelo'); S.shots.push({ kind:'gelo', n:TorreFx.nivel(t), via:TorreFx.via(t), x, y, target:tr, dmg:L.dmg, L:geloL(L), lvl:t.lvl, tx:0, ty:0, vx:0, vy:0, life:0 }); }
         else { SFX.play('zap'); t.tiros = (t.tiros || 0) + 1; S.shots.push({ x, y, ox:x, oy:y, target:tr, dmg:L.dmg, lvl:t.lvl, tx:0, ty:0, vx:0, vy:0, life:0, runa:t.runa, trovao:t.runa === 'B' && t.tiros % 4 === 0 }); } }
       if (t.atk.t >= .66) t.atk = null; }
     if (!t.atk && t.cd <= 0 && !(t.stun > 0) && S.mode !== 'lost') {
@@ -875,12 +871,12 @@ function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // 
     const dx = s.tx - s.x, dy = s.ty - s.y, L = Math.hypot(dx, dy), v = (s.v || 560)*dt;
     s.vx = dx/(L || 1); s.vy = dy/(L || 1);
     if (L <= v || s.life > 2) { s.done = true; const tr = s.target;
-      if (s.kind === 'gelo') { S.fx.push({ kind:'neve', x:s.tx, y:s.ty, t:0, r:s.L.area || 26 }); 
+      if (s.kind === 'gelo') { S.fx.push(TorreFx.novo('gelo', s.tx, s.ty, s.L.area || 26, s.n, s.via)); 
         const alvos = s.L.area ? S.trolls.filter(o => alive(o) && Math.hypot(at(o.d)[0] - s.tx, (at(o.d)[1] - s.ty)*1.3) <= s.L.area + 20) : tr && alive(tr) ? [tr] : [];
         for (const o of alvos) { o.lento = Math.max(o.lentoT > 0 ? o.lento : 0, s.L.lento); o.lentoT = Math.max(o.lentoT, s.L.lentoT);
           if (s.L.congela && !(o.gelo > 0) && Math.random() < s.L.congela*(o.kind === 'troll' ? .6 : 1)) { o.gelo = 1.2; o.geloMax = 1.2; }
           const [ox, oy] = at(o.d); hurt(o, (o === tr ? s.dmg : s.dmg*.5)*ARMOR[o.arm].mul, ox, oy - hgt(o)*.45, 'gelo'); } }
-      else if (s.kind === 'druida') { if (tr && alive(tr) && !(tr.invis > 0) && !(tr.pulo > 0)) { const [ox, oy] = at(tr.d); hurt(tr, s.dmg*ARMOR[tr.arm].mul, s.tx, s.ty, 'druida');
+      else if (s.kind === 'druida') { if (tr && alive(tr) && !(tr.invis > 0) && !(tr.pulo > 0)) { const [ox, oy] = at(tr.d); S.fx.push(TorreFx.novo('druida', ox, oy, 30, s.n, s.via)); hurt(tr, s.dmg*ARMOR[tr.arm].mul, s.tx, s.ty, 'druida');
           if (alive(tr) && !KIND[tr.kind].voa && tr.kind !== 'curupira' && Math.random() < s.L.prende*(KIND[tr.kind].chefe ? .35 : 1)) { tr.preso = s.L.prendeT*(KIND[tr.kind].chefe ? .5 : 1); S.fx.push({ kind:'raizes', tr, x:ox, y:oy, t:0, dur:tr.preso + .35 }); } else S.fx.push({ kind:'lasca', x:s.tx, y:s.ty, t:0, n:2 }); } }
       else { S.fx.push({ kind: s.kind === 'mira' ? 'lasca' : 'boom', x:s.tx, y:s.ty, t:0, n:3 });
         if (s.crit) S.fx.push({ kind:'crit', x:s.tx, y:s.ty - 20, t:0 });
@@ -889,14 +885,14 @@ function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // 
   S.shots = S.shots.filter(s => !s.done);
   // bolas de fogo: arco até onde o troll vai estar; explodem e queimam todos em volta
   for (const b of S.fire) { b.t += dt; const k = b.t/b.dur;
-    if (k < 1 && !b.alqui) { const [x, y] = fireAt(b);   // rastro: brasas que caem e fumaça que sobe
+    if (k < 1 && !b.alqui && b.n == null) { const [x, y] = fireAt(b);   // rastro: brasas que caem e fumaça que sobe
       S.trail.push({ x: x + (Math.random() - .5)*6, y: y + (Math.random() - .5)*6, t:0, vx:(Math.random() - .5)*20, vy: 15 + Math.random()*20, ember:true });
       if (Math.random() < .5) S.trail.push({ x, y, t:0, vx:(Math.random() - .5)*10, vy: -18, ember:false }); }
-    if (k >= 1 && b.alqui) { b.done = true; SFX.play('veneno'); S.fx.push({ kind:'veneno', x:b.tx, y:b.ty, t:0, r:b.area });
+    if (k >= 1 && b.alqui) { b.done = true; SFX.play('veneno'); S.fx.push(TorreFx.novo('alqui', b.tx, b.ty, b.area, b.n, b.via));
       for (const tr of S.trolls) { if (!alive(tr) || KIND[tr.kind].voa) continue; const [x, y] = at(tr.d); if (Math.hypot(x - b.tx, (y - b.ty)*1.3) <= b.area) { hurt(tr, b.dmg, x, y - hgt(tr)*.45, 'alqui');
         tr.ven = Math.max(tr.venT > 0 ? tr.ven : 0, b.alqui.veneno); tr.venT = Math.max(tr.venT || 0, b.alqui.venT); if (Math.random() < b.alqui.corroi) tr.corroi = 3; } } continue; }
     if (k < 1 && b.alqui) continue;
-    if (k >= 1) { b.done = true; SFX.play('fogo_acerto'); S.shake = Math.max(S.shake, .05); S.fx.push({ kind:'fogo', x:b.tx, y:b.ty, t:0, r:b.area });
+    if (k >= 1) { b.done = true; SFX.play('fogo_acerto'); S.shake = Math.max(S.shake, .05); S.fx.push(TorreFx.novo('fogo', b.tx, b.ty, b.area, b.n ?? 0, b.via || 0));
       for (const tr of S.trolls) { if (!alive(tr)) continue; const [x, y] = at(tr.d); if (Math.hypot(x - b.tx, (y - b.ty)*1.3) <= b.area) { tr.burn = 1; hurt(tr, b.dmg, x, y - hgt(tr)*.45, 'fogo'); } } } }
   S.fire = S.fire.filter(b => !b.done);
   // chuva de fogo: cada meteoro desce do céu e explode no chão (pega também quem voa)
@@ -914,7 +910,7 @@ function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // 
   if (PROG.regra('meteoros') && S.mode === 'wave' && S.gateFall < 0 && (S.chuvaT -= dt) <= 0) { S.chuvaT = 15; meteoroDesafio(); }
   for (const p of S.trail) { p.t += dt; p.x += p.vx*dt; p.y += p.vy*dt; } S.trail = S.trail.filter(p => p.t < (p.big ? .6 : p.ember ? .35 : .55));
   for (const f of S.fx) { if (f.kind === 'jato' && segueJato(f, dt)) continue; f.t += dt; if (f.kind === 'golpe' && !f.feito && f.t >= 0) { f.feito = true; if (alive(f.o)) hurt(f.o, f.dmg, f.x, f.y); } }   // dano do pulo do raio chega junto com o desenho
-  S.fx = S.fx.filter(f => f.t < (FXT[f.kind] ?? (f.kind === 'gold' ? 1 : f.kind === 'fogo' ? FOGO_T : f.kind === 'zap' ? .4 : f.kind === 'lasca' ? .6 : f.kind === 'poeira' ? .7 : f.kind === 'flecha' ? .2 : f.kind === 'neve' ? .5 : f.kind === 'veneno' ? .7 : f.kind === 'raizes' ? f.dur : f.kind === 'crit' ? (f.txt ? 1.2 : .7) : f.kind === 'cura' ? .8 : f.kind === 'fio' ? .5 : f.kind === 'escudo' ? .7 : f.kind === 'elo' ? .45 : f.kind === 'pow' ? .3 : f.kind === 'mais' ? .9 : f.kind === 'sopro' ? .9 : f.kind === 'dano' ? .8 : .32)));
+  S.fx = S.fx.filter(f => f.t < (FXT[f.kind] ?? (f.kind === 'gold' ? 1 : f.kind === 'fogo' ? FOGO_T : f.kind === 'zap' ? .4 : f.kind === 'lasca' ? .6 : f.kind === 'poeira' ? .7 : f.kind === 'flecha' ? .2 : f.kind === 'neve' ? .5 : f.kind === 'veneno' ? .7 : f.kind === 'raizes' || f.kind === 'impacto' ? f.dur : f.kind === 'crit' ? (f.txt ? 1.2 : .7) : f.kind === 'cura' ? .8 : f.kind === 'fio' ? .5 : f.kind === 'escudo' ? .7 : f.kind === 'elo' ? .45 : f.kind === 'pow' ? .3 : f.kind === 'mais' ? .9 : f.kind === 'sopro' ? .9 : f.kind === 'dano' ? .8 : .32)));
   if (S.extra.length) { S.trolls.push(...S.extra); S.extra = []; }
   // fim de onda / de jogo
   if (S.mode === 'wave' && S.lives <= 0) { if (S.gateFall < 0) { S.gateFall = 0; S.shake = .6; SFX.play('portao_cai'); SFX.play('portao'); } }   // o portão cai, e só depois vem a derrota
@@ -1043,14 +1039,9 @@ function lvlFlash(t) { if (!t.lvlT || t.festa) return; const k = 1 - t.lvlT/.9, 
   const c = LOOK[t.type].luz, yy = y - 150*ease(k);
   const g = ctx.createRadialGradient(x, yy, 0, x, yy, 90); g.addColorStop(0, `rgba(${c},.9)`); g.addColorStop(1, `rgba(${c},0)`);
   ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, yy, 90, 40, 0, 0, 7); ctx.fill(); ctx.restore(); }
-function towerImg(t) { const T = TT[t.type], nv = t.escudo > 0 ? 0 : Fogo.nivel(t.hp ?? TORRE_HP), l0 = T.left ? T.left[t.lvl] : 0, im0 = IM[T.img[t.lvl]], im = nv ? Fogo.estrago(im0, nv, l0, T.top[t.lvl]) : im0; let x = -l0, y = -T.top[t.lvl];   /* machucada: fuligem, rachaduras e buraco pintados na parede */ ctx.drawImage(im, x, y);
-  const p = t.escudo > 0 && protImg(t); if (!p) return; const a0 = ctx.globalAlpha, k = protK(t.escudo, HAB.escudo.dur), fl = protFlash(t.escudo, HAB.escudo.dur);
-  const m = (p.width - im.width)/2; x -= m; y -= m; const w = p.width, h = p.height;   // a variação tem margem em volta (a aura passa do contorno)
-  ctx.globalAlpha = a0*k; ctx.drawImage(p, x, y, w, h);
-  const au = protOuro(p), br = .09*(.5 + .5*Math.sin(S.time*3 + t.spot)); ctx.globalAlpha = a0*k*br; ctx.drawImage(au, x, y, w, h);   /* pintado por cima, não somado: somar dourado na grama vira verde-limão */   /* a magia respira */
-  const pu = t.pulso > 0 ? t.pulso/.45 : 0, fk = Math.max(fl*fl, pu*pu);   /* clarão de entrada e pulso quando o escudo barra um golpe */
-  if (fk > 0) { ctx.globalAlpha = a0*.7*fk; ctx.drawImage(au, x, y, w, h); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a0*.28*fk; ctx.drawImage(protNucleo(p), x, y, w, h); ctx.globalCompositeOperation = 'source-over'; }   /* liga com um clarão dourado */
-  ctx.globalAlpha = a0; }
+function towerImg(t) { const g = TorreArte.geo(t), nv = t.escudo > 0 ? 0 : Fogo.nivel(t.hp ?? TORRE_HP), im = nv ? torreEstrago(g, nv) : g.im;   /* machucada: fuligem, rachaduras e buraco pintados na parede */
+  ctx.drawImage(im, g.ox, g.oy, im.width*g.e, im.height*g.e); return im; }
+const torreEstrago = (g, nv) => Fogo.estrago(g.im, nv, Math.round(g.d.base[0] - 195), g.im.height - 572);
 function lvlStars(t) { ctx.save(); ctx.setTransform(WT); const [sx, sy] = SPOTS[t.spot], n = t.lvl + (t.runa ? 1 : 0) + (t.n5 ? 1 : 0);
   for (let i = 0; i <= n; i++) star(sx - (n*9) + i*18, sy + 26, 8, false, i > t.lvl ? (i > t.lvl + 1 ? '#ff8a3a' : RUNA_COR[t.runa]) : null); ctx.restore(); }
 // ---- armas do castelo ----
@@ -1086,11 +1077,10 @@ function drawArma(t) { const [x, y] = SPOTS[t.spot], nova = t.obra > 0 && !t.sob
   else if (S.sel === t.spot) { ctx.save(); ctx.setTransform(WT); for (let i = 0; i <= t.lvl; i++) star(x - (t.lvl*7) + i*14, y + 8, 6); ctx.restore(); }   // estrelas só quando selecionada: o castelo é apertado
   lvlFlash(t); }
 // besteiros fixos na muralha (mesma arte da torre de mira, pequenos); o braço aponta para onde a flecha vai
-function drawArqueiros() { const s = .13, T = S.arcoT || [0, 0];
+function drawArqueiros() { const e = .13, T = S.arcoT || [0, 0];
   ARQUEIROS.forEach(([x, y], i) => { const aim = T[i] > 0 && S.arcoAlvo ? Math.atan2(S.arcoAlvo[1] - y, S.arcoAlvo[0] - x) : Math.PI*.8, face = Math.cos(aim) < 0 ? -1 : 1;
-    const M = WT.translate(x, y).scale(face*s, s).translate(-MAGO.feet[0], -MAGO.feet[1]); ctx.save(); ctx.setTransform(M); ctx.drawImage(IM.mago_mira, 0, 0); ctx.restore();
-    const ang = (face < 0 ? Math.PI - aim : aim)*180/Math.PI*0 + (T[i] > 0 ? 20 : 4*Math.sin(S.time*2 + i));
-    ctx.save(); ctx.setTransform(M.translate(MAGO.sh[0], MAGO.sh[1]).rotate(ang).translate(-BRACO.sh[0], -BRACO.sh[1])); ctx.drawImage(IM.braco_mira, 0, 0); ctx.restore(); });
+    const n = 'arq' + (T[i] > 0 ? 3 : 0), [ax, ay] = TORRES_DADOS.bonecos[n], sy = 1 + .012*Math.sin(S.time*3 + i);
+    ctx.save(); ctx.setTransform(WT); ctx.translate(x, y); ctx.scale(face*e, e*sy); const im = TorreArte.peca(n); if (im) ctx.drawImage(im, -ax, -ay); ctx.restore(); });
   if (S.arcoT) S.arcoT = S.arcoT.map(v => Math.max(0, v - 1/60)); }
 function drawPocas() { ctx.save(); ctx.setTransform(WT);
   for (const p of S.pocas) { const a = Math.min(1, p.t/.2, (p.dur - p.t)/.5), r = p.r*(.7 + .3*Math.min(1, p.t/.3));
@@ -1103,9 +1093,9 @@ const obraK = t => t.obra > 0 ? 1 - t.obra/t.obraMax : 1;
 // andaime de madeira em volta da torre; a barra mostra quanto falta
 // ruína: a torre queimada pelo dragão; solta fumaça e brasas até ser consertada
 const RUINA_S = .35;
-function drawRuina(t, caindo) { const [x, y] = SPOTS[t.spot], im = IM.ruina, w = im.width*RUINA_S, h = im.height*RUINA_S;
+function drawRuina(t, caindo, soFumaca) { const [x, y] = SPOTS[t.spot], im = IM.ruina, w = im.width*RUINA_S, h = im.height*RUINA_S;
   if (caindo) { ctx.drawImage(im, x - w/2, y + 16 - h, w, h); return; }
-  ctx.save(); ctx.setTransform(WT); ctx.drawImage(im, x - w/2, y + 16 - h, w, h);
+  ctx.save(); ctx.setTransform(WT); if (!soFumaca) ctx.drawImage(im, x - w/2, y + 16 - h, w, h);
   if (!t.conserto) for (let i = 0; i < 10; i++) { const q = (S.time*.3 + i/10 + t.spot*.17) % 1, px = x - 6 + Math.sin(q*5 + i*1.3)*10*q + q*22, py = y - 58 - q*80;
     ctx.globalAlpha = .32*(1 - q)*Math.min(1, q*6); ctx.fillStyle = q < .4 ? '#6e6862' : '#9a948c';
     ctx.beginPath(); ctx.ellipse(px, py, 4 + q*11, 3 + q*7, Math.sin(i)*.6, 0, 7); ctx.fill(); }
@@ -1126,11 +1116,12 @@ function drawTorreVida(t) { if (TT[t.type].arma || t.ruina || t.obra > 0 || (t.h
 const OBRA_S = .295, OBRA_DY = 16;
 const obraEtapa = t => Math.min(2, Math.floor(obraK(t)*3));
 function obraImg(name, x, y) { const im = IM[name], w = im.width*OBRA_S, h = im.height*OBRA_S; ctx.drawImage(im, x - w/2, y + OBRA_DY - h, w, h); return h - OBRA_DY; }
+// obra e barra: os desenhos das torres ficam em torres_obra.js; as armas (balista de chão, óleo) seguem com o andaime
 function drawObra(t) { const [x, y] = SPOTS[t.spot], k = obraK(t), nova = !t.sobe && !t.conserto;
-  ctx.save(); ctx.setTransform(WT);
-  let top = nova ? obraImg('obra' + (obraEtapa(t) + 1), x, y) : obraImg('andaime', x, y + 2);
+  ctx.save(); ctx.setTransform(WT); let top;
+  if (TT[t.type].arma) { top = nova ? obraImg('obra' + (obraEtapa(t) + 1), x, y) : obraImg('andaime', x, y + 2); if (!nova) top = Math.max(top, 136); }
+  else { top = Math.max(TorreObra.obra(ctx, t), 70); ctx.setTransform(WT); }
   if (nova && t.etapa !== obraEtapa(t)) { if (t.etapa != null) { S.fx.push({ kind:'poeira', x, y, t:0 }); SFX.play('madeira_pesada', { vol:.5 }); } t.etapa = obraEtapa(t); }   // poeira a cada etapa
-  if (!nova) top = Math.max(top, 136);
   if (t.parado) ctx.setTransform(t.parado);   /* a barra e o martelo não tremem nem amassam com a torre */
   const w = 70, bx = x - w/2, by = y - top - 14;
   ctx.fillStyle = 'rgba(20,12,8,.85)'; ctx.fillRect(bx - 3, by - 3, w + 6, 13); ctx.fillStyle = '#f3c84a'; ctx.fillRect(bx, by, w*k, 7);
@@ -1142,44 +1133,35 @@ function clarosTorres() { for (const t of S.towers) if (t && t.festa && t.lvlT >
 // clarão atrás, pula esticada, pousa amassando com faíscas; o mago chega um pouco depois. Conserto não faz festa
 function drawTower(t) {
   const d = t.festa && t.lvlT ? .9 - t.lvlT : 9, aperta = t.obra > 0 && t.obra < .5 && !t.conserto;
+  if (!TT[t.type].arma) { drawTorreCorpo(t); if (d !== 9 && !t.ruina) TorreObra.festa(ctx, t, d); return; }
   if (d === 9 && !aperta) return drawTorreCorpo(t);
   const [x, y] = SPOTS[t.spot], base = y + 24; let sx = 1, sy = 1, dy = 0, giro = 0;
   if (aperta) { const a = 1 - t.obra/.5; sx = 1 + .09*a*a; sy = 1 - .09*a*a; giro = Math.sin(S.time*60)*1.8*a; }
   else if (d < .45) { const k = Math.sin(d/.45*Math.PI), alto = Math.max(6, Math.min(22, y - 226)); dy = -alto*k; sx = 1 - .05*k*alto/22; sy = 1 + .08*k*alto/22; }   /* perto dos botões do alto o pulo é menor */
   else if (d < .65) { const k = Math.sin((d - .45)/.2*Math.PI); sx = 1 + .08*k; sy = 1 - .08*k; }
-  const W0 = WT, bob = t.bob; t.semMago = d < .45; if (d >= .45 && d < .65) t.bob = bob - 20*(1 - ease((d - .45)/.2));   /* o mago chega depois: cai no lugar quando a torre pousa */
-  t.parado = W0; WT = W0.translate(x, base + dy).rotate(giro).scale(sx, sy).translate(-x, -base); drawTorreCorpo(t); WT = W0; t.bob = bob; t.semMago = false; t.parado = null;
+  const W0 = WT, bob = t.bob;
+  t.parado = W0; WT = W0.translate(x, base + dy).rotate(giro).scale(sx, sy).translate(-x, -base); drawTorreCorpo(t); WT = W0; t.bob = bob; t.parado = null;
   if (d > .45 && d < .9) { const k = d - .45; ctx.save(); ctx.setTransform(WT); ctx.globalAlpha = 1 - k/.45; ctx.lineCap = 'round';   // faíscas: riscos na direção do voo
     for (let i = 0; i < 8; i++) { const a = -Math.PI*(i + .5)/8, v = 90 + i*53 % 60, r = 46 + i*29 % 22 + v*k, px = x + Math.cos(a)*r, py = base - 10 + Math.sin(a)*r*.6 + 150*k*k, c = 9 + i*7 % 8;
       ctx.strokeStyle = i % 3 ? '#ffb020' : '#fff06a'; ctx.lineWidth = (2.5 + i % 3*.7)*(1 - k); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + Math.cos(a)*c, py + Math.sin(a)*c*.6); ctx.stroke(); } ctx.restore(); } }
 function drawTorreCorpo(t) {
   if (TT[t.type].arma) return drawArma(t);
-  const fogo = t.type === 'fogo', dy = TT[t.type].dy[t.lvl], LK = LOOK[t.type];
-  if (t.ruina && t.cai != null && !(t.obra > 0)) { const [x, y] = SPOTS[t.spot], e = TS*(1 + .03*t.lvl), T = TT[t.type], ox = T.left ? T.left[t.lvl] : 0;   // desabando
-    Fogo.desaba(ctx, WT, t.cai, x, y, Fogo.estrago(IM[T.img[t.lvl]], 2, ox, T.top[t.lvl]), x - (TA[0] + ox)*e, y + 4 - (TA[1] + T.top[t.lvl])*e, e, () => drawRuina(t, true)); return; }
-  if (t.ruina) { drawRuina(t); if (t.obra > 0) drawObra(t); return; }
-  if (t.obra > 0 && !t.sobe && !t.conserto) {   // torre nova subindo de baixo para cima, ainda sem o mago
-    drawObra(t); return; }
-  ctx.save(); ctx.setTransform(WT.multiply(towerM(t))); towerImg(t); ctx.restore();
-  if (t.semMago) {} else if (LK.bando) for (let j = 0; j < turma(t).length; j++) { ctx.save(); ctx.setTransform(WT.multiply(bandoM(t, j))); ctx.drawImage(IM[LK.mago], 0, 0); ctx.restore();
-    ctx.save(); ctx.setTransform(WT.multiply(bandoBraco(t, j))); ctx.drawImage(IM[LK.braco], 0, 0); ctx.restore(); }
-  else if (LK.maquina) {}   /* a balista vai por cima das ameias, depois do parapeito */
-  else { ctx.save(); ctx.setTransform(WT.multiply(magoM(t))); ctx.drawImage(IM[LK.mago], 0, 0); ctx.restore();
-    ctx.save(); ctx.setTransform(WT.multiply(bracoM(t))); ctx.drawImage(IM[LK.braco], 0, 0); ctx.restore(); }
-  // parapeito da frente por cima: o mago fica atrás das ameias
-  ctx.save(); ctx.setTransform(WT.multiply(towerM(t))); ctx.beginPath(); ctx.rect(0, 338 + dy, 390, 90); ctx.clip(); towerImg(t); ctx.restore();
+  const LK = LOOK[t.type];
+  if (t.ruina && !(t.obra > 0)) { const [x, y] = SPOTS[t.spot];
+    if (TorreObra.temRuina(t)) { if (t.cai != null) TorreObra.desaba(ctx, t, t.cai, Fogo.CAI); else { TorreObra.ruina(ctx, t); drawRuina(t, false, true); } return; }
+    if (t.cai != null) { const g = TorreArte.geo(t); Fogo.desaba(ctx, WT, t.cai, x, y, torreEstrago(g, 2), g.ox, g.oy, g.e, () => drawRuina(t, true)); TorreObra.jogado(ctx, t, t.cai, t.cai/Fogo.CAI); } else { drawRuina(t); TorreObra.tonto(ctx, t, (S.time + t.spot) % 6 < 3); } return; }
+  if (t.obra > 0 && !TorreObra.emPe(t)) { if (t.ruina) { if (TorreObra.temRuina(t)) TorreObra.ruina(ctx, t); else drawRuina(t); } drawObra(t); return; }   // obra: só o estágio desenhado, ainda sem o defensor
+  // torre, defensor no centro do piso com a sombra e a borda da frente por cima dele
+  ctx.save(); ctx.setTransform(WT); const im = towerImg(t); TorreArte.bonecos(ctx, t); TorreArte.frente(ctx, t, im); if (t.type === 'fogo') TorreArte.chamas(ctx, t); ctx.restore();
   if (LK.maquina) { const [mx, my] = maquinaPos(t), b = IM.bal_corpo, bw = 62 + 3*t.lvl, bh = bw*b.height/b.width, a = t.ang ?? Math.PI*.85, flip = Math.cos(a) > 0, rc = 7*Math.sin(Math.PI*cl((t.recuo || 0)/.3));
     ctx.save(); ctx.setTransform(WT); ctx.translate(mx, my); ctx.rotate(flip ? a : a - Math.PI); if (flip) ctx.scale(-1, 1); ctx.drawImage(b, -bw/2 + rc, -bh/2, bw, bh); ctx.restore(); }   /* a arte aponta para a esquerda */
   // brilho do cristal (a besta não brilha)
-  if (!LK.glow || t.semMago) { lvlStars(t); lvlFlash(t); if (t.obra > 0) drawObra(t); return; }
+  if (!LK.glow) { lvlStars(t); lvlFlash(t); if (t.obra > 0) drawObra(t); return; }
   const [x, y] = tipOf(t), g = .25 + t.glow*.6 + .06*Math.sin(S.time*5 + t.spot);
   ctx.save(); ctx.setTransform(WT); ctx.globalCompositeOperation = 'lighter';
   const r = 7 + 10*t.glow, gr = ctx.createRadialGradient(x, y, 0, x, y, r); const C = LK.glow;
   gr.addColorStop(0, `rgba(${C[0]},${.9*g})`); gr.addColorStop(.4, `rgba(${C[1]},${.5*g})`); gr.addColorStop(1, `rgba(${C[2]},0)`);
   ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
-  if (fogo) { ctx.globalCompositeOperation = 'source-over';   // chama viva no cajado; cresce ao carregar o feitiço
-    const H = 16 + 3*t.lvl + 16*t.glow, im = IM['chama' + (Math.floor(S.time*12 + t.spot) % 4)], w = H*im.width/im.height;
-    ctx.drawImage(im, x - w/2, y + H*.3 - H, w, H); }
   ctx.restore();
   lvlStars(t); lvlFlash(t); if (t.obra > 0) drawObra(t);
 }
@@ -1562,6 +1544,7 @@ function drawBar(tr) { if (S.mode === 'lost') return; const [x, y] = posDes(tr);
 
 function drawShot(s) { ctx.save(); ctx.setTransform(WT); ctx.translate(s.x, s.y); ctx.rotate(Math.atan2(s.vy, s.vx));
   if (s.reto) { const im = IM.lanca, w = 64, h = w*im.height/im.width; ctx.scale(-1, 1); ctx.drawImage(im, -w*.2, -h/2, w, h); ctx.restore(); return; }
+  if (s.kind === 'druida' || s.kind === 'gelo') { ctx.restore(); ctx.save(); ctx.setTransform(WT); TorreFx.voo(ctx, s.kind, s.x, s.y, Math.atan2(s.vy, s.vx), s, j => [s.x - s.vx*j*11, s.y - s.vy*j*11]); ctx.restore(); return; }
   if (s.kind === 'mira') { const w = 46, h = w*IM.virote.height/IM.virote.width; ctx.drawImage(IM.virote, -w*.85, -h/2, w, h); ctx.restore(); return; }
   if (s.kind === 'druida') { const im = IM.proj_druida, w = 40 + 4*(s.lvl || 0), h = w*im.height/im.width; ctx.drawImage(im, -w*.8, -h/2, w, h); ctx.restore(); return; }
   if (s.kind === 'gelo') ctx.filter = 'saturate(.35) brightness(1.6)';
@@ -1575,10 +1558,11 @@ function drawTrail() { ctx.save(); ctx.setTransform(WT);
       forma(r + 1.8); ctx.fillStyle = '#4a1206'; ctx.fill(); forma(r); ctx.fillStyle = k < .4 ? '#ff8a24' : '#d8401a'; ctx.fill(); ctx.fillStyle = '#ffe07a'; ctx.beginPath(); ctx.arc(p.x - r*.15, p.y - r*.15, r*.4, 0, 7); ctx.fill(); continue; }
     ctx.beginPath(); ctx.arc(p.x, p.y, 4*(1 - k) + 1.2, 0, 7); ctx.fill(); }
   // cauda contínua: bolinhas que afinam atrás da bola
-  for (const b of S.fire) if (!b.alqui) for (let i = 6; i >= 1; i--) { const [x, y] = fireAt({ ...b, t: Math.max(0, b.t - i*.022) }), k = i/7;
+  for (const b of S.fire) if (!b.alqui && b.n == null) for (let i = 6; i >= 1; i--) { const [x, y] = fireAt({ ...b, t: Math.max(0, b.t - i*.022) }), k = i/7;
     ctx.globalAlpha = .75*(1 - k); ctx.fillStyle = i < 3 ? '#ffc23a' : '#ff6a12'; ctx.beginPath(); ctx.arc(x, y, (10 + 2*b.lvl)*(1 - k), 0, 7); ctx.fill(); }
   ctx.restore(); }
 function drawFire(b) { const [x, y] = fireAt(b), [px, py] = fireAt({ ...b, t: Math.max(0, b.t - .03) });
+  if (b.n != null) { ctx.save(); ctx.setTransform(WT); TorreFx.voo(ctx, b.alqui ? 'alqui' : 'fogo', x, y, Math.atan2(y - py, x - px), b, j => fireAt({ ...b, t: Math.max(0, b.t - j*.028) })); ctx.restore(); return; }
   if (b.alqui) { const im = IM.proj_alqui, w = 44 + 4*b.lvl, h = w*im.height/im.width; ctx.save(); ctx.setTransform(WT); ctx.translate(x, y); ctx.rotate(Math.atan2(y - py, x - px)); ctx.drawImage(im, -w*.75, -h/2, w, h); ctx.restore(); return; }
   const H = 24 + 4*b.lvl, im = IM['bola' + (Math.floor((S.time + b.x0)*16) % 4)], w = H*im.width/im.height;
   ctx.save(); ctx.setTransform(WT);
@@ -1597,6 +1581,7 @@ function olhar(f, L, a, on, off) { const w = 1 - Math.max(0, (f.t - .6)/.3);   /
     ctx.save(); ctx.translate(LL + Math.cos(i*2.4)*12, Math.sin(i*2.4)*12); ctx.rotate(-a); ctx.drawImage(im, -fw/2, -h*.85, fw, h); ctx.restore(); }
   ctx.restore(); }
 function drawFx(f) { ctx.save(); ctx.setTransform(WT);
+  if (f.kind === 'impacto') { TorreFx.cima(ctx, f); ctx.restore(); return; }
   if (f.kind === 'terremoto') { const k = f.t, dur = Math.max(1.4, f.rach + .8), fade = 1 - cl((k - (dur - .8))/.8), pk = cl(k/.7);
     if (f.rach || f.buraco) { ctx.globalAlpha = fade*cl(k/.12); hSpr('g_rachadura', f.x, f.y, f.r*1.3, .5, .5); if (f.buraco) { ctx.globalAlpha = fade*cl((k - .1)/.3); hSpr('g_buraco', f.x, f.y, f.buraco*1.8, .5, .5); } }
     else { ctx.globalAlpha = (1 - cl(k/1.2))*cl(k/.1); hSpr('g_rachadura', f.x, f.y, f.r*1.25, .5, .5); }
@@ -2773,7 +2758,7 @@ function drawScreen() {
                   ['coracao', 'As ondas não param. Aguente o máximo!'],
                   ['essencia', 'Boas jogadas dão essência.']];
     const IH = 64, tip = ([ic, s]) => ({ h:IH, draw: (r, box) => { const ix = r.x + IH/2, iy = r.y + IH/2;
-      if (['torre', 'fogo', 'gelo', 'mira'].includes(ic)) { const im = IM[ic === 'torre' ? 'torre' : ic + '3'], w = IH*im.width/im.height; ctx.drawImage(im, ix - w/2, r.y, w, IH); }
+      if (['torre', 'fogo', 'gelo', 'mira'].includes(ic)) { const im = IM[TT[ic === 'torre' ? 'mago' : ic].img[2]], w = IH*im.width/im.height; ctx.drawImage(im, ix - w/2, r.y, w, IH); }
       else if (ic === 'up') { ctx.save(); ctx.translate(ix, iy); ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(22, 0); ctx.lineTo(9, 0); ctx.lineTo(9, 22); ctx.lineTo(-9, 22); ctx.lineTo(-9, 0); ctx.lineTo(-22, 0); ctx.closePath();
         ctx.lineWidth = 7; ctx.strokeStyle = '#1b1030'; ctx.stroke(); ctx.fillStyle = '#8ef05a'; ctx.fill(); ctx.restore(); }   /* seta de melhorar, sem círculo */
       else iconFit(ic, ix, iy, IH*.9);
@@ -3239,7 +3224,7 @@ function draw() { UIB = []; AUD = []; SUPS = []; EIXO = null; C = UI.screen === 
   for (let i = 0; i < SPOTS.length; i++) if (!S.towers[i] && !S.fechada.has(i) && !(ARMA_SPOT[i] && !armaOk(i)) && S.mode !== 'won' && S.mode !== 'lost') { const [x, y] = SPOTS[i], p = .5 + .5*Math.sin(S.time*3 + i);
     const er = ARMA_SPOT[i] ? [24, 13] : [62, 38], cy = ARMA_SPOT[i] ? y - 8 : y; ctx.beginPath(); ctx.ellipse(x, cy, er[0], er[1], 0, 0, 7); ctx.strokeStyle = `rgba(255,${ARMA_SPOT[i] ? '214,90' : '240,170'},${(S.sel === i ? .95 : (ARMA_SPOT[i] ? .55 : .25) + .35*p)})`; ctx.lineWidth = S.sel === i ? 4 : 3; ctx.stroke();
     if (ARMA_SPOT[i]) { ctx.lineWidth = 4; ctx.strokeStyle = `rgba(255,226,122,${.7 + .3*p})`; ctx.beginPath(); ctx.moveTo(x - 7, cy); ctx.lineTo(x + 7, cy); ctx.moveTo(x, cy - 6); ctx.lineTo(x, cy + 6); ctx.stroke(); } }   // castelo: anel dourado e um + no lugar vazio
-  drawCupulaPortao(); drawChaoHab();
+  drawCupulaPortao(); drawChaoHab(); TorreFx.chao(ctx);
   clarosTorres();   // antes de tudo que tem profundidade: o clarão de uma torre pronta nunca cobre a vizinha
   // trolls e torres por profundidade (y)
   const list = [...[...S.fechada].map(i => ({ y: SPOTS[i][1] + 10, f: () => drawObst(i) })), ...S.trolls.filter(t => !KIND[t.kind].voa).map(t => ({ y: at(t.d)[1], f: () => { luar(t); drawEscudo(t); estadoAtras(t); inimigoNeve(t); drawFrio(t); estadoFrente(t); } })), ...S.towers.filter(Boolean).map(t => ({ y: SPOTS[t.spot][1] + 10, f: () => { drawTower(t); if (t.stun > 0) drawStun(t); } }))];
@@ -3389,10 +3374,10 @@ function fpsMeter(ts) { FPSD.n++; if (ts - FPSD.t0 > 1000) { FPSD.fps = FPSD.n*1
 // as variações com proteção das torres (p_*) e os chefões chegam logo depois, em segundo plano (window.__TUDO quando acabar).
 // Enquanto não chegam, a torre usa a imagem do nível 1, a proteção usa a torre comum e o chefão espera para entrar na onda.
 // Dentro de iframe (testes, revisor) tudo carrega antes, como sempre.
-const TARDE = new Set([...Object.values(TT).flatMap(T => T.img.slice(1)).filter(k => k !== 'torre' && !Object.values(TT).some(U => U.img[0] === k)),
+const TARDE = new Set([...Object.values(TT).flatMap(T => [...T.img.slice(1), ...T.topo || []]).filter(k => !Object.values(TT).some(U => U.img[0] === k)),
   ...Object.keys(ASSETS).filter(k => k.startsWith('p_') && ASSETS[k.slice(2)])]);   /* 'torre' (mago nível 3) também é ícone da loja: fica no essencial */
 const SEM_PRESSA = window.parent !== window;
-function carregarTarde() { for (const k of TARDE) if (!IM[k]) IM[k] = k.startsWith('p_') ? IM[k.slice(2)] : IM[Object.values(TT).find(T => T.img.includes(k)).img[0]];
+function carregarTarde() { for (const k of TARDE) if (!IM[k]) IM[k] = k.startsWith('p_') ? IM[k.slice(2)] : IM[Object.values(TT).find(T => T.img.includes(k) || T.topo?.includes(k)).img[0]];
   return Promise.all([...[...TARDE].map(k => load(k, ASSETS[k]).catch(() => {})), Chefoes.load('assets/chefoes/'), PANT ? null : Pantano.load('assets/pantano/').catch(() => {})]).then(() => { window.__TUDO = true; }); }   /* no campo, o pântano só carrega para o catálogo */
 Promise.all([...Object.entries(ASSETS).filter(([k]) => !TARDE.has(k) && k !== 'mapa_ext').map(([k, s]) => load(k, s)),   /* mapa_ext (sobra de cenário) só carrega em tela que mostra sobra: o celular deitado não baixa */ Troll.load('assets/troll/'), Logo.load('assets/logo/'), Inimigos.load('assets/inimigos/'), Estados.load('assets/fx/estados/'), Ambiente.load(MP.amb.dir), Bichos.load('assets/bichos/', MAPA), PANT ? Pantano.load('assets/pantano/') : null, carregarModos(SEM_PRESSA), document.fonts ? Promise.all([document.fonts.load('600 20px "Signika"'), document.fonts.load('700 20px "Signika"'), document.fonts.load('400 20px "Lilita One"')]).catch(() => {}) : 0])
   .then(() => SEM_PRESSA ? carregarTarde() : 0)

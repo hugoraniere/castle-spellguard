@@ -1,0 +1,57 @@
+// Ataques das torres de fogo, gelo, alquimia e druida com as peças desenhadas: o tiro, o rastro, o que fica no chão e o impacto.
+// Só desenho. O que fica no chão passa por trás das torres e dos monstros.
+const TorreFx = (() => {
+  const FX = { fogo:'fogofx', gelo:'gelofx', alqui:'alquimiafx', druida:'druidafx' }, NOME = { alqui:'alquimia' };
+  let C = null, atual = 'fogo';
+  const rnd = k => { const s = Math.sin(k*91.7 + 3.1)*43758.5; return s - Math.floor(s); };
+  const fora = k => { const c = 1.9; return k <= 0 ? 0 : k >= 1 ? 1 : 1 + (c + 1)*Math.pow(k - 1, 3) + c*Math.pow(k - 1, 2); };
+  // desenha a peça i do elemento atual pela largura w; ay = 0 (topo) a 1 (base)
+  function img(i, px, py, w, o = {}) { const g = TorreArte.peca(FX[atual] + i); if (!g || w <= 0 || (o.a ?? 1) <= 0) return; const h = w*g.height/g.width;
+    C.save(); C.globalAlpha *= o.a ?? 1; C.translate(px, py); C.rotate(o.r || 0); C.scale(o.sx ?? 1, o.sy ?? 1); C.drawImage(g, -w/2, -h*(o.ay ?? .5), w, h); C.restore(); }
+  const T = {
+  fogo: { dur:.55, alto:80, fica:1.7, // a bola do desenho aponta para baixo e à esquerda (2.68 rad)
+    voo(p, f, ang, u) { if (f.via === 2) { img(0, p[0] - Math.cos(ang)*34, p[1] - Math.sin(ang)*34, 120, { r:ang - 2.68, a:.95 }); img(7, p[0], p[1], 62, { r:u*9 }); }
+      else { const n = f.via === 1 ? 3 : 1; for (let j = 0; j < n; j++) img(0, p[0] - Math.sin(ang)*(j - (n - 1)/2)*30, p[1] + Math.cos(ang)*(j - (n - 1)/2)*30, 62 + f.n*14, { r:ang - 2.68 }); } },
+    chao(m, u, t) { const R = 70 + m.n*14, some = 1 - cl((u - .72)/.28), k = fora(cl(u*5));
+      img(3, m.x, m.y + 6, R*2.1*k*(m.via === 2 ? 1.4 : 1), { a:some });
+      if (m.via === 1) for (const [dx, dy, s] of [[-.55, 2, 1.2], [.6, 10, 1.15], [0, 24, 1.3]]) img(4, m.x + dx*R, m.y + dy, R*s, { ay:1, sy:fora(cl(u*5 - .2))*(1 + .12*Math.sin(t*17 + dx*9)), a:some });
+      else for (let j = 0; j < 4; j++) img(1, m.x + (rnd(j + 3) - .5)*R*1.6, m.y + (rnd(j) - .5)*26 + 8, R*.3*k, { ay:1, sy:1 + .18*Math.sin(t*15 + j*2), a:some }); },
+    cima(m, u, t) { const R = 70 + m.n*14, k = cl(u*4); if (k < 1) img(2, m.x, m.y + 6, R*(1 + 1.1*ease(k))*(m.via === 2 ? 1.35 : 1), { ay:.95, a:1 - k*k*k });
+      for (let j = 0; j < 3; j++) { const q = cl(u*1.5 - .1 - j*.12); if (q > 0 && q < 1) img(5, m.x + (j - 1)*R*(.45 + q*.4), m.y - 24 - q*60, R*(.4 + q*.55), { a:(1 - q)*.9, r:(j - 1)*q*.5 }); }
+      for (let j = 0; j < (m.via === 2 ? 4 : 2); j++) { const q = cl(u*2 - j*.1); if (q > 0 && q < 1) img(6, m.x + (rnd(j + 5) - .5)*R*2*q, m.y - 40 - Math.sin(q*3.14)*(45 + j*16), 46, { a:1 - q*q, r:q*3 + j }); } } },
+  gelo: { dur:.45, alto:30, fica:1.6, voo(p, f, ang, u) { const n = f.via === 2 ? 3 : 1; for (let j = 0; j < n; j++) img(0, p[0] - Math.sin(ang)*(j - (n - 1)/2)*28, p[1] + Math.cos(ang)*(j - (n - 1)/2)*28, 54 + f.n*14 + (f.via === 2 ? 20 : 0), { r:ang }); },
+    chao(m, u, t) { const R = 70 + m.n*14, some = 1 - cl((u - .72)/.28), k = fora(cl(u*5));
+      img(3, m.x, m.y + 4, R*2.2*k*(m.via === 1 ? 1.35 : 1), { a:some*.95 });
+      const L = m.via === 2 ? [[-.55, 8, .8], [.55, 10, .75], [0, 18, 1]] : [[-.62, 6, .55], [.6, 12, .6]];
+      for (const [dx, dy, s] of L) img(4, m.x + dx*R, m.y + dy, R*s, { ay:1, sy:fora(cl(u*5 - .2)), a:some }); },
+    cima(m, u, t) { const R = 70 + m.n*14, k = cl(u*4); if (k < 1) img(2, m.x, m.y - 40, R*(1 + 1.2*ease(k)), { a:1 - k*k, r:k*.4 });
+      for (let j = 0; j < 3; j++) { const q = cl(u*1.6 - j*.12); if (q > 0 && q < 1) img(5, m.x + (j - 1)*R*(.5 + q*.5), m.y - 14 - q*34, R*(.5 + q*.5), { a:(1 - q)*.9 }); }
+      if (m.via === 1) for (let j = 0; j < 14; j++) { const a = t*5 + j*.9, d = 30 + (j*13) % 66, s = Math.min(1, u*4)*(1 - cl((u - .75)/.25)); img(1, m.x + Math.cos(a)*d*1.4, m.y - 34 + Math.sin(a)*d*.5 - (j % 4)*13, (14 + (j % 3)*6)*s, { r:t*3 + j }); } } },
+  alqui: { dur:.6, alto:115, fica:1.8, voo(p, f, ang, u) { img(0, p[0], p[1], 40 + f.n*8, { r:u*12 }); },
+    chao(m, u, t) { const R = 70 + m.n*14, some = 1 - cl((u - .72)/.28), k = fora(cl(u*5)); img(2, m.x, m.y + 6, R*2.1*k*(m.via === 2 ? 1.45 : 1), { a:some });
+      if (m.via === 2) for (let j = 0; j < 6; j++) { const q = (t*1.4 + j*.17) % 1; img(5, m.x + (rnd(j) - .5)*R*2, m.y + 4 - q*26, (10 + q*16)*some, { a:1 - q*q }); } },
+    cima(m, u, t) { const R = 70 + m.n*14, k = cl(u*4), larga = m.via === 1 ? 1.6 : 1; if (k < 1) { img(1, m.x, m.y - 34, R*(1.1 + 1.2*ease(k)), { a:1 - k*k*k });
+        for (let j = 0; j < 4; j++) img(7, m.x + (j - 1.5)*k*R*1.3, m.y - 20 - Math.sin(k*3.14)*(50 + j*12), 30, { a:1 - k, r:k*(j - 1.5)*4 }); }
+      for (let j = 0; j < (m.via === 1 ? 7 : 3); j++) { const q = cl(u*1.25 - j*.07); if (q > 0 && q < 1) img(j % 2 ? 4 : 3, m.x + (rnd(j + 2) - .5)*R*1.9*larga, m.y - 22 - q*48 + (rnd(j) - .5)*30, R*(.6 + q*.7)*larga*fora(cl(q*4)), { a:(1 - q)*.92, r:Math.sin(t*2 + j)*.15 }); } } },
+  druida: { dur:.5, alto:60, fica:1.8, voo(p, f, ang) { img(0, p[0], p[1], 70 + f.n*14, { r:ang }); },
+    chao(m, u) { const R = 70 + m.n*14, some = 1 - cl((u - .75)/.25); img(7, m.x, m.y + 6, R*2*fora(cl(u*5)), { a:some });
+      if (m.via === 2) for (const [dx, dy, s] of [[-.9, 12, .9], [.9, 8, .85], [0, -10, 1.1]]) img(5, m.x + dx*R, m.y + dy + 8, R*s*1.2, { ay:1, sx:fora(cl(u*4)), sy:fora(cl(u*4 - .2)), a:some }); },
+    cima(m, u, t) { const R = 70 + m.n*14, k = cl(u*4), some = 1 - cl((u - .75)/.25); if (k < 1) img(2, m.x, m.y - 36, R*(1 + 1.1*ease(k)), { a:1 - k*k });
+      if (m.via === 1) for (const [dx, s] of [[-.75, .85], [.75, .8]]) img(4, m.x + dx*R, m.y + 16, R*s, { ay:1, sy:fora(cl(u*5 - .3)), a:some });
+      img(3, m.x, m.y + 18, R*1.25*(1 + .03*Math.sin(t*14)), { ay:1, sy:fora(cl(u*5 - .15)), a:some*.97 });
+      for (let j = 0; j < 7; j++) { const q = cl(u*1.8 - j*.05); if (q > 0 && q < 1) img(1, m.x + Math.cos(j*.9)*q*R*1.3, m.y - 34 - Math.sin(j*1.7)*q*60 + q*q*50, 17, { a:1 - q, r:q*8 + j }); } } } };
+  const via = t => t.runa === 'A' ? 1 : t.runa === 'B' ? 2 : 0;
+  const nivel = t => t.runa ? 3 : t.lvl;
+  const PEQUENO = .75;   // tamanho do projétil no mundo, a partir das medidas do desenho
+  const RASTRO = { fogo:[1, 6, 18, -22], gelo:[1, 6, 14, 26], alqui:[5, 6, 12, 60], druida:[1, 1, 13, 45] };   // peças, largura e queda
+  // tiro em (x, y) indo no ângulo ang; atras(j) devolve onde ele estava há j passos (para o rastro)
+  function voo(ctx, tipo, x, y, ang, p, atras) { C = ctx; atual = tipo; const R = RASTRO[tipo];
+    for (let j = 4; j >= 1; j--) { const [px, py] = atras(j), q = j/5; img(j % 2 ? R[0] : R[1], px + Math.sin(j*4 + S.time*20)*2, py + R[3]*q*q*PEQUENO*.5, R[2]*(1 - q*.5)*PEQUENO*1.3, { a:1 - q, r:j*2 + S.time*4 }); }
+    C.save(); C.translate(x, y); C.scale(PEQUENO, PEQUENO); if (tipo === 'gelo') { const k = p.via === 2 ? 1.1 : 1.5; C.scale(k, k); } T[tipo].voo([0, 0], { n:p.n, via:p.via }, ang, S.time*1.5); C.restore(); }
+  // impacto: f = { kind:'impacto', tipo, x, y, r, n, via, t, dur }
+  function novo(tipo, x, y, r, n, v) { return { kind:'impacto', tipo, x, y, r, n, via:v, t:0, dur:tipo === 'druida' ? 1.1 : T[tipo].fica }; }
+  function pinta(ctx, f, camada) { C = ctx; atual = f.tipo; const k = Math.max(.55, f.r/(70 + f.n*14)); C.save(); C.translate(f.x, f.y); C.scale(k, k); T[f.tipo][camada]({ x:0, y:0, n:f.n, via:f.via }, f.t/f.dur, S.time); C.restore(); }
+  const chao = ctx => { ctx.save(); ctx.setTransform(WT); for (const f of S.fx) if (f.kind === 'impacto' && f.t >= 0) pinta(ctx, f, 'chao'); ctx.restore(); };
+  const cima = (ctx, f) => pinta(ctx, f, 'cima');
+  return { voo, novo, chao, cima, via, nivel };
+})();
