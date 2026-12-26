@@ -4,7 +4,6 @@
 // Sem ctx.filter (o Safari do iPhone não tem): a versão branca do acerto é pré-calculada.
 const Inimigos = (() => {
 const RAD = Math.PI/180, cl = k => Math.max(0, Math.min(1, k)), ease = k => k < .5 ? 2*k*k : 1 - ((-2*k + 2) ** 2)/2;
-const SACI_TRACO = 2.2;   // contorno somado ao desenho do saci (px da folha); com 7 ficava duro e grosseiro (Hugo, 26/12)
 const IMG = {}; let AR = null, GN = null, DR = null, SA = null, JB = null; const SP = {};   // SP: poses do saci (c agachado, a no ar, h cabeçada)
 function white(img) { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d');
   g.drawImage(img, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); return c; }
@@ -19,13 +18,12 @@ function recolor(img, T) { const c = document.createElement('canvas'); c.width =
 const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 async function load(base = 'assets/inimigos/') {
   [AR, GN, DR, SA, JB] = await Promise.all([fetch(base + 'aranha34.json?v=1').then(r => r.json()), fetch(base + 'gnomo.json?v=4').then(r => r.json()), fetch(base + 'dragao34.json?v=3').then(r => r.json()),
-    fetch(base + 'saci.json?v=3').then(r => r.json()), fetch(base + 'jabuti34.json?v=2').then(r => r.json())]);
-  await Promise.all(['c', 'a', 'h'].map(k => fetch(base + 'saci_' + k + '.json?v=1').then(r => r.json()).then(j => { SP[k] = j; })));
+    fetch(base + 'saci.json?v=6').then(r => r.json()), fetch(base + 'jabuti34.json?v=2').then(r => r.json())]);
+  await Promise.all(['c', 'a', 'h'].map(k => fetch(base + 'saci_' + k + '.json?v=4').then(r => r.json()).then(j => { SP[k] = j; })));
   const POSES_SACI = ['c', 'a', 'h'].flatMap(k => Object.keys(SP[k]).map(v => 'saci_' + k + '_' + v));
   const names = ['aranha34', ...Object.keys(GN).map(n => /^(gnomo\d|cura)_/.test(n) ? n : 'gnomo_' + n), 'gnomo_perna_f', 'gnomo_perna_t', ...Object.keys(DR).flatMap(v => [0, 1, 2, 3, 's0', 's1', 's2'].map(k => 'dragao34_' + v + '_' + k)),
     ...Object.keys(SA).map(n => 'saci_' + n), ...POSES_SACI, ...Object.keys(JB).map(n => 'jabuti34_' + n)];
-  await Promise.all(names.map(async n => { IMG[n] = await loadImg(base + n + '.png?v=9'); IMG[n + '_w'] = white(IMG[n]); }));
-  for (const n of names.filter(n => n.startsWith('saci_'))) { IMG[n] = contorno(vivo(IMG[n]), SACI_TRACO, '#1e140c'); IMG[n + '_w'] = white(IMG[n]); IMG[n + '_w'].pad = IMG[n].pad; }
+  await Promise.all(names.map(async n => { IMG[n] = await loadImg(base + n + '.png?v=12'); IMG[n + '_w'] = white(IMG[n]); }));
   for (const t of [2, 3]) for (const n of names.filter(n => n === 'aranha34')) { IMG[n + '_t' + t] = recolor(IMG[n], AR_TIER[t]); IMG[n + '_t' + t + '_w'] = IMG[n + '_w']; }
   for (const n of names.filter(n => n.startsWith('dragao34'))) { IMG[n] = contorno(IMG[n], 4, '#2a0d06'); IMG[n + '_w'] = white(IMG[n]); IMG[n].pad = IMG[n + '_w'].pad = 4; }   // contorno grosso: lê no celular
   for (const n of names.filter(n => n.startsWith('jabuti'))) { IMG[n] = contorno(IMG[n], 6, '#24180e'); IMG[n + '_w'] = white(IMG[n]); IMG[n + '_w'].pad = 6; }   // contorno grosso, como o do gnomo
@@ -256,12 +254,6 @@ const JB_RUNE = { 1:'90,230,255', 2:'255,205,80', 3:'235,160,255' };
 function contorno(img, d, cor) { const p = Math.ceil(d), c = document.createElement('canvas'); c.width = img.width + 2*p; c.height = img.height + 2*p; const g = c.getContext('2d');
   for (let a = 0; a < 16; a++) g.drawImage(img, p + d*Math.cos(a*Math.PI/8), p + d*Math.sin(a*Math.PI/8));
   g.globalCompositeOperation = 'source-in'; g.fillStyle = cor; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; g.drawImage(img, p, p); c.pad = p; return c; }
-function vivo(img) { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);   // gorro vermelho mais vivo
-  const d = g.getImageData(0, 0, c.width, c.height), a = d.data;
-  for (let i = 0; i < a.length; i += 4) { const r = a[i], gg = a[i+1], bb = a[i+2];
-    if (r > 110 && gg < r*.42 && bb < r*.42) { a[i] = Math.min(255, r*1.25 + 20); a[i+1] = gg*.7; a[i+2] = bb*.7; }   /* só o gorro: vermelho puro */
-    else if (r > gg && gg > bb && gg > r*.45) { a[i] = Math.min(255, r*1.06 + 8); a[i+1] = Math.min(255, gg*1.1 + 10); a[i+2] = Math.min(255, bb*1.05 + 6); } }   /* pele: marrom mais claro, separado do gorro */
-  g.putImageData(d, 0, 0); return c; }
 function recolorJB(img, T) { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
   const d = g.getImageData(0, 0, c.width, c.height), a = d.data;
   for (let i = 0; i < a.length; i += 4) { const r = a[i], gg = a[i+1], b = a[i+2];
