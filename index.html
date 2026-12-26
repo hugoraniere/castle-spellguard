@@ -59,7 +59,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script src="torres_fx.js?v=6"></script>
 <script src="fim.js?v=1"></script>
 <script src="logo.js?v=2"></script>
-<script src="sertao.js?v=9"></script>
+<script src="sertao.js?v=10"></script>
 <script>
 // o código fica no escopo global (sem função em volta) para que loja.js e outros arquivos enxerguem as mesmas constantes e funções
 const W = 1268, H = 712;                     // mundo = pixels do mapa do Gemini
@@ -453,7 +453,7 @@ function torreMontagem() { const tem = torrePosse(); if (tem.length <= VAGAS_T) 
 function torreToggle(k) { const tem = torrePosse(); if (!tem.includes(k)) return false; let esc = torreMontagem();
   if (esc.includes(k)) { if (esc.length <= 1) return false; esc = esc.filter(x => x !== k); } else { if (esc.length >= VAGAS_T) return false; esc = [...esc, k]; } SAVE.set('montagemTorres', esc); return true; }
 const podeMontar = () => torrePosse().length > VAGAS_T || habPosse().length > VAGAS;   /* só aparece quando há o que escolher */
-const armaOk = i => !!MP.sertao || !!lojaLv(ARMA_SPOT[i]);   // no sertão os moradores não dependem da loja
+const armaOk = i => MP.sertao ? Sertao.tem(i) : !!lojaLv(ARMA_SPOT[i]);   // no sertão os moradores não dependem da loja, e sim do nível da defesa
 const maxLvl = () => S && S.lvlTeste || 2 + lojaLv('nivel3');   // 3, 4 (caminho A ou B) e 5 (o caminho mais forte)
 // números grandes com K: 1.250 vira 1,2K (cabe na pílula); abaixo de mil fica inteiro
 const fmtK = v => { v = Math.floor(v); return v < 1000 ? String(v) : v < 1e6 ? (Math.floor(v/100)/10).toLocaleString('pt-BR') + 'K' : (Math.floor(v/1e5)/10).toLocaleString('pt-BR') + 'M'; };
@@ -2011,7 +2011,7 @@ function soundBtn(b) { button(b, SFX.on); ctx.save(); ctx.translate(b.x, b.y); i
 const pilula = (x, y, w, h = 26) => { ctx.save(); ctx.globalAlpha = .78; ctx.fillStyle = '#20140b'; ctx.beginPath(); ctx.roundRect(x - w/2, y - h/2, w, h, h/2); ctx.fill(); ctx.restore(); };   // fundo de preço e aviso
 function drawMenu() { // menu em cima da plataforma escolhida: escolher o tipo de torre, ou melhorar a que já está lá
   if (S.mode === 'won' || S.mode === 'lost') return;
-  if (S.portaoSel) { ctx.save(); ctx.setTransform(WT); drawMenuBtn(portaoBtn()); ctx.restore(); }
+  if (S.portaoSel) { ctx.save(); ctx.setTransform(WT); drawMenuBtn(portaoBtn()); const u = MP.sertao && Sertao.melhoraBtn(); if (u) drawMenuBtn(u); ctx.restore(); }
   if (S.sel == null) return;
   const i = S.sel, [x, y] = SPOTS[i], t = S.towers[i];
   ctx.save(); ctx.setTransform(WT);
@@ -2039,7 +2039,7 @@ function drawMenuBtn(m0) { const vida = m0.build && !TT[m0.build].arma && PROG.r
   if (m0.build || runa || m0.n5 || m0.vira) { const c = runa || (m0.n5 ? '#ff8a3a' : m0.vira ? '#ffd23f' : LOOK[m0.build].cor || '#ffd23f');   /* os dois caminhos com o mesmo aro */   /* vira: caminho do arqueiro (balista ou bando), com nome em cima */ ctx.beginPath(); ctx.arc(0, -1, br - 5, 0, 7); ctx.strokeStyle = c; ctx.lineWidth = 4; ctx.stroke();   // cor e nome do tipo, da runa ou do nível 5
     nome(m0.build ? TT[m0.build].nome : m0.nome, m0.build ? 22 : 20, { align:'center' });   /* nome em branco: colorido sumia na grama (Hugo, 25/12) */ }
   if (runa) { dtxt(m0.runa, 0, 1, 46, { align:'center', fill:runa }); }
-  else if (m0.img) { if (!(m0.cost == null || ok)) ctx.filter = 'saturate(.35) brightness(.85)'; iconFit(m0.img, 0, -1, m0.clear ? 40 : br*(MP.sertao && /^ic_(panela|frigideira|pilao|estilingue|oleo)/.test(m0.img) ? 1.75 : 1.2), m0.clear ? 2.2 : 0); ctx.filter = 'none'; }
+  else if (m0.img) { if (!(m0.cost == null || ok)) ctx.filter = 'saturate(.35) brightness(.85)'; iconFit(m0.img, 0, -1, m0.clear ? 40 : br*(MP.sertao && /^ic_(panela|frigideira|pilao|estilingue|oleo|def)/.test(m0.img) ? 1.75 : 1.2), m0.clear ? 2.2 : 0); ctx.filter = 'none'; }
   if (m0.clear) nome('Limpar', 22, { align:'center' });
   if (m0.up || m0.fix || m0.reforco) nome(m0.fix ? 'Consertar' : m0.reforco ? 'Reforçar' : 'Melhorar', 22, { align:'center', fill: m0.cost == null || ok ? '#8ef05a' : '#ffffff' });   /* verde só quando dá */
   if ((m0.up || m0.n5) && m0.cost != null) { const bx = br*.72, by = -br*.72;   // selo de melhorar, no canto do botão
@@ -3278,6 +3278,7 @@ cv.addEventListener('pointerdown', e => {
     if (b >= JOG.cedo) jogada('cedo', BTN.wave.x - 30, BTN.wave.y - BTN.wave.r - 120);
     if (b > 0) { S.gold += b; S.coinBump = .35; SFX.play('moedas', { delay:.1 }); S.fx.push({ kind:'gold', x:BTN.wave.x - 20, y:BTN.wave.y - BTN.wave.r - 20, t:0, v:b }); }
     startWave(); return; }
+  if (S.portaoSel && MP.sertao) { const u = Sertao.melhoraBtn(); if (u && hit(u)) { if (!Sertao.melhora()) SFX.play('sem_ouro'); return; } }
   if (S.portaoSel) { const m = portaoBtn(); if (hit(m)) { if (S.gold < m.cost) { SFX.play('sem_ouro'); return; }
       S.gold -= m.cost; if (m.reforco) { S.reforcos++; S.livesMax += GATE.reforco.vida; S.lives += GATE.reforco.vida; } else { S.reparos++; S.lives = Math.min(S.livesMax, S.lives + GATE.conserto.vida); } S.heartBump = .4; S.coinBump = .3; SFX.play(m.reforco ? 'reforco' : 'conserto');
       const [gx, gy] = GATE_AT; S.fx.push({ kind:'poeira', x:gx, y:gy, t:0 }, { kind:'mais', x:gx - 14, y:gy - 50, t:0 }); return; } }

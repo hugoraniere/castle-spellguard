@@ -122,7 +122,9 @@ function pocas() {
 }
 
 // ---- portão: apanha, racha, cai; com o escudo do jogo fica dourado, com o escudo P no ângulo da parede ----
-const PORTA = [[701,232],[737,285],[737,345],[701,290]];
+// folha do portão (quatro cantos, no desenho de 948) em cada nível da defesa
+const PORTAS = { 1:[[706,207],[752,268],[752,355],[706,292]], 2:[[702,201],[741,260],[741,360],[702,290]], 3:[[701,232],[737,285],[737,345],[701,290]] };
+let PORTA = PORTAS[3];
 const caminhoPorta = () => { ctx.beginPath(); PORTA.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); };
 function tabua(x, y, ang, c) { sombra(x + 2, y + 3, c*.55, 0, .9);
   ctx.save(); ctx.translate(x, y); ctx.scale(1, .65); ctx.rotate(ang); ctx.lineWidth = 1.8; ctx.lineJoin = 'round'; ctx.strokeStyle = '#2b170a'; ctx.fillStyle = '#b9763a';
@@ -147,15 +149,18 @@ function escudo(m) {
 function portao() {
   const k = S.lives/S.livesMax, P = PORTA, baseX = (P[2][0] + P[3][0])/2, baseY = (P[2][1] + P[3][1])/2, meio = [(P[0][0] + P[2][0])/2, (P[0][1] + P[2][1])/2];
   quadro948(() => {
-    const fundo = () => ctx.drawImage(IM.mapa, 0, 0, 948, 528);
-    if (S.gateFall >= 0) { const q = Math.min(1, S.gateFall/CENA.tomba);
-      ctx.save(); caminhoPorta(); const g = ctx.createLinearGradient(P[0][0], 0, P[1][0], 0); g.addColorStop(0, '#7a4a28'); g.addColorStop(1, '#3a2112'); ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#2b170a'; ctx.stroke(); ctx.restore();
-      if (q >= 1) { ctx.save(); ctx.lineJoin = 'round'; ctx.lineWidth = 1.8; ctx.strokeStyle = '#2b170a';   // tocos de tábua presos no batente
-        for (const [pts, cor] of [[[P[0], [711,247], [706,252], [712,268], [703,262]], '#b9763a'], [[[713,250], [723,265], [719,270], [724,292], [715,281]], '#a4652f'], [[P[1], [737,318], [731,310], [729,330], [724,296], [728,272]], '#b9763a'], [[P[3], [702,262], [709,276], [710,294]], '#a4652f'], [[P[2], [722,330], [727,318], [716,317], [712,308], [709,318], P[3]], '#8f5527']]) {
-          ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fillStyle = cor; ctx.fill(); ctx.stroke(); }
-        ctx.restore(); }
-      if (q < 1) { ctx.save(); ctx.translate(baseX, baseY); ctx.transform(1, 0, -.7*q, 1, 0, 0); ctx.scale(1, 1 - .8*q); ctx.translate(-baseX, -baseY); caminhoPorta(); ctx.clip(); fundo(); ctx.restore(); }
-      if (q >= 1) for (const [dx, dy, ang, c] of [[-30,-20,.35,30], [-14,-4,-.5,34], [-34,4,.1,24], [-4,-24,.9,22], [-20,14,-.15,18]]) tabua(baseX + dx, baseY + dy, ang, c);
+    const fundo = () => ctx.drawImage(IM.mapa, 0, 0, 948, 528), nv = S.defesa || 3;
+    if (S.gateFall >= 0) { const q = Math.min(1, S.gateFall/CENA.tomba), a = q*q*Math.PI/2;
+      ctx.save(); caminhoPorta(); const g = ctx.createLinearGradient(P[0][0], 0, P[1][0], 0); g.addColorStop(0, '#7a4a28'); g.addColorStop(1, '#3a2112');
+      if (nv === 1) { ctx.clip(); ctx.drawImage(IM.mapa, -52, 0, 948, 528); }   // cerca: atrás da porteira é o chão da vila, tirado do próprio mapa
+      else { ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#2b170a'; ctx.stroke(); }
+      ctx.restore();
+      // a folha tomba inteira para fora, girando na linha do chão, e fica deitada: o pé (P[3] a P[2]) não sai do lugar, o "para cima" vira o "para o lado de fora"
+      const [bx, by] = P[3], dx = P[2][0] - bx, dy = P[2][1] - by, ux = -.82*Math.sin(a), uy = -Math.cos(a) + .4*Math.sin(a);
+      const k0 = dy/dx, m11 = 1 + ux*k0, m21 = k0 + uy*k0, m12 = -ux, m22 = -uy;
+      if (q >= 1) { ctx.save(); ctx.globalAlpha = .28; ctx.translate(bx + 3, by + 4); ctx.transform(m11, m21, m12, m22, 0, 0); ctx.translate(-bx, -by); caminhoPorta(); ctx.fillStyle = '#3a1f0c'; ctx.fill(); ctx.restore(); }
+      ctx.save(); ctx.translate(bx, by); ctx.transform(m11, m21, m12, m22, 0, 0); ctx.translate(-bx, -by); caminhoPorta(); ctx.save(); ctx.clip(); fundo(); ctx.restore(); ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.strokeStyle = '#2b170a'; ctx.stroke(); ctx.restore();
+      if (q >= 1) for (const [ox, oy, ang, c] of [[-46,-8,.35,24], [-30,14,-.5,26], [-52,16,.1,18], [-6,22,.9,18]]) tabua(baseX + ox, baseY + oy, ang, c);
       return; }
     const j = S.gateHit > 0 ? 3*Math.sin(S.time*70)*S.gateHit/.35 : 0;
     ctx.save(); ctx.translate(j, -j*.3); caminhoPorta(); ctx.clip(); fundo();
@@ -172,6 +177,28 @@ function portao() {
 
 function menu(i, x, y) { const hs = HUD.s, oy = Math.max(VR[1] + 150*hs, Math.min(VR[3] - 195*hs, y)), ox = Math.max(VR[0] + 230*hs, x - 140*hs);
   return QUEM.map((k, j) => ({ x:ox + (j % 2 ? 46 : -46)*hs, y:oy + (j < 2 ? -64 : 70)*hs, r:34*hs, build:k, img:ICONE[k], cost:custoTorre(k) })); }
+
+// ---- a defesa melhora na partida, com ouro: cerca (ninguém no muro) > paliçada (2 moradores e o óleo) > muralha (3 e o óleo) ----
+const DEFESA = [null, { nome:'Cerca' }, { nome:'Paliçada', cost:120, vida:30 }, { nome:'Muralha', cost:220, vida:50 }];
+// onde fica cada lugar do muro em cada nível: quem já está lá continua, só acompanha o desenho
+const NO_MURO = { 1:{}, 2:{ 13:[938,162], 14:[1100,449], 16:[1022,277] }, 3:{ 13:[922,188], 14:[1086,465], 15:[1127,552], 16:[1006,296] } };
+let MURALHA = null;   // o fundo do nível 3 é o mapa que o jogo carregou
+function arte() { if (!MURALHA && IM.mapa) MURALHA = IM.mapa; const a = S.defesa === 3 ? MURALHA : IM['s_mapa' + S.defesa]; if (a && IM.mapa !== a) IM.mapa = a; }
+function aplica(n) { S.defesa = n; PORTA = PORTAS[n]; for (const [i, [x, y]] of Object.entries(NO_MURO[n])) { SPOTS[i][0] = x; SPOTS[i][1] = y; } arte(); }
+const tem = i => i < 13 || !!(S && NO_MURO[S.defesa || 3][i]);   // o lugar existe no nível atual?
+const proximo = () => S && S.mode !== 'lost' && S.mode !== 'won' && S.gateFall < 0 ? DEFESA[S.defesa + 1] : null;
+function melhoraBtn() { const d = proximo(); if (!d) return null; const hs = HUD.s, m = portaoBtn();
+  return { x:Math.max(VR[0] + 52*hs, m.x - 108*hs), y:m.y, r:38*hs, up:true, img:'ic_def' + (S.defesa + 1), cost:d.cost }; }
+function melhora() { const d = proximo(); if (!d || S.gold < d.cost) return false;
+  S.gold -= d.cost; aplica(S.defesa + 1); S.livesMax += d.vida; S.lives = S.livesMax; S.portaoSel = false; S.sel = null; S.heartBump = .4; S.coinBump = .3; S.shake = Math.max(S.shake, .2);
+  SFX.play('construir'); SFX.play('reforco', { delay:.15 });
+  for (const [x, y] of [[800,80], [870,190], [930,300], [GATE_AT[0], GATE_AT[1]], [1050,490], [1130,620]]) S.fx.push({ kind:'poeira', x, y, t:0 });
+  S.fx.push({ kind:'mais', x:GATE_AT[0] - 14, y:GATE_AT[1] - 50, t:0 }); return true; }
+// selo verde sobre o portão quando o ouro já dá para melhorar (o mesmo selo de melhorar torre)
+function selo() { const d = proximo(); if (!d || S.portaoSel || S.sel != null || S.gold < d.cost) return;
+  const k = 1 + .07*Math.sin(S.time*5); ctx.save(); ctx.setTransform(WT); ctx.translate(GATE_AT[0] - 10, GATE_AT[1] - 66); ctx.scale(k, k);
+  ctx.beginPath(); ctx.arc(0, 0, 16, 0, 7); ctx.fillStyle = '#33b324'; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = '#1b1030'; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(8, 5); ctx.lineTo(-8, 5); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore(); }
 
 // vento do sertão: bolas de mato rolando, rajadas de areia e folhas secas. Tudo no chão, por baixo de torres, monstros e portão.
 // A arte é um atlas só (vento.png); o código só move as peças. Liga e desliga junto com o "Cenário animado".
@@ -218,6 +245,9 @@ function ligaVento() { ASSETS.s_vento = DIR + 'vento.png';
 
 function liga() {
   ligaVento();
+  const zera = reset; reset = (...a) => { zera(...a); aplica(1); };   // toda partida começa na cerca
+  for (const n of [1, 2]) ASSETS['s_mapa' + n] = DIR + 'mapa' + n + '.jpg';
+  for (const n of [2, 3]) ASSETS['ic_def' + n] = DIR + 'ic_def' + n + '.png';
   POCA.splice(0, 2, 945, 440);   // o óleo cai na frente do portão da vila
   GATE_AT.splice(0, 2, 962, 428); GATE_BOX.splice(0, 4, 938, 310, 48, 150); ARQUEIROS.splice(0, 2, [1046, 262], [1150, 420]);   // as flechas que defendem o portão saem de dentro da vila
   for (const k of QUEM) { const T = TIPOS_MORADOR[k]; TT[k] = { nome:T.nome, arma:true, morador:true, voo:T.voo, arco:T.arco, sai:T.sai, img:['ic_' + k, 'ic_' + k, 'ic_' + k], lv:T.lv };
@@ -233,7 +263,8 @@ function liga() {
 }
 // o que voa e o óleo caindo vão por cima de torres e monstros
 function porCima() { if (!S) return;
+  arte(); selo();
   const i = S.sel; if (typeof i === 'number' && MAPA.ARMA_SPOT[i] === 'morador' && !S.towers[i]) { const [x, y] = SPOTS[i], q = .5 + .5*Math.sin(S.time*5);
     ctx.save(); ctx.setTransform(WT); ctx.beginPath(); ctx.ellipse(x, y + 2, 33 + 3*q, 20 + 2*q, 0, 0, 7); ctx.lineWidth = 8; ctx.strokeStyle = '#4a2a08'; ctx.stroke(); ctx.lineWidth = 4; ctx.strokeStyle = '#ffe25a'; ctx.stroke(); ctx.restore(); } for (const t of S.towers) if (t && t.type === 'oleo') jorro(t); for (const p of S.pedras || []) projetil(p); }
-return { MAPA, liga, menu, porCima, _vento:{ matos, rajadas, secos, pos } };
+return { MAPA, liga, menu, porCima, tem, melhora, melhoraBtn, aplica, _vento:{ matos, rajadas, secos, pos } };
 })();
