@@ -42,7 +42,7 @@ const lojaLv = id => SAVE.get('loja', {})[id] || 0;
 const cristais = () => SAVE.get('cristais', 0);
 /* TESTE: true libera as 4 habilidades sem comprar (só para esta versão de teste; no jogo final fica false) */
 const TESTE_LIBERAR = false;   // true só no artifact de teste: libera as 4 habilidades sem comprar
-const DEBUG_DIAMANTES = true;  // botão DEBUG "+50" perto do saldo (menu e loja); false na versão final
+const DEBUG_DIAMANTES = false;  // botão DEBUG "+50" perto do saldo (menu e loja); desligado em 25/12 a pedido do Hugo. true só para testar na sua máquina, sem publicar
 const VAGAS = 3;   // quantos poderes o jogador leva para a partida (etapa 2 da evolução)
 const habPosse = () => LOJA.filter(it => it.hab && (TESTE_LIBERAR || lojaLv(it.id))).map(it => it.hab);
 function habMontagem() { const tem = habPosse(); if (tem.length <= VAGAS) return tem; const sv = SAVE.get('montagem', null), esc = (sv || []).filter(k => tem.includes(k)).slice(0, VAGAS); if (!esc.length) for (const k of tem) if (esc.length < VAGAS) esc.push(k); return esc; }   /* sem escolha salva: os 3 primeiros; com escolha, vagas livres ficam livres */
