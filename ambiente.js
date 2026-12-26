@@ -145,7 +145,7 @@ function draw(ctx, WT, VR) { const t0 = performance.now(); if (!atlas || !api.on
   if (mapaIm && visivel(BANDEIRA[0], BANDEIRA[1], BANDEIRA[0] + BANDEIRA[2], BANDEIRA[1] + BANDEIRA[3])) { const [bx, by, bw, bh] = BANDEIRA;
     for (let i = 0; i < bw; i++) { const dy = Math.sin(i*.42 - T*(6 + 3*forca))*(.25 + .75*i/bw)*2.8*(.6 + .4*forca); ctx.drawImage(mapaIm, bx + i, by, 1, bh, bx + i, by + dy, 1.05, bh); } }
   // fumaça
-  for (const f of fumaca) { const k = f.t/f.vida, s = f.s*(.22 + .4*k); ctx.globalAlpha = .8*Math.min(1, f.t*6)*(k > .45 ? Math.max(0, 1 - (k - .45)/.55) : 1); ctx.drawImage(nuvem, f.x - 20*s, f.y - 15*s, 40*s, 30*s); }   // nasce do tamanho da boca da chaminé, cresce subindo e some pela transparência ainda sobre o castelo
+  if (nuvem) for (const f of fumaca) { const k = f.t/f.vida, s = f.s*(.22 + .4*k); ctx.globalAlpha = .8*Math.min(1, f.t*6)*(k > .45 ? Math.max(0, 1 - (k - .45)/.55) : 1); ctx.drawImage(nuvem, f.x - 20*s, f.y - 15*s, 40*s, 30*s); }   // nasce do tamanho da boca da chaminé, cresce subindo e some pela transparência ainda sobre o castelo
   ctx.globalAlpha = 1;
   // folhas
   ctx.strokeStyle = '#26361a'; ctx.lineWidth = .7;
