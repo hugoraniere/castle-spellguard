@@ -7,12 +7,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Castelo">
-<title>Defenda o Castelo</title>
+<meta name="apple-mobile-web-app-title" content="Cerco">
+<title>Cerco Encantado</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icones/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icones/icone-192.png">
-<meta name="claude:search" content="Defenda o Castelo: protótipo jogável de tower defense para celular, com tela de abertura, menu, pontuação, estrelas e placar. Trolls andam por uma estrada sinuosa até o portão de uma escola de magia, e o jogador constrói torres de mago (raio num alvo) e de mago de fogo (bola de fogo com dano em área) nas plataformas de pedra. As torres evoluem de madeira a pedra em três níveis, e os trolls das últimas ondas vêm de capacete e armadura. Ondas sem fim, ouro e HUD. Cristais ganhos em cada partida ficam guardados e compram, numa loja do menu, novas torres, armas do castelo, bônus e uma habilidade. Ondas sem fim com ciclo do tempo: noite escura com tochas e monstros de olhos acesos, e inverno com o mapa coberto de neve.">
+<meta name="claude:search" content="Cerco Encantado: protótipo jogável de tower defense para celular, com tela de abertura, menu, pontuação, estrelas e placar. Trolls andam por uma estrada sinuosa até o portão de uma escola de magia, e o jogador constrói torres de mago (raio num alvo) e de mago de fogo (bola de fogo com dano em área) nas plataformas de pedra. As torres evoluem de madeira a pedra em três níveis, e os trolls das últimas ondas vêm de capacete e armadura. Ondas sem fim, ouro e HUD. Cristais ganhos em cada partida ficam guardados e compram, numa loja do menu, novas torres, armas do castelo, bônus e uma habilidade. Ondas sem fim com ciclo do tempo: noite escura com tochas e monstros de olhos acesos, e inverno com o mapa coberto de neve.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Signika:wght@600;700&family=Lilita+One&display=swap" rel="stylesheet">
 <style>
@@ -54,6 +54,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script src="campanha.js?v=3"></script>
 <script src="caixas.js?v=7"></script>
 <script src="fim.js?v=1"></script>
+<script src="logo.js?v=1"></script>
 <script>
 // o código fica no escopo global (sem função em volta) para que loja.js e outros arquivos enxerguem as mesmas constantes e funções
 const W = 1268, H = 712;                     // mundo = pixels do mapa do Gemini
@@ -328,7 +329,7 @@ function at(d) { d = Math.max(0, Math.min(TOTAL, d)); let i = 1; while (i < CUM.
 // ---- imagens ----
 const IM = {};
 const load = (k, src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => { IM[k] = i; res(); }; i.onerror = () => rej(src); i.src = src; });
-const ASSETS = { fundo_patio:'assets/fundo_patio.jpg', portao1:'assets/mapa/portao1.png', portao2:'assets/mapa/portao2.png', obst0:'assets/mapa/obst0.png', obst1:'assets/mapa/obst1.png', obst2:'assets/mapa/obst2.png', mapa:'assets/mapa.jpg?v=3', mapa_ext:'assets/mapa_ext.jpg?v=4', logo:'assets/logo.png', logo_curto:'assets/logo_curto.png', abertura:'assets/abertura.jpg', torre:'assets/torre/torre.png', torre_n1:'assets/torre/torre_n1.png', torre_n2:'assets/torre/torre_n2.png',
+const ASSETS = { titulo:'assets/titulo.jpg', fundo_patio:'assets/fundo_patio.jpg', portao1:'assets/mapa/portao1.png', portao2:'assets/mapa/portao2.png', obst0:'assets/mapa/obst0.png', obst1:'assets/mapa/obst1.png', obst2:'assets/mapa/obst2.png', mapa:'assets/mapa.jpg?v=3', mapa_ext:'assets/mapa_ext.jpg?v=4', logo:'assets/logo.png', logo_curto:'assets/logo_curto.png', abertura:'assets/abertura.jpg', torre:'assets/torre/torre.png', torre_n1:'assets/torre/torre_n1.png', torre_n2:'assets/torre/torre_n2.png',
   bal_base:'assets/castelo/bal_base.png', bal_corpo:'assets/castelo/bal_corpo.png', lanca:'assets/castelo/lanca.png', oleo_caldeirao:'assets/castelo/oleo_caldeirao.png', oleo_cavalete:'assets/castelo/oleo_cavalete.png', oleo_fogo:'assets/castelo/oleo_fogo.png', ic_balista:'assets/castelo/ic_balista.png', ic_oleo:'assets/castelo/ic_oleo.png',
   ic_terremoto:'assets/hud/ic_terremoto.png', ic_vendaval:'assets/hud/ic_vendaval.png', ic_desconto:'assets/hud/ic_desconto.png', ic_reparo:'assets/hud/ic_reparo.png', ic_bencao:'assets/hud/ic_bencao.png', ic_mago:'assets/hud/ic_mago.png', ic_fogo:'assets/hud/ic_fogo.png', ic_gelo:'assets/hud/ic_gelo.png', ic_mira:'assets/hud/ic_mira.png', ic_mira_cartao:'assets/hud/ic_mira_cartao.png', ic_mira_arqueiro:'assets/hud/ic_mira_arqueiro.png', ic_obra:'assets/hud/ic_obra.png', ic_raio:'assets/hud/ic_raio.png', ic_meteoro:'assets/hud/ic_meteoro.png', ic_tempo:'assets/hud/ic_tempo.png', ic_escudo:'assets/hud/ic_escudo.png', pac0:'assets/loja/pac0.png', pac2:'assets/loja/pac2.png', pac3:'assets/loja/pac3.png', pac4:'assets/loja/pac4.png', pac5:'assets/loja/pac5.png', diamante:'assets/loja/diamante.png', presente:'assets/ui/ui_presente.png', obra1:'assets/obra/obra1.png', obra2:'assets/obra/obra2.png', obra3:'assets/obra/obra3.png', andaime:'assets/obra/andaime.png', ruina:'assets/torre/ruina.png', ic_alqui:'assets/hud/ic_alqui.png', ic_druida:'assets/hud/ic_druida.png', ic_bando:'assets/hud/ic_bando.png', ic_lanca:'assets/hud/ic_lanca.png', ic_chefe:'assets/hud/ic_chefe.png',
   gelo1:'assets/torre/gelo1.png', gelo2:'assets/torre/gelo2.png', gelo3:'assets/torre/gelo3.png', mago_gelo:'assets/torre/mago_gelo.png', braco_gelo:'assets/torre/braco_gelo.png',
@@ -2726,11 +2727,12 @@ function drawTodos(b, P, k) { const R5 = P.r || (P.r = { L:[...P.todos].sort((a,
 
 function drawScreen() {
   ctx.setTransform(UT); const t = UI.t, b = screenBox(); if (UI.screen === 'modos') { drawModos(b); return; } if (UI.screen === 'fases') { drawFases(b); return; }   /* têm fundo próprio */
-  drawCover(FUNDO_K && IM[FUNDO_K] ? FUNDO_K : 'abertura', 1.03 + .02*Math.sin(t*.35)); if (UI.screen !== 'title' && UI.screen !== 'menu') dimAll(.42); ctx.setTransform(UT); sparks(t);
+  drawCover(UI.screen === 'title' ? 'titulo' : FUNDO_K && IM[FUNDO_K] ? FUNDO_K : 'abertura', 1.03 + .02*Math.sin(t*.35)); if (UI.screen !== 'title' && UI.screen !== 'menu') dimAll(.42); ctx.setTransform(UT); sparks(t);
   if (UI.screen === 'title') {
-    const k = cl(t/.8), s = (t < .8 ? .5 + .5*backOut(k) : 1 + .012*Math.sin((t - .8)*2.2)), lw = Math.min(560, b.w, b.h*.28*IM.logo.width/IM.logo.height), lh = lw*IM.logo.height/IM.logo.width;   /* teto de altura: o logo novo é mais alto e cobria a cabeça do mago */
-    ctx.save(); ctx.globalAlpha = cl(t/.25); ctx.translate(UW/2, b.y + lh/2 + SP.md); ctx.scale(s, s); ctx.drawImage(IM.logo, -lw/2, -lh/2, lw, lh);
-    if (t > .8) reg('img', R(-lw/2, -lh/2, lw, lh), { label:'logo' }); ctx.restore();
+    // abertura: a entrada animada do logo (logo.js). O quadro montado ocupa x 26..558 e y 68..589 de um quadro 600x600
+    const e = Math.min(b.w / 620, (b.h - 70) / 525), ox = UW/2 - 292*e, oy = b.y + SP.sm - 68*e;
+    ctx.save(); ctx.translate(ox, oy); ctx.scale(e, e); Logo.desenha(ctx, t, t); ctx.restore();
+    if (t > 4.6) reg('img', R(ox + 26*e, oy + 68*e, 532*e, 521*e), { label:'logo' });
     if (t > 1) { const a = cl((t - 1)/.4), g = ctx.createLinearGradient(0, UV[3] - 110, 0, UV[3]);
       g.addColorStop(0, 'rgba(14,10,30,0)'); g.addColorStop(1, `rgba(14,10,30,${.6*a})`); ctx.fillStyle = g; ctx.fillRect(UV[0], UV[3] - 110, UV[2] - UV[0], 110);
       ctx.save(); ctx.globalAlpha = a*(.7 + .3*Math.sin(t*3.2)); dlabel('Toque para começar', R(b.x, b.y + b.h - 48, b.w, 48), 38, { box:b }); ctx.restore();
@@ -3365,7 +3367,7 @@ const TARDE = new Set([...Object.values(TT).flatMap(T => T.img.slice(1)).filter(
 const SEM_PRESSA = window.parent !== window;
 function carregarTarde() { for (const k of TARDE) if (!IM[k]) IM[k] = k.startsWith('p_') ? IM[k.slice(2)] : IM[Object.values(TT).find(T => T.img.includes(k)).img[0]];
   return Promise.all([...[...TARDE].map(k => load(k, ASSETS[k]).catch(() => {})), Chefoes.load('assets/chefoes/'), PANT ? null : Pantano.load('assets/pantano/').catch(() => {})]).then(() => { window.__TUDO = true; }); }   /* no campo, o pântano só carrega para o catálogo */
-Promise.all([...Object.entries(ASSETS).filter(([k]) => !TARDE.has(k) && k !== 'mapa_ext').map(([k, s]) => load(k, s)),   /* mapa_ext (sobra de cenário) só carrega em tela que mostra sobra: o celular deitado não baixa */ Troll.load('assets/troll/'), Inimigos.load('assets/inimigos/'), Estados.load('assets/fx/estados/'), Ambiente.load(MP.amb.dir), Bichos.load('assets/bichos/', MAPA), PANT ? Pantano.load('assets/pantano/') : null, carregarModos(SEM_PRESSA), document.fonts ? Promise.all([document.fonts.load('600 20px "Signika"'), document.fonts.load('700 20px "Signika"'), document.fonts.load('400 20px "Lilita One"')]).catch(() => {}) : 0])
+Promise.all([...Object.entries(ASSETS).filter(([k]) => !TARDE.has(k) && k !== 'mapa_ext').map(([k, s]) => load(k, s)),   /* mapa_ext (sobra de cenário) só carrega em tela que mostra sobra: o celular deitado não baixa */ Troll.load('assets/troll/'), Logo.load('assets/logo/'), Inimigos.load('assets/inimigos/'), Estados.load('assets/fx/estados/'), Ambiente.load(MP.amb.dir), Bichos.load('assets/bichos/', MAPA), PANT ? Pantano.load('assets/pantano/') : null, carregarModos(SEM_PRESSA), document.fonts ? Promise.all([document.fonts.load('600 20px "Signika"'), document.fonts.load('700 20px "Signika"'), document.fonts.load('400 20px "Lilita One"')]).catch(() => {}) : 0])
   .then(() => SEM_PRESSA ? carregarTarde() : 0)
   .then(() => { Ambiente.init({ W, H, PATH, SPOTS, amb: MP.amb, mapa: IM.mapa, obst: Object.keys(FECHADA).map(i => SPOTS[i]), portao: GATE_BOX }); Ambiente.on = AJUSTE.cenario; window.__READY = true; requestAnimationFrame(frame); if (Bichos.ON && !SEM_PRESSA) Bichos.comeca(jogarFase, abrirFases); if (!SEM_PRESSA) { carregarTarde(); carregarModos(true); } })
   .catch(err => { ctx.fillStyle = '#fff'; ctx.font = '20px sans-serif'; ctx.fillText('Não carregou: ' + err, 20, 40); });
