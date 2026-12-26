@@ -9,6 +9,7 @@ const MODO_ARTE = {
   campo:          { foco:[.40, .44, 1.12], rosto:[.37, .38, 400], c:'20,44,12' },
   pantano:        { foco:[.678, .40, 1],   rosto:[.57, .26, 400], c:'4,40,48' },
   campanha:       { foco:[.685, .42, 1],   rosto:[.745, .29, 270], c:'30,24,74' },
+  sertao:         { foco:[.55, .46, 1],    rosto:[.36, .53, 210], c:'96,48,10' },
   sacis:          { foco:[.68, .40, 1],    rosto:[.69, .30, 270], c:'26,14,72' },
   cerco_curupira: { foco:[.47, .36, 1],    rosto:[.47, .30, 400], c:'70,10,6' },
   cerco_boitata:  { foco:[.52, .36, 1],    rosto:[.60, .23, 380], c:'70,22,6' },

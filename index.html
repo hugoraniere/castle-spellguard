@@ -47,9 +47,9 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script src="progresso.js?v=17"></script>
 <script src="pantano.js?v=9"></script>
 <script src="bichos.js?v=2"></script>
-<script src="mapas.js?v=22"></script>
+<script src="mapas.js?v=23"></script>
 <script src="loja.js?v=5"></script>
-<script src="modos.js?v=4"></script>
+<script src="modos.js?v=5"></script>
 <script src="tour.js?v=5"></script>
 <script src="campanha.js?v=4"></script>
 <script src="caixas.js?v=7"></script>
@@ -59,6 +59,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script src="torres_fx.js?v=6"></script>
 <script src="fim.js?v=1"></script>
 <script src="logo.js?v=2"></script>
+<script src="sertao.js?v=6"></script>
 <script>
 // o código fica no escopo global (sem função em volta) para que loja.js e outros arquivos enxerguem as mesmas constantes e funções
 const W = 1268, H = 712;                     // mundo = pixels do mapa do Gemini
@@ -294,7 +295,7 @@ const OBRA = [3, 6, 10];
 const rangeOf = t => LVL(t).range*(ALTO.has(t.spot) ? ALCANCE_ALTO : 1);   // na colina a torre enxerga mais longe
 // ---- ciclo do tempo: 4 ondas de verão, 4 de inverno, e assim por diante; a noite vem a cada 3 ondas
 // (no inverno, uma onda sim, uma não). Poucas regras e muito visual: o mapa e os monstros mudam, e a troca aparece no meio da tela.
-const TEMPO_ON = new URLSearchParams(location.search).get('tempo') !== '0';   // ?tempo=0 desliga (simulação "antes")
+const TEMPO_ON = !MP.semTempo && new URLSearchParams(location.search).get('tempo') !== '0';   // ?tempo=0 desliga (simulação "antes")
 const ESTACOES = ['verao', 'inverno'], EST_ONDAS = 4;
 const ESTACAO = {
   verao:   { nome:'Verão' },
@@ -351,6 +352,7 @@ const ASSETS = { torre:'assets/torres/mtorre2.png', titulo:'assets/titulo.jpg', 
 for (const id of MAPA_ORDEM) ASSETS['mini_' + id] = MAPAS[id].mini;   // cartão do mapa no saguão e aviso de mapa novo
 ASSETS.estrada_inv = PANT ? 'assets/pantano/estrada_inverno.png?v=1' : 'assets/mapa/estrada_inverno.png?v=1';   // a terra do mapa em tom de inverno (ferramentas/estrada_inverno.py)
 if (MP.img) Object.assign(ASSETS, MP.img);   // fundo do mapa da vez
+if (MP.sertao) Sertao.liga();   // a vila: portão, muro e moradores no lugar do castelo
 for (const [n, q] of [['bola', 4], ['expl', 5], ['chama', 4], ['jato', 4]]) for (let i = 0; i < q; i++) ASSETS[n + i] = `assets/fx/${n}${i}.png`;
 for (const n of ['fuligem0', 'fuligem1', 'buraco', 'tabuas', 'racha0', 'racha1']) ASSETS['dano_' + n] = `assets/fx/dano_${n}.png`;
 for (const i of [0, 2, 4]) ASSETS['tufo' + i] = `assets/fx/tufo${i}.png?v=3`;
@@ -450,7 +452,7 @@ function torreMontagem() { const tem = torrePosse(); if (tem.length <= VAGAS_T) 
 function torreToggle(k) { const tem = torrePosse(); if (!tem.includes(k)) return false; let esc = torreMontagem();
   if (esc.includes(k)) { if (esc.length <= 1) return false; esc = esc.filter(x => x !== k); } else { if (esc.length >= VAGAS_T) return false; esc = [...esc, k]; } SAVE.set('montagemTorres', esc); return true; }
 const podeMontar = () => torrePosse().length > VAGAS_T || habPosse().length > VAGAS;   /* só aparece quando há o que escolher */
-const armaOk = i => !!lojaLv(ARMA_SPOT[i]);
+const armaOk = i => !!MP.sertao || !!lojaLv(ARMA_SPOT[i]);   // no sertão os moradores não dependem da loja
 const maxLvl = () => S && S.lvlTeste || 2 + lojaLv('nivel3');   // 3, 4 (caminho A ou B) e 5 (o caminho mais forte)
 // números grandes com K: 1.250 vira 1,2K (cabe na pílula); abaixo de mil fica inteiro
 const fmtK = v => { v = Math.floor(v); return v < 1000 ? String(v) : v < 1e6 ? (Math.floor(v/100)/10).toLocaleString('pt-BR') + 'K' : (Math.floor(v/1e5)/10).toLocaleString('pt-BR') + 'M'; };
@@ -531,7 +533,7 @@ function naCupula(x0, y0, x1, y1, cx, cy, rx, ry) {   // primeiro ponto do segme
 let S;
 function reset() { CEU.n = CEU.neve = CEU.rn = CEU.rneve = CEU.queda = 0; FLOCOS.length = 0;
   S = { gold:OURO_INICIO + 20*lojaLv('ouro'), lives:vidaPortao(), livesMax:vidaPortao(), gateHit:0, gateFall:-1, fechada:new Set(Object.keys(FECHADA).map(Number)), limpos:0, wave:0, mode:'build', next:WAIT.first, trolls:[], extra:[], list:[], pocas:[], towers:SPOTS.map(() => null), shots:[], fire:[], trail:[], fx:[], queue:0, spawnT:0, time:0,
-        sel:null, paused:false, speed:1, fila:[], banner:{text:'Defenda o castelo!', sub:'Construa torres nas plataformas. ' + MP.inimigos, t:0, dur:4.5}, shake:0, hurt:0, heartBump:0, coinBump:0,
+        sel:null, paused:false, speed:1, fila:[], banner:{text:MP.chamada || 'Defenda o castelo!', sub:'Construa torres nas plataformas. ' + MP.inimigos, t:0, dur:4.5}, shake:0, hurt:0, heartBump:0, coinBump:0,
         kills:0, perfect:0, waveHurt:false, end:null, chances:0, pagas:0, snap:null, oferta:null, marcoCr:0, marcoUlt:0, danoPortao:0, magias:0, torresMax:0, construidas:0, porTipo:{}, ruinas:0, chuvaT:8, reforcos:0, reparos:0, portaoSel:false, pre:null,
         ondaT:0, killTs:[], metN:0, usouMagia:false, melhorou:false, maxTorres:0, soFogo:true, portaoApanhou:false, torreCaiu:false, missaoOk:null,   /* o que as missões do dia precisam saber da partida */
         hab:Object.fromEntries(HAB_ORDEM.map(k => [k, { cd:HAB[k].cd*HAB_INICIO, pronta:0 }])), habNivel:Object.fromEntries(HAB_ORDEM.map(k => [k, Math.max(1, Math.min(3, TESTE_LIBERAR ? 3 : lojaLv('hab_' + k)))])), temp:null, lentoFim:0, tempoRapido:false, mira:null, miraPos:null, parado:0, paradoMax:0, escPortao:0, met:[], aviso:null };
@@ -2036,7 +2038,7 @@ function drawMenuBtn(m0) { const vida = m0.build && !TT[m0.build].arma && PROG.r
   if (m0.build || runa || m0.n5 || m0.vira) { const c = runa || (m0.n5 ? '#ff8a3a' : m0.vira ? '#ffd23f' : LOOK[m0.build].cor || '#ffd23f');   /* os dois caminhos com o mesmo aro */   /* vira: caminho do arqueiro (balista ou bando), com nome em cima */ ctx.beginPath(); ctx.arc(0, -1, br - 5, 0, 7); ctx.strokeStyle = c; ctx.lineWidth = 4; ctx.stroke();   // cor e nome do tipo, da runa ou do nível 5
     nome(m0.build ? TT[m0.build].nome : m0.nome, m0.build ? 22 : 20, { align:'center' });   /* nome em branco: colorido sumia na grama (Hugo, 25/12) */ }
   if (runa) { dtxt(m0.runa, 0, 1, 46, { align:'center', fill:runa }); }
-  else if (m0.img) { if (!(m0.cost == null || ok)) ctx.filter = 'saturate(.35) brightness(.85)'; iconFit(m0.img, 0, -1, m0.clear ? 40 : br*1.2, m0.clear ? 2.2 : 0); ctx.filter = 'none'; }
+  else if (m0.img) { if (!(m0.cost == null || ok)) ctx.filter = 'saturate(.35) brightness(.85)'; iconFit(m0.img, 0, -1, m0.clear ? 40 : br*(MP.sertao && /^ic_(panela|frigideira|pilao|estilingue|oleo)/.test(m0.img) ? 1.75 : 1.2), m0.clear ? 2.2 : 0); ctx.filter = 'none'; }
   if (m0.clear) nome('Limpar', 22, { align:'center' });
   if (m0.up || m0.fix || m0.reforco) nome(m0.fix ? 'Consertar' : m0.reforco ? 'Reforçar' : 'Melhorar', 22, { align:'center', fill: m0.cost == null || ok ? '#8ef05a' : '#ffffff' });   /* verde só quando dá */
   if ((m0.up || m0.n5) && m0.cost != null) { const bx = br*.72, by = -br*.72;   // selo de melhorar, no canto do botão
@@ -2067,6 +2069,7 @@ function menuBtns0(i) { const [x, y] = SPOTS[i], t = S.towers[i];
   if (S.fechada.has(i)) { const up = y - 78*hs - 38*hs - 62*hs >= VR[1] + 4 && !(cx(x) - 38*hs < HUD.x + PAINEL.w*hs && y - 78*hs - 88*hs < HUD.y + PAINEL.h*hs);   /* embaixo do painel do canto não: vai para baixo da plataforma */
     const lado = !up && cx(x) - 38*hs < HUD.x + PAINEL.w*hs && y - 166*hs < HUD.y + PAINEL.h*hs;   /* só desce se não for embaixo do painel; senão vai para a direita das pedras */
     return [{ x: lado ? cx(x + 100*hs) : cx(x), y: lado ? y + 12*hs : up ? y - 78*hs : y + 84*hs, r:38*hs, clear:true, img:'obst' + FECHADA[i], cost:limparCusto() }]; }
+  if (!t && ARMA_SPOT[i] === 'morador') return Sertao.menu(i, x, y);
   if (!t && ARMA_SPOT[i]) { const k = ARMA_SPOT[i], by = Math.max(VR[1] + 80*hs, Math.min(VR[3] - 150*hs, y)); return [{ x: cx(x - 100*hs), y: by, r:38*hs, build:k, img:ICONE[k], cost:custoTorre(k) }]; }   // castelo: só a arma daquele lugar, à esquerda (embaixo fica o botão da onda)
   if (!t) {   // em círculo em volta da plataforma: os tipos nas diagonais; o círculo inteiro (com nome e preço) cabe na tela
     const R = 90*hs, d = R*Math.SQRT1_2, mx = d + 46*hs, myT = d + 34*hs + 52*hs, myB = d + 38*hs + 30*hs;
@@ -3223,12 +3226,13 @@ function draw() { UIB = []; AUD = []; SUPS = []; EIXO = null; C = UI.screen === 
   // plataformas vazias: anel suave para mostrar que dá para construir
   for (let i = 0; i < SPOTS.length; i++) if (!S.towers[i] && !S.fechada.has(i) && !(ARMA_SPOT[i] && !armaOk(i)) && S.mode !== 'won' && S.mode !== 'lost') { const [x, y] = SPOTS[i], p = .5 + .5*Math.sin(S.time*3 + i);
     const er = ARMA_SPOT[i] ? [24, 13] : [62, 38], cy = ARMA_SPOT[i] ? y - 8 : y; ctx.beginPath(); ctx.ellipse(x, cy, er[0], er[1], 0, 0, 7); ctx.strokeStyle = `rgba(255,${ARMA_SPOT[i] ? '214,90' : '240,170'},${(S.sel === i ? .95 : (ARMA_SPOT[i] ? .55 : .25) + .35*p)})`; ctx.lineWidth = S.sel === i ? 4 : 3; ctx.stroke();
-    if (ARMA_SPOT[i]) { ctx.lineWidth = 4; ctx.strokeStyle = `rgba(255,226,122,${.7 + .3*p})`; ctx.beginPath(); ctx.moveTo(x - 7, cy); ctx.lineTo(x + 7, cy); ctx.moveTo(x, cy - 6); ctx.lineTo(x, cy + 6); ctx.stroke(); } }   // castelo: anel dourado e um + no lugar vazio
+    if (ARMA_SPOT[i] && !MP.sertao) { ctx.lineWidth = 4; ctx.strokeStyle = `rgba(255,226,122,${.7 + .3*p})`; ctx.beginPath(); ctx.moveTo(x - 7, cy); ctx.lineTo(x + 7, cy); ctx.moveTo(x, cy - 6); ctx.lineTo(x, cy + 6); ctx.stroke(); } }   // castelo: anel dourado e um + no lugar vazio
   drawCupulaPortao(); drawChaoHab(); TorreFx.chao(ctx);
   clarosTorres();   // antes de tudo que tem profundidade: o clarão de uma torre pronta nunca cobre a vizinha
   // trolls e torres por profundidade (y)
   const list = [...[...S.fechada].map(i => ({ y: SPOTS[i][1] + 10, f: () => drawObst(i) })), ...S.trolls.filter(t => !KIND[t.kind].voa).map(t => ({ y: at(t.d)[1], f: () => { luar(t); drawEscudo(t); estadoAtras(t); inimigoNeve(t); drawFrio(t); estadoFrente(t); } })), ...S.towers.filter(Boolean).map(t => ({ y: SPOTS[t.spot][1] + 10, f: () => { drawTower(t); if (t.stun > 0) drawStun(t); } }))];
   list.sort((a, b) => a.y - b.y).forEach(o => o.f());
+  if (MP.sertao) Sertao.porCima();
   drawBandeiraBranca();   // por cima da balista
   for (const t of S.towers) if (t) { drawTorreFogo(t); drawTorreVida(t); }
   for (const tr of S.trolls) if (KIND[tr.kind].voa) drawEnemy(tr);   // quem voa passa por cima das torres
