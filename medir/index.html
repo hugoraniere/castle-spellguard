@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>Medir o Castelo</title>
+<style>
+html,body{margin:0;height:100%;background:#1c2418;color:#fff;font:16px/1.35 system-ui,sans-serif;-webkit-text-size-adjust:100%}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
+#capa{position:fixed;inset:0;overflow:auto;background:#24262b;padding:14px max(18px,env(safe-area-inset-right)) 14px max(18px,env(safe-area-inset-left));box-sizing:border-box}
+h1{font-size:20px;margin:0 0 6px}p{margin:0 0 10px}
+button{font:700 17px system-ui,sans-serif;min-height:46px;padding:0 22px;border:0;border-radius:8px;background:#ffc632;color:#2a1a0e;margin:0 8px 10px 0}
+#faixa{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);background:#24262b;padding:6px 14px;border-radius:8px;display:none;white-space:nowrap}
+pre{font:13px/1.4 ui-monospace,Menlo,monospace;margin:0;white-space:pre-wrap;-webkit-user-select:text;user-select:text}
+</style></head><body>
+<div id="capa"><h1>Medir o jogo neste celular</h1><p id="txt">Deixe o celular deitado, com a bateria fora do modo de economia. Leva cerca de um minuto e roda sozinho. Seu progresso no jogo não muda.</p>
+<button id="ir">Começar</button><button id="copiar" hidden>Copiar resultado</button><pre id="res"></pre></div><div id="faixa"></div>
+<script>
+// Mede o jogo publicado (../index.html) neste aparelho. O jogo roda num quadro com memória própria: nada do progresso salvo é lido nem gravado.
+// Nenhum dado é enviado: o resultado só aparece na tela.
+const $ = i => document.getElementById(i), espera = ms => new Promise(r => setTimeout(r, ms)), JOGO = new URL('../', location.href).href, CURTO = /curto/.test(location.search);   // ?curto: poucos segundos, só para conferir se a página funciona
+const avisa = t => { $('faixa').style.display = t ? 'block' : 'none'; $('faixa').textContent = t; };
+const ISOLA = `<base href="${JOGO}"><script>(() => {
+  const mem = () => { const m = new Map(); return { getItem:k => m.has(k) ? m.get(k) : null, setItem:(k, v) => { m.set(k, String(v)); }, removeItem:k => { m.delete(k); }, clear:() => m.clear(), key:i => [...m.keys()][i] ?? null, get length() { return m.size; } }; };
+  for (const n of ['localStorage', 'sessionStorage']) Object.defineProperty(window, n, { configurable:true, value:mem() });
+  window.__isolado = true; localStorage.setItem('spellguard-som', JSON.stringify({ musica:0, efeitos:0 })); localStorage.setItem('torre-som', '0');
+  const gc = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, o) { return gc.call(this, t, t === '2d' ? { willReadFrequently:false, ...o } : o); };
+  const raf = window.requestAnimationFrame.bind(window); window.__q = []; window.__preso = null; window.__parar = false;
+  window.requestAnimationFrame = f => raf(function passo(ts) { if (window.__parar) { window.__preso = f; return; } const a = performance.now(); f(ts); window.__q.push([ts, performance.now() - a]); });
+  window.__soltar = () => { window.__parar = false; const f = window.__preso; window.__preso = null; if (f) window.requestAnimationFrame(f); };
+})()<\/script>`;
+async function abrir() { const h = await (await fetch(JOGO + 'index.html')).text(), f = document.createElement('iframe');
+  f.srcdoc = h.replace('<head>', '<head>' + ISOLA); document.body.prepend(f); const W = f.contentWindow;
+  for (let i = 0; i < 240; i++) { if (f.contentWindow.__T && f.contentWindow.__TUDO) return f.contentWindow; await espera(250); }
+  throw Error('o jogo não terminou de carregar'); }
+function montar(W) { if (!W.__isolado || W.localStorage === localStorage) throw Error('não consegui separar o teste do seu progresso salvo; parei antes de começar');
+  const T = W.__T; T.newGame(); T.UI.screen = 'game'; const S = T.S(), t = T.K.TIPOS; let k = 0;
+  S.banner = { text:'', t:0 }; S.paused = false; S.wave = 14; S.lives = S.livesMax = 1e6; S.fechada.clear(); T.hab.liberar('todas');
+  T.K.SPOTS.forEach((_, i) => { if (!T.K.ARMA_SPOT[i]) S.towers[i] = { spot:i, type:t[k++ % t.length], lvl:2, lvlT:0, hp:100, obra:0, obraMax:1, gasto:0, cd:.3, atk:null, face:1, arm:0, glow:0, bob:0, lift:0 }; });
+  T.wave(); const vivo = () => { for (const m of S.trolls) if (m.hp > 0) m.hp = m.max = 1e7; S.lives = 1e6; for (const w of S.towers) if (w) w.hp = 100; };
+  for (let q = 0; q < 900 && S.trolls.length < 50; q++) { T.sim(1); vivo(); } W.__vivo = setInterval(vivo, 100); return S; }
+async function fluidez(W, S, v, ms) { S.speed = v; await espera(400); W.__q.length = 0; const a = S.time, t = performance.now(); await espera(ms);
+  const T = performance.now() - t, q = W.__q.slice(), d = q.slice(1).map((x, i) => x[0] - q[i][0]).sort((a, b) => a - b);
+  return { fps:q.length/T*1000, pior:d[Math.floor(d.length*.95)] || 0, fator:(S.time - a)/T*1000 }; }
+function variantes(W, S) { const T = W.__T, E = T.ev, c = E('ctx'), nada = () => {};
+  const G = (n, l) => { let o; return { n, on() { o = l.map(f => E(f)); W.__f = nada; l.forEach(f => E(f + ' = window.__f')); }, off() { l.forEach((f, i) => { W.__f = o[i]; E(f + ' = window.__f'); }); } }; };
+  const P = (p, v) => ({ on() { Object.defineProperty(c, p, { configurable:true, get:() => v, set:nada }); }, off() { delete c[p]; } });
+  const tiros = Array.from({ length:8 }, (_, i) => ({ kind:i % 2 ? 'gelo' : undefined, x:300 + i*80, y:300, vx:1, vy:0, lvl:2 })); let antes;
+  const comTiros = p => ({ on() { antes = S.shots; S.shots = tiros; p && p.on(); }, off() { p && p.off(); S.shots = antes; } });
+  return [{ n:'(nada: margem de erro)', on:nada, off:nada }, G('painel de vida e ouro', ['painelNovo']), { n:'todas as sombras borradas', ...P('shadowBlur', 0) },
+    G('monstros', ['drawEnemy', 'inimigoNeve', 'luar', 'drawFrio', 'estadoAtras', 'estadoFrente', 'drawEscudo', 'drawBar']), G('torres', ['drawTower']),
+    G('inverno/noite tela inteira', ['drawCeu', 'drawCeuSeres']), G('flocos', ['drawClima']),
+    { n:'filtro de cor em 8 tiros', ...comTiros(P('filter', 'none')), base:comTiros(null) }]; }
+async function partes(W, S, V, neve, noite, limite) { const E = W.__T.ev, C = E('CEU'), D = E('draw'), c = E('ctx'); C.neve = C.rneve = neve; C.n = C.rn = noite;
+  const um = n => { const a = performance.now(); for (let i = 0; i < n; i++) { D(); c.getImageData(0, 0, 1, 1); } return (performance.now() - a)/n; };   // ler 1 ponto espera a placa de vídeo terminar
+  um(12); const n = Math.max(2, Math.min(12, Math.round(50/um(4)))), R = V.map(() => []), base = [], t0 = performance.now(); let voltas = 0;
+  do { for (const i of V.map((_, i) => i).sort(() => Math.random() - .5)) { const v = V[i]; let b, x;
+      const lerBase = () => { if (v.base) v.base.on(); try { b = um(n); } finally { if (v.base) v.base.off(); } }, lerSem = () => { v.on(); try { x = um(n); } finally { v.off(); } };
+      if (voltas % 2) { lerSem(); lerBase(); } else { lerBase(); lerSem(); }
+      if (!v.base) base.push(b); R[i].push(b - x); await espera(0); } voltas++; } while (voltas < (CURTO ? 1 : 4) || performance.now() - t0 < limite && voltas < 40);
+  const med = l => { l = l.slice().sort((a, b) => a - b); return l[l.length >> 1]; };
+  return { base:med(base), voltas, L:V.map((v, i) => [v.n, med(R[i])]) }; }
+async function medir() { const out = []; avisa('Carregando o jogo…'); const W = await abrir(); $('capa').style.display = 'none'; const S = montar(W), c = W.__T.ev('cv');
+  out.push(`tela ${innerWidth}×${innerHeight} · desenho ${c.width}×${c.height} · densidade ${devicePixelRatio}`, `torres ${S.towers.filter(Boolean).length} · monstros ${S.trolls.length} · filtro de cor ${'filter' in W.__T.ev('ctx') ? 'existe' : 'não existe neste navegador'}`, '', 'FLUIDEZ (mapa cheio)');
+  W.__q.length = 0;
+  for (const v of [1, 3, 1, 3]) { avisa(`Medindo a fluidez em ${v}x`); const r = await fluidez(W, S, v, CURTO ? 600 : 4000); out.push(`${v}x: ${r.fps.toFixed(0)} quadros/s · quadro lento ${r.pior.toFixed(0)} ms · velocidade real ${r.fator.toFixed(2)}`); }
+  clearInterval(W.__vivo); W.__parar = true; await espera(200); const V = variantes(W, S);
+  for (const [n, neve, noite] of [['DIA', 0, 0], ['NOITE', 0, 1], ['INVERNO', 1, 0]]) { avisa(`Medindo cada parte: ${n.toLowerCase()}`); await espera(60); const r = await partes(W, S, V, neve, noite, CURTO ? 0 : 9000);
+    out.push('', `${n}: quadro inteiro ${r.base.toFixed(1)} ms (${r.voltas} voltas)`); r.L.sort((a, b) => b[1] - a[1]).forEach(([k, x]) => out.push(`  ${x.toFixed(1).padStart(5)} ms  ${k}`)); }
+  return out.join('\n') + '\n\n' + navigator.userAgent; }
+$('ir').onclick = async () => { $('ir').hidden = true; let t; const acordado = navigator.wakeLock ? await navigator.wakeLock.request('screen').catch(() => null) : null, giro = [];
+  const saiu = () => { if (document.hidden) giro.push('saiu da página'); }; document.addEventListener('visibilitychange', saiu); const virou = () => giro.push('a tela mudou de tamanho'); addEventListener('resize', virou);
+  try { t = await medir(); } catch (e) { t = 'NÃO DEU CERTO: ' + (e && e.message || e); }
+  removeEventListener('resize', virou); document.removeEventListener('visibilitychange', saiu); if (acordado) acordado.release().catch(() => {}); if (giro.length) t = 'ATENÇÃO, repita: ' + [...new Set(giro)].join(', ') + '\n\n' + t;
+  document.querySelector('iframe')?.remove(); avisa(''); $('capa').style.display = 'block'; $('txt').textContent = 'Pronto. Toque em Copiar resultado e cole no chat.'; $('res').textContent = window.RESULT = t; $('copiar').hidden = false; };
+$('copiar').onclick = async () => { try { await navigator.clipboard.writeText(window.RESULT); $('copiar').textContent = 'Copiado'; } catch { const r = document.createRange(); r.selectNodeContents($('res')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); $('copiar').textContent = 'Texto selecionado'; } };
+</script></body></html>
