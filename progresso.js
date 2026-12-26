@@ -262,8 +262,12 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
   function sortearPresente() { const u = Math.random();
     return u < .6 ? { tipo:'diamante', v:8 + Math.floor(Math.random()*8) } : u < .85 ? { tipo:'diamante', v:20 + Math.floor(Math.random()*11) }
          : u < .97 ? { tipo:'xp', v:8 } : { tipo:'diamante', v:60 }; }
-  function abrirPresente() { const n = SAVE.get('presentes', 0); if (n <= 0) return null; SAVE.set('presentes', n - 1);
-    const p = sortearPresente(); if (p.tipo === 'diamante') SAVE.set('cristais', cristais() + p.v); else ganharXp(p.v); return p; }
+  // o prêmio do próximo presente é sorteado antes e guardado: a cor do caixote mostra a raridade antes de abrir
+  function proximoPresente() { let p = SAVE.get('presProx', null); if (!p) { p = sortearPresente(); SAVE.set('presProx', p); } return p; }
+  const raridade = p => p.tipo !== 'diamante' || p.v < 20 ? 'comum' : p.v < 50 ? 'raro' : 'lenda';
+  function abrirPresente() { const n = SAVE.get('presentes', 0); if (n <= 0) return null; const p = proximoPresente(); SAVE.set('presentes', n - 1); SAVE.set('presProx', null);
+    if (p.tipo === 'diamante') SAVE.set('cristais', cristais() + p.v); else ganharXp(p.v); return p; }
+  function abrirTodos() { const L = []; for (let p; (p = abrirPresente()); ) L.push(p); return L; }
 
   // fim da partida: XP na trilha, presente e a missão do desafio
   function fim(ondas, estrelas) { const des = ativo() && !ativo().fase && !ativo().fds, xp = Math.round(xpPartida(ondas, estrelas)*(des ? 1.5 : 1)), niveis = ganharXp(xp);
@@ -273,4 +277,4 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
   return { hoje, diaBR, msVirada, missoes, ev, marca, morte, emAndamento, missProntas, pegarMissao, podeTrocar, trocar, PREMIO, trilha, trilhaProntos, pegarNivel, premioNivel, precisa, desafio, desafioAmanha, aplicar, fase, vel, mult, MULT, regra, estrelas, guardar, forcar, melhorHoje, novo, semana, DESAFIOS, ONDAS_DESAFIO, FIRME, PRIMEIRA, PACTO,
            fds, infoFds, fdsD, aplicarFds, guardarFds, forcarFds, janela, fdsHist, NIVEIS_CERCO, TORNEIO_PREMIO, VIDAS,
            infoFase, estFase, estFases, totalEst, estCap, capAberto, faseAberta, faseAtual, faseD, forca, aplicarFase, guardarFase, FASES_CAP, CR_ESTRELA,
-           presentes:() => SAVE.get('presentes', 0), abrirPresente, fim, PRESENTE_ONDAS }; }
+           presentes:() => SAVE.get('presentes', 0), abrirPresente, abrirTodos, proximoPresente, raridade, fim, PRESENTE_ONDAS }; }
