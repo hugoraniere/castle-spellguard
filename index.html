@@ -574,6 +574,20 @@ function abrirFases(n = PROG.faseAtual()) { LV.prog = null; UI.faseSel = n; UI.f
 function missaoFim() { const ini = S.missIni || {}, L = PROG.missoes(), k = x => x.n/x.max;
   const andou = L.filter(x => x.n > (ini[x.id] ?? 0)).sort((a, b) => (b.n >= b.max) - (a.n >= a.max) || k(b) - k(a))[0], m = andou || PROG.emAndamento(); if (!m) return null;
   return { txt:m.txt, n:Math.min(m.n, m.max), max:m.max, ok:m.n >= m.max, andou:!!andou }; }
+// frase de cultura ao vencer (docs/frases.md): uma por vitória, em ordem. Só domínio público ou ditado popular
+const FRASES = [['O sertanejo é, antes de tudo, um forte.', 'Euclides da Cunha, Os Sertões'], ['Água mole em pedra dura, tanto bate até que fura.', 'Ditado popular'],
+  ['Viver é lutar.', 'Gonçalves Dias, Canção do Tamoio'], ['Ao vencedor, as batatas.', 'Machado de Assis, Quincas Borba'], ['A união faz a força.', 'Ditado popular'],
+  ['A praça é do povo, como o céu é do condor.', 'Castro Alves, O povo ao poder'], ['Canudos não se rendeu.', 'Euclides da Cunha, Os Sertões']];
+function proximaFrase() { const n = SAVE.get('frase', 0); SAVE.set('frase', n + 1); return FRASES[n % FRASES.length]; }
+// a frase tem um momento só dela, antes do placar: enquanto E.frase existir o placar não começa; um toque segue
+function fimFrase(E) { const t = E.tf || 0, b = screenBox(), w = Math.min(820, b.w - 2*SP.lg), lh = 64, q = `“${E.frase[0]}”`;
+  let Q = lines(q, 52, w, 700); const v = q.indexOf(', ');   /* não coube numa linha: quebra na vírgula, se as duas metades couberem */
+  if (Q.length > 1 && v > 0) { const P = [q.slice(0, v + 1), q.slice(v + 2)]; if (P.every(l => lines(l, 52, w, 700).length === 1)) Q = P; }
+  dimAll(.74*cl(t/.4));
+  const col = [{ h:Q.length*lh, draw: r => Q.forEach((l, i) => label(l, R(r.x, r.y + i*lh, r.w, lh), 52, { fill:'#ffffff', stroke:'#1b1030', box:b })) },
+    { h:40, draw: r => label(E.frase[1], r, 30, { fill:'#ffd23f', stroke:'#1b1030', box:b }) },
+    { h:30, draw: r => { ctx.save(); ctx.globalAlpha *= cl((t - .8)/.4)*.85; label('Toque para continuar', r, 24, { fill:'#dfe2e8', stroke:'#1b1030', box:b }); ctx.restore(); } }];
+  ctx.save(); ctx.globalAlpha *= cl(t/.4); vstack(b, col, SP.lg); ctx.restore(); }
 function finish(won) {
   S.mode = won ? 'won' : 'lost'; S.speed = 1; S.sel = null; SFX.play(won ? 'vitoria' : 'derrota', { vary:0 });
   const des = S.desafio ? S.desafioD : null, onda = S.wave + (won ? 0 : 1), best = SAVE.get(KM('melhor'), {}), antes = best.onda || 0, recorde = !des && antes > 0 && onda > antes;   /* a 1ª partida não conta como recorde */
@@ -590,7 +604,7 @@ function finish(won) {
   const prog = PROG.fim(S.wave, estr);   // XP da trilha e presente
   darEssencia(cr + primeira); if (gf && gf.dm) darDiamante(gf.dm); SAVE.set('partidas', SAVE.get('partidas', 0) + 1);
   let lugar = 0; if (!des) { SAVE.set(KM('melhor'), { onda: Math.max(onda, antes), est: Math.max(estr, best.est || 0) }); lugar = salvaPlacar(onda, S.chances); }   /* guarda as estrelas também: a meta do saguão lia NaN */
-  S.mira = null; S.end = { won, onda, antes, recorde, lugar, cristais:cr + S.marcoCr + primeira, dm:S.marcoCr/CRISTAL.marco*CRISTAL.marcoDm + (gf && gf.dm || 0), marco:S.marcoUlt, chances:S.chances, prog, des, est3, nEst, primeira, gf, fd, jogN, jogCr, sug:sugestoes(), miss:missaoFim(), t: won ? -1.2 : CENA.fim - CENA.painel, coin:false };
+  S.mira = null; S.end = { frase: won ? proximaFrase() : null, won, onda, antes, recorde, lugar, cristais:cr + S.marcoCr + primeira, dm:S.marcoCr/CRISTAL.marco*CRISTAL.marcoDm + (gf && gf.dm || 0), marco:S.marcoUlt, chances:S.chances, prog, des, est3, nEst, primeira, gf, fd, jogN, jogCr, sug:sugestoes(), miss:missaoFim(), t: won ? -1.2 : CENA.fim - CENA.painel, coin:false };
   S.banner = { text:'', t:0 }; S.fila = []; S.missaoOk = null;   /* missão completa no último lance: quem conta é o placar do fim */
 }
 // melhorias sugeridas no fim da partida: até 3 itens da loja ainda não no máximo; primeiro os que o saldo já paga, depois os mais baratos
@@ -926,7 +940,7 @@ function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // 
       SAVE.set('liberados', [...mapasLiberados(), id]); MAPA_NOVO = id; avisar({ tipo:'mapa', icone:'mapa', titulo:'Novo mapa: ' + MAPAS[id].nome, sub:'Escolha no saguão, no botão em cima do Jogar' }); }
     if (S.desafio && S.wave >= ondasDes()) { S.avisoFase = null; finish(true); } }   // desafio do dia: 8 ondas e acabou   // a troca de fase aparece grande no meio da tela
   // placar do fim: as moedas soam quando o total aparece
-  if (S.end) { const E = S.end; E.t += dt;
+  if (S.end) { const E = S.end; if (E.frase && E.t >= 0) E.tf = (E.tf || 0) + dt; else { E.t += dt; if (E.frase && E.t > 0) E.t = 0; }
     if (!E.coin && E.t >= END_T.total) { E.coin = true; SFX.play('moedas', { vary:0 }); } }
 }
 // desafio Chuva de meteoros: um meteoro num lugar sorteado (metade das vezes num monstro, metade numa torre)
@@ -3123,6 +3137,7 @@ function pausaMissoes(b) { if (!pausaLista(b)) return; const L = PROG.missoes(),
 
 function drawEnd() { const E = S.end; if (E && E.t < 0 && !E.won && S.gateFall > CENA.fim + .4) { ctx.save(); ctx.setTransform(UT); ctx.globalAlpha = .55 + .35*Math.sin(S.time*4); txt('Toque para pular', UW/2, UH - 26, 20, { align:'center', fill:'#fff4d6' }); ctx.restore(); }
   if (!E || E.t < 0) return; const t = E.t, Tm = END_T;
+  if (E.frase) { ctx.save(); ctx.setTransform(UT); fimFrase(E); ctx.restore(); return; }
   if (!E.won && !E.fd) { ctx.save(); ctx.setTransform(UT); fimDerrota(E); ctx.restore(); return; }
   ctx.save(); dimAll(.62*cl(t/.4)); ctx.setTransform(UT); const b = screenBox();
   const s = .8 + .2*backOut(cl(t/.45)); ctx.translate(UW/2, UH/2); ctx.scale(s, s); ctx.translate(-UW/2, -UH/2); ctx.globalAlpha = cl(t/.2);
@@ -3265,6 +3280,7 @@ cv.addEventListener('pointerdown', e => {
   if (!(S.end && S.end.t >= 0) && S.mode !== 'chance' && hit(BTN.sound)) { SFX.toggle(); SFX.play('toque'); return; }
   if (S.paused || S.mode === 'chance') return;
   if (S.end && S.end.t < 0) { S.end.t = 0; S.gateFall = Math.max(S.gateFall, CENA.painel); return; }   // pula a cena da derrota
+  if (S.end && S.end.frase) { if (S.end.tf > .8) { S.end.frase = null; SFX.play('toque'); } return; }
   if (S.end) { if (S.end.t >= 0 && S.end.t < END_T.done) { S.end.t = END_T.done; S.end.snd = 3; S.end.coin = true; } return; }
   if (S.banner.hold) { SFX.play('toque'); S.banner.hold = false; S.banner.t = 2.4; return; }
   { const bn = S.banner, c = bn.caixa; if (bn.kind && c && bn.t < bn.dur - .4 && px >= c[0] && px <= c[2] && py >= c[1] && py <= c[3]) { bn.t = bn.dur - .4; SFX.play('toque'); return; } }   // toque no cartão do monstro: fecha (some no mesmo esmaecer do fim)
