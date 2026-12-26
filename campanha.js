@@ -7,7 +7,7 @@
 const LIVRO = { w:1456, h:819,   /* medidas da arte; as clareiras estão no mesmo lugar nos três livros */
   capa:[13, 18, 1430, 785, 9],   /* a capa na arte: x, y, largura, altura e canto. Em volta dela a arte tem madeira, que fica de fora */
   fases:[[134, 537], [235, 365], [385, 497], [441, 285], [605, 415], [838, 500], [867, 285], [1013, 423], [1060, 242]], chefe:[1250, 470], margem:[62, 34] };
-const LV_CHEFE = { mula:{ h:314, luz:[[175, 80, 120]] }, boitata:{ h:292, luz:[[205, 112, 42]] }, curupira:{ h:325, luz:[[215, 192, 42], [273, 188, 42]] } };   // altura no livro e onde o fogo ou os olhos brilham
+const LV_CHEFE = { mula:{ h:314, luz:[[112, 120, 100]] }, boitata:{ h:205, dx:9, luz:[[128, 115, 42]] }, curupira:{ h:325, luz:[[215, 192, 42], [273, 188, 42]] } };   // altura no livro e onde o fogo ou os olhos brilham
 const LV = { pedidos:new Set(), base:{}, camadas:{}, papel:{}, prog:null, tinta:null, virada:null };   // base: cada livro em sépia; camadas: essa base com os buracos da pintura, por capítulo; papel: cada chefão em sépia
 // o progresso é lido do salvamento uma vez por visita (abrirFases zera): ler a cada quadro pesa nas fases altas
 const lvProg = () => LV.prog || (LV.prog = { atual:PROG.faseAtual(), est:PROG.estFases() }), lvAberta = n => n <= lvProg().atual, lvEst = n => lvProg().est[n] || 0;
@@ -16,7 +16,7 @@ const livroCap = c => CHEFE[(c - 1) % CHEFE.length], lvTela = (w, h) => Object.a
 
 // arte sob demanda; a que falhar tenta de novo alguns segundos depois
 function carregarLivro(c) { const n = livroCap(c); for (const k of ['livro_mesa', 'livro_' + n, 'chefe_' + n]) { if (IM[k] || LV.pedidos.has(k)) continue; LV.pedidos.add(k);
-    load(k, `assets/campanha/${k}.${k.startsWith('livro') ? 'jpg' : 'png'}`).catch(() => setTimeout(() => LV.pedidos.delete(k), 4000)); } }
+    load(k, `assets/campanha/${k}.${k.startsWith('livro') ? 'jpg' : 'png'}?v=2`).catch(() => setTimeout(() => LV.pedidos.delete(k), 4000)); } }
 
 // ---- a pintura ----
 // quanto da fase n já está pintado (0 a 1): a que acabou de abrir vai de 0 a 1 em LV_T segundos
@@ -69,7 +69,7 @@ function lvVirada(l) { const v = LV.virada, c = UI.faseCap, frente = c > v.de, m
   ctx.fillStyle = f; ctx.fillRect(Math.min(m, bx), y0 - 20, F*g, y1 - y0 + 20); ctx.restore(); }
 
 // ---- o chefão de papel: em sépia no começo, ganha cor nas vitórias 3, 6 e 9 e respira devagar ----
-function lvChefe(c, l) { const nome = livroCap(c), im = IM['chefe_' + nome], n = c*PROG.FASES_CAP; if (!im) return; const D = LV_CHEFE[nome], k = D.h*l.s/im.height, x = l.x + LIVRO.chefe[0]*l.s, y = l.y + LIVRO.chefe[1]*l.s;
+function lvChefe(c, l) { const nome = livroCap(c), im = IM['chefe_' + nome], n = c*PROG.FASES_CAP; if (!im) return; const D = LV_CHEFE[nome], k = D.h*l.s/im.height, x = l.x + (LIVRO.chefe[0] + (D.dx || 0))*l.s, y = l.y + LIVRO.chefe[1]*l.s;
   let venc = 0; for (let i = 1; i < PROG.FASES_CAP; i++) if (lvEst(n - i)) venc++; const cor = lvAberta(n) ? 1 : Math.floor(venc/3)/3;
   let sp = LV.papel[nome];
   if (!sp) { sp = LV.papel[nome] = lvTela(im.width, im.height); const g = sp.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'color'; g.fillStyle = '#a8662c'; g.fillRect(0, 0, sp.width, sp.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0); }

@@ -40,7 +40,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script src="troll.js?v=12"></script>
 <script src="inimigos.js?v=42"></script>
 <script src="estados.js?v=1"></script>
-<script src="chefoes.js?v=33"></script>
+<script src="chefoes.js?v=35"></script>
 <script src="fogo.js?v=1"></script>
 <script src="ambiente.js?v=4"></script>
 <script src="som.js?v=5"></script>
@@ -50,7 +50,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script src="loja.js?v=2"></script>
 <script src="modos.js?v=1"></script>
 <script src="tour.js?v=1"></script>
-<script src="campanha.js?v=1"></script>
+<script src="campanha.js?v=2"></script>
 <script src="caixas.js?v=7"></script>
 <script>
 // o código fica no escopo global (sem função em volta) para que loja.js e outros arquivos enxerguem as mesmas constantes e funções
@@ -94,8 +94,8 @@ const KIND = { troll:{ hp:1, speed:1, h:75, gold:1 }, aranha:{ hp:.42, speed:1.7
   saci:{ hp:.55, speed:1.85, h:56, gold:.55 },             // saci: pula rápido e, por sorteio, some num redemoinho (só dano em área o acerta)
   jabuti:{ hp:2.2, speed:.55, h:50, gold:1.8 },             // jabuti: lento e duro; por sorteio, põe um escudo nos vizinhos
   // chefões (um por onda de chefão): muita vida, ouro grande, poder próprio por sorteio
-  mula:{ hp:9, speed:1.2, h:150, gold:8, chefe:true },     // mula sem cabeça: por sorteio dispara correndo, deixando brasas
-  boitata:{ hp:15, speed:.7, h:128, gold:10, chefe:true },    // boitatá: por sorteio queima uma torre perto com o olhar de fogo
+  mula:{ hp:9, speed:1.2, h:150, topo:197, gold:8, chefe:true },     // mula sem cabeça: por sorteio dispara correndo, deixando brasas
+  boitata:{ hp:15, speed:.7, h:128, topo:142, gold:10, chefe:true },    // boitatá: por sorteio queima uma torre perto com o olhar de fogo
   curupira:{ hp:20, speed:.85, h:150, gold:12, chefe:true }, // curupira: por sorteio assovia e chama bichos da mata; raiz não o prende           // jabuti: lento e duro; por sorteio, põe um escudo nos vizinhos
   // pântano (pantano.js)
   corposeco:{ hp:.65, speed:.8, h:80, gold:.9 },   // corpo-seco: cai e, por sorteio, levanta (até 2 vezes); fogo vira cinza
@@ -642,7 +642,7 @@ function soltaJato(tr, ex, ey, barra, prot) { const [x0, y0, dir] = Inimigos.dra
 // onde o jato termina: na torre ou, com escudo, na cúpula
 function fimDoJato(tr, t, esc) { const [ex, ey] = alvoFogo(t); if (!esc) return [ex, ey]; const b = Inimigos.dragaoBoca(dragaoO(tr)); return naCupula(b[0], b[1], ex, ey, ...cupulaDe(t)); }
 function chefePoder(tr, a, dt) { tr.corre = Math.max(0, (tr.corre || 0) - dt);
-  if (tr.corre > 0 && Math.random() < dt*26) { const [bx] = at(tr.d - 30); S.trail.push({ x:a[0] + (bx - a[0])*.8 + (Math.random() - .5)*26, y:a[1] - 4 - Math.random()*10, t:0, vx:(bx - a[0])*.6 + (Math.random() - .5)*20, vy:10 + Math.random()*20, ember:true, big:true, s:Math.random()*6 }); }   /* brasas caem atrás das patas e somem no chão */   /* brasas no rastro da disparada */
+  if (tr.corre > 0 && Math.random() < dt*26) { const [bx] = at(tr.d - 62);   /* nascem atrás do casco de trás, não por cima da barriga */ S.trail.push({ x:a[0] + (bx - a[0])*.8 + (Math.random() - .5)*26, y:a[1] - 4 - Math.random()*10, t:0, vx:(bx - a[0])*.6 + (Math.random() - .5)*20, vy:10 + Math.random()*20, ember:true, big:true, s:Math.random()*6 }); }   /* brasas caem atrás das patas e somem no chão */   /* brasas no rastro da disparada */
   if (tr.olharT > 0) { tr.olharT -= dt; if (tr.olharT <= 0 && tr.alvo && S.towers[tr.alvo.spot] === tr.alvo && !tr.alvo.ruina) queimaTorre(tr.alvo, OLHAR.dano*chefeK(S.wave)); }
   if ((tr.castCd -= dt) > 0) return; tr.castCd = 1;
   { const [hx, hy] = Chefoes.cabeca({ kind:tr.kind, x:a[0], y:a[1], view:tr.view }); if (hy < BTN.pause.y + 46*HUD.s || (hx < HUD.x + (PAINEL.w + 6)*HUD.s && hy < HUD.y + (PAINEL.h + 6)*HUD.s)) return; }   /* poder só com a cabeça à vista (fora do painel e da fileira de botões) */
@@ -687,7 +687,7 @@ function caiCorpo(tr, src) { const fogo = tr.burn > 0 || src === 'fogo' || src =
 function incoming(tr) { let d = 0; for (const sh of S.shots) if (sh.target === tr) d += sh.dmg*ARMOR[tr.arm].mul*efeito(tr.kind, sh.kind || 'mago');
   for (const t of S.towers) if (t && (t.type === 'mago' || t.type === 'mira') && t.atk && !t.atk.fired && t.atk.target === tr) d += LVL(t).dmg*ARMOR[tr.arm].mul*efeito(tr.kind, t.type); return d; }
 // número de dano em cima do monstro: soma os acertos que chegam juntos (vários magos, poça, flechas) num número só
-function numero(tr, v, k) { const [x, y] = at(tr.d); let ny = Math.max(VR[1] + 50, y - hgt(tr) - 34 - (KIND[tr.kind].voa ? Inimigos.DR_ALT : 0));   // nasce acima da barra de vida
+function numero(tr, v, k) { const [x, y] = at(tr.d); let ny = Math.max(VR[1] + 50, y - topoDes(tr) - 34 - (KIND[tr.kind].voa ? Inimigos.DR_ALT : 0));   // nasce acima da barra de vida
   const f = S.fx.find(f => f.kind === 'dano' && f.tr === tr && f.t < .65);   // golpes seguidos no mesmo monstro: o número soma e recomeça, sem formar coluna
   if (f) { f.v += v; f.k = Math.max(f.k, k); if (k < 1 && f.k <= 1) f.k = Math.min(f.k, k); if (f.t > .3) { f.t = .12; f.x = x; f.y = ny; } return; }
   // vários monstros juntos (explosão, poça): um número só por lugar, sem formar coluna; o golpe forte ganha do comum
@@ -708,6 +708,7 @@ function update(dt) { if (S.mode === 'chance') { S.oferta.t += dt; return; }   /
     if (tr.venT > 0 && alive(tr)) { tr.venT -= dt; if ((tr.venTick = (tr.venTick || 0) - dt) <= 0) { tr.venTick = .5; const [vx, vy] = at(tr.d); hurt(tr, tr.ven*.5, vx, vy - hgt(tr)*.45, 'veneno'); } }   /* veneno: não olha a armadura */
     if (tr.gelo > 0 && alive(tr)) { tr.gelo -= dt; continue; }   // congelado: não anda, não bate, não lança feitiço
     if (S.parado > 0 && alive(tr)) continue;   // ampulheta: o tempo dos monstros parou   // congelado: não anda, não bate, não lança feitiço
+    if (KIND[tr.kind].chefe) tr.vivo = (tr.vivo || 0) + dt;   // relógio do fogo do chefão: congelado, o fogo também para
     if (tr.kind === 'saci' || tr.kind === 'sapo') tr.saltoK = tr.state === 'walk' && !(tr.pulo > 0) ? Math.min(1, (tr.saltoK || 0) + dt*3) : Math.max(0, (tr.saltoK || 0) - dt*5);
     tr.t += dt*(tr.state === 'atk' ? velK(tr) : 1);
     if (tr.state === 'walk') {
@@ -715,8 +716,8 @@ function update(dt) { if (S.mode === 'chance') { S.oferta.t += dt; return; }   /
       if (S.mode === 'lost' && tr.d >= TOTAL) { tr.dentro = true; continue; }
       const vel = tr.speed*velK(tr)*(S.mode === 'lost' ? 1.6 : 1)*(tr.invis > 0 ? SUMICO.vel : 1)*(tr.corre > 0 ? DISPARADA.vel : 1); tr.d += vel*dt; tr.walk += vel*dt/(202*TROLL_K); if (SOM_M[tr.kind] && SOM_M[tr.kind].passo && (tr.passoT = (tr.passoT ?? .4) - dt*(tr.corre > 0 ? DISPARADA.vel : 1)) <= 0) { tr.passoT = SOM_M[tr.kind].passo[1]; SFX.play(SOM_M[tr.kind].passo[0]); }
       const a = at(tr.d), b = at(tr.d + 14); let c = viewFor(b[0] - a[0], b[1] - a[1], tr.view);
-      const aran = tr.kind === 'aranha' || tr.kind === 'filhote'; if (aran || Pantano.KINDS.has(tr.kind)) { const v0 = VIEWS8.find(v => v[1] === tr.view), v1 = VIEWS8.find(v => v[1] === c); if (v0 && v1 && angDiff(v0[0], v1[0]) > 50) { const sg = Math.sin((v1[0] - v0[0])*RAD) > 0 ? 1 : -1, vz = VIEWS8.find(v => angDiff(v[0], v0[0] + 45*sg) < 1); if (vz) c = vz[1]; } }   /* pântano e aranha: vira uma vista por vez (passa pelo 3/4) */
-      if (c !== tr.view) { tr.hold += dt; if (tr.hold > (tr.kind === 'saci' || tr.kind === 'jabuti' ? .4 : Pantano.KINDS.has(tr.kind) ? .2 : aran ? .06 : .14)) { tr.pv = tr.view; tr.vf = .2; tr.view = c; tr.hold = 0; } } else tr.hold = 0;
+      const aran = tr.kind === 'aranha' || tr.kind === 'filhote'; if (aran || KIND[tr.kind].chefe || Pantano.KINDS.has(tr.kind)) { const v0 = VIEWS8.find(v => v[1] === tr.view), v1 = VIEWS8.find(v => v[1] === c); if (v0 && v1 && angDiff(v0[0], v1[0]) > 50) { const sg = Math.sin((v1[0] - v0[0])*RAD) > 0 ? 1 : -1, vz = VIEWS8.find(v => angDiff(v[0], v0[0] + 45*sg) < 1); if (vz) c = vz[1]; } }   /* pântano, aranha e chefão: vira uma vista por vez (passa pelo 3/4) */
+      if (c !== tr.view) { tr.hold += dt; if (tr.hold > (tr.kind === 'saci' || tr.kind === 'jabuti' ? .4 : KIND[tr.kind].chefe ? VIRA_CHEFE : Pantano.KINDS.has(tr.kind) ? .2 : aran ? .06 : .14)) { tr.pv = tr.view; tr.vf = .2; tr.view = c; tr.hold = 0; } } else tr.hold = 0;
       const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), da = Math.atan2(Math.sin(ang - tr.ang), Math.cos(ang - tr.ang)); tr.ang += Math.sign(da)*Math.min(Math.abs(da)*Math.min(1, dt*9), tr.kind === 'jabuti' ? dt*1.6 : 99);   // aranha vira aos poucos; jabuti mais devagar
       if (S.mode === 'lost') tr.d = Math.min(tr.d, TOTAL);
       if (tr.kind === 'gnomo' && S.mode !== 'lost' && (tr.castCd -= dt) <= 0) { tr.castCd = 1;   // a cada segundo, um sorteio
@@ -1415,9 +1416,11 @@ function drawTroll(tr, ghost) {
   Troll.draw(ctx, WT, o);
 }
 // quem anda aos saltos só avança no ar: o desenho corre um pouco atrás ou à frente do ponto real (d), que segue em velocidade constante
+const VIRA_CHEFE = .3;   // s: espera entre duas vistas do chefão (maior que o giro, GIRO.t em chefoes.js)
 const saciP = tr => ((tr.walk*.55) % 1 + 1) % 1, PASSO = 202*TROLL_K;
 function deslSalto(tr) { if (!(tr.saltoK > 0)) return 0; if (tr.kind === 'saci') { const p = saciP(tr); return tr.saltoK*PASSO/.55*(Inimigos.saciAnda(p) - p); }
   const p = Pantano.sapoCiclo(tr.walk); return tr.saltoK*PASSO/.62*(Pantano.sapoAnda(p) - p + .28); }   // .28: centra o vaivém do sapo no ponto real
+const topoDes = tr => hgt(tr)*(KIND[tr.kind].topo || KIND[tr.kind].h)/KIND[tr.kind].h;   // até onde o desenho sobe (a chama da mula passa do corpo): barra de vida e gelo
 const posDes = tr => at(tr.d + deslSalto(tr));   // onde o corpo aparece (barra, escudo e efeitos presos nele)
 function drawEnemy(tr, ghost) { if (tr.kind === 'troll') return drawTroll(tr, ghost);
   ghost = (ghost ?? 1)*sumir(tr); if (ghost <= 0) return;
@@ -1434,7 +1437,7 @@ function drawEnemy(tr, ghost) { if (tr.kind === 'troll') return drawTroll(tr, gh
     if (tr.pulo > 0) { tr._vPulo ??= tr.view; o.view = tr._vPulo; } else tr._vPulo = null;   /* pulo longo: a mesma vista do começo ao fim */ o.mg = tr.mg || 0; o.ang = tr.ang; if (tr.state === 'die') { o.die = tr.t/(tr.cinza ? 1.6 : 1.2); o.cinza = tr.cinza; }
     if (tr.state === 'caido') { o.caido = Math.max(0, tr.t)/CAIDO.dura; o.dura = CAIDO.dura; } if (tr.state === 'levanta') o.levanta = tr.t/CAIDO.levanta; if (tr.pulo > 0) o.pulo = 1 - tr.pulo/PULO.dura;
     if (tr.state === 'atk') { const per = GATE.golpe[tr.kind][1]; o.atk = (tr.t % per)/per; } Pantano.draw(ctx, WT, o); }
-  else if (KIND[tr.kind].chefe) { o.kind = tr.kind; o.view = tr.view; o.corre = tr.corre > 0 ? 1 : 0; o.k = 1 + .08*(chefeK(S.wave) - 1); if (tr.state === 'atk') { const per = GATE.golpe[tr.kind][1]; o.atk = (tr.t % per)/per; } Chefoes.chefe(ctx, WT, o); }
+  else if (KIND[tr.kind].chefe) { o.kind = tr.kind; o.ref = tr; o.tempo = S.time; o.vivo = tr.vivo || 0; o.view = tr.view; o.corre = tr.corre > 0 ? 1 : 0; o.k = 1 + .08*(chefeK(S.wave) - 1); if (tr.state === 'atk') { const per = GATE.golpe[tr.kind][1]; o.atk = (tr.t % per)/per; } Chefoes.chefe(ctx, WT, o); }
   else if (tr.kind === 'dragao') { o.ang = tr.ang; if (tr.state === 'die') o.view = tr.dv = tr.dv || (tr.mira ? tr.mira.nm === 'right' ? tr.mira.mir > 0 ? 'right' : 'left' : tr.mira.nm + (tr.mira.mir > 0 ? '_r' : '_l') : Inimigos.drVista(tr.ang)); /* cai sem virar */ else { const q = dragaoO(tr); o.lt = q.lt; o.mira = q.mira; o.sopro = q.sopro; o.ref = tr; o.tempo = S.time; } Inimigos.dragao(ctx, WT, o); }
   else { o.ang = tr.ang; o.view = tr.view; o.k = tr.kind === 'filhote' ? .55 : 1; o.passo = PASSO; if (tr.state === 'atk') { const per = GATE.golpe[tr.kind][1]; o.atk = (tr.t % per)/per; } Inimigos.aranha(ctx, WT, o); } }
 // bolha do escudo do jabuti (desenhada antes do monstro: ele fica por cima e à vista)
@@ -1451,7 +1454,7 @@ function drawVeneno(tr) { if (!alive(tr) || !(tr.corroi > 0) || tr.venT > 0) ret
   for (let i = 0; i < 4; i++) { const k = (S.time*.9 + i/4 + tr.d*.013) % 1, bx = x + Math.sin(i*2.4 + tr.d)*w*.35, by = y - h*(.25 + .8*k), r = 2.2 + 2.2*k;   /* bolhas roxas sobem; contorno escuro para ler na areia */
     ctx.globalAlpha = (1 - k)*(tr.venT > 0 ? 1 : .5); ctx.fillStyle = tr.corroi > 0 ? '#ff7ae0' : '#c46bff'; ctx.strokeStyle = '#2a0b3a'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(bx, by, r, 0, 7); ctx.fill(); ctx.stroke(); }
   ctx.restore(); }
-function drawFrio(tr) { drawVeneno(tr); if (!alive(tr) || !(tr.lentoT > 0 || tr.gelo > 0)) return; const [x, y] = posDes(tr), h = hgt(tr), w = wid(tr)*1.15;
+function drawFrio(tr) { drawVeneno(tr); if (!alive(tr) || !(tr.lentoT > 0 || tr.gelo > 0)) return; const [x, y] = posDes(tr), h = topoDes(tr), w = wid(tr)*1.15;
   ctx.save(); ctx.setTransform(WT);
   ctx.globalAlpha = Math.min(1, (tr.lentoT || 0)*2) *.8; ctx.strokeStyle = '#dff6ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, y, w*.55, w*.2, 0, 0, 7); ctx.stroke();
   for (let i = 0; i < 3; i++) { const k = (S.time*.8 + i/3 + tr.d*.01) % 1; ctx.globalAlpha = .9*(1 - k); ctx.fillStyle = '#ffffff';
@@ -1512,7 +1515,7 @@ function drawStun(t) { const [sx, sy] = SPOTS[t.spot], k = cl(t.stun/(t.stunMax 
   ctx.strokeStyle = '#b8ff9a'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-6, ry - 6); ctx.lineTo(6, ry + 6); ctx.moveTo(6, ry - 6); ctx.lineTo(-6, ry + 6); ctx.stroke();
   ctx.restore(); }
 function drawBar(tr) { if (S.mode === 'lost') return; const [x, y] = posDes(tr);   // na derrota, sem barras de vida
-  if (alive(tr) && (tr.hp < tr.max || tr.escudo > 0 || tr.kind === 'dragao') && !(tr.invis > .5)) { ctx.save(); ctx.setTransform(WT); const w = tr.kind === 'filhote' ? 20 : tr.kind === 'troll' ? 34 : 28 + 6*((tr.tier || 1) - 1), bx = x - w/2, by = tr.escudo > 0 ? y - hgt(tr)*1.1 - 14 : y - hgt(tr) - (tr.kind === 'saci' ? 18 : 7);   // saci: acima do pulo   // com escudo, a barra fica acima da bolha
+  if (alive(tr) && (tr.hp < tr.max || tr.escudo > 0 || tr.kind === 'dragao') && !(tr.invis > .5)) { ctx.save(); ctx.setTransform(WT); const w = tr.kind === 'filhote' ? 20 : tr.kind === 'troll' ? 34 : 28 + 6*((tr.tier || 1) - 1), bx = x - w/2, by = tr.escudo > 0 ? y - topoDes(tr)*1.1 - 14 : y - topoDes(tr) - (tr.kind === 'saci' ? 18 : 7);   // saci: acima do pulo   // com escudo, a barra fica acima da bolha
     ctx.fillStyle = '#2a1a0e'; ctx.fillRect(bx - 2, by - 2, w + 4, 8); ctx.fillStyle = '#6b1d1d'; ctx.fillRect(bx, by, w, 4); ctx.fillStyle = '#7bd23f'; ctx.fillRect(bx, by, w*cl(tr.hp/tr.max), 4);
     if (tr.escudo > 0) { ctx.fillStyle = '#f0e6c8'; ctx.fillRect(bx, by - 1, w*cl(tr.escudo/tr.max), 2); }   // escudo: faixa de pedra clara em cima da vida (sem azul na interface)
     ctx.restore(); }
@@ -1950,7 +1953,7 @@ function drawHabMundo() { ctx.save(); ctx.setTransform(WT);
   if (S.parado > 0) { const a = Math.min(1, S.parado/.5, (S.paradoMax - S.parado)/.45);   // entra e sai em fade
     const tA = S.paradoMax - S.parado, R = anelTempo(tA), [mx, my] = [(VR[0] + VR[2])/2, (VR[1] + VR[3])/2];
     ctx.save(); ctx.beginPath(); ctx.arc(mx, my, R, 0, 7); ctx.clip(); ctx.globalCompositeOperation = 'color'; ctx.globalAlpha = .45*a; ctx.fillStyle = '#3a6cff'; ctx.fillRect(VR[0], VR[1], VR[2] - VR[0], VR[3] - VR[1]); ctx.restore();   // o mundo azula só onde a onda já passou
-    ctx.globalAlpha = a; const postos = []; for (const o of S.trolls) if (alive(o)) { let [x, y] = at(o.d), cy = y - hgt(o) - 2; const d = Math.hypot(x - mx, y - my);   // um relógio acima da cabeça de cada monstro; amontoados ficam lado a lado
+    ctx.globalAlpha = a; const postos = []; for (const o of S.trolls) if (alive(o)) { let [x, y] = at(o.d), cy = y - topoDes(o) - 2; const d = Math.hypot(x - mx, y - my);   // um relógio acima da cabeça de cada monstro; amontoados ficam lado a lado
       if (d > R) continue; const p = Math.min(1, (R - d)/120), sc = p < .5 ? p*2.4 : 1.2 - .2*(p - .5)*2; ctx.save(); ctx.translate(x, cy); ctx.rotate(.14*Math.sin(S.time*3 + x*.05)); ctx.scale(sc, sc); habIcon('tempo', 30); ctx.restore(); } }
   ctx.restore(); }
 // barra do chefão: no meio, logo abaixo dos botões de magia; ícone da coroa, nome e a vida em vermelho (o número é a vida que falta)
