@@ -1,5 +1,5 @@
 // Caixote de presente (peças em assets/caixas/) e as animações. Só desenho; a tela e os botões ficam no index.html.
-// tipo = 'comum' | 'raro' | 'lenda'; base = onde o caixote encosta no chão; tam = largura.
+// tipo = 'comum' | 'raro' | 'lenda' | 'secreta' (o comum escurecido com "?", só parado ou chegando); base = onde o caixote encosta no chão; tam = largura.
 // A receita para fazer outra animação assim está na skill animacao-objeto.
 const Caixas = (() => {
   // medidas de cada peça (saída de frentes/presentes/recortar.py): largura, altura, centro e base do desenho sólido.
@@ -8,14 +8,23 @@ const Caixas = (() => {
               raro: { fechado:[388,378,193,376], fresta:[382,375,190,372], corpo:[361,268,180,265], tampa:[386,206,192,203] },
               lenda:{ fechado:[424,402,211,400], fresta:[406,412,202,410], corpo:[400,279,199,277], tampa:[386,219,193,216] } };
   const CUBO = 388;
-  const LUZ = { comum:'150,225,255', raro:'255,150,130', lenda:'255,214,110' };
+  const LUZ = { comum:'150,225,255', raro:'255,150,130', lenda:'255,214,110', secreta:'190,150,255' };
+  const TIPOS = ['comum', 'raro', 'lenda'];   // a ordem em que o caixote sobe de raridade
   const IMG = {};
   for (const tipo in M) for (const p in M[tipo]) { const i = new Image(); i.src = `assets/caixas/${tipo}_${p}.png`; IMG[tipo + p] = i; }
   const cl = v => Math.max(0, Math.min(1, v)), sai = k => 1 - (1 - cl(k))**3, volta = k => { k = cl(k) - 1; return 1 + 2.7*k*k*k + 1.7*k*k; };
 
+  // a caixa secreta é feita na hora, das peças do comum: escurecidas e com o "?" na frente (guardada depois que a fonte chega)
+  function secreta(nome) { if (IMG['secreta' + nome]) return IMG['secreta' + nome]; const i = IMG['comum' + nome], [w, h, cx, base] = M.comum[nome]; if (!i.complete || !i.naturalWidth) return null;
+    const o = document.createElement('canvas'), g = o.getContext('2d'); o.width = w; o.height = h; g.drawImage(i, 0, 0, w, h);
+    g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(40,20,78,.8)'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over';
+    g.font = '400 210px "Lilita One", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 26; g.strokeStyle = '#1b1030'; g.strokeText('?', cx, base - h*.48); g.fillStyle = '#ffd23f'; g.fillText('?', cx, base - h*.48);
+    if (document.fonts.check('210px "Lilita One"')) IMG['secreta' + nome] = o; return o; }
+
   function peca(c, tipo, nome, x, y, tam, sx = 1, sy = 1, giro = 0) {   // y = base da peça
-    const i = IMG[tipo + nome], [w, h, cx, base] = M[tipo][nome], s = tam/CUBO; if (!i.complete || !i.naturalWidth) return;
-    c.save(); c.translate(x, y - h*s/2); c.rotate(giro); c.translate(0, h*s/2); c.scale(sx*s, sy*s); c.drawImage(i, -cx, -base, w, h); c.restore(); }
+    const sec = tipo === 'secreta', i = sec ? secreta(nome) : IMG[tipo + nome], [w, h, cx, base] = M[sec ? 'comum' : tipo][nome], s = tam/CUBO; if (!i || (!sec && (!i.complete || !i.naturalWidth))) return;
+    c.save(); if (sec) { c.shadowColor = 'rgba(200,170,255,.95)'; c.shadowBlur = 26; }   /* contorno de luz: a caixa escura não some no fundo escuro */
+    c.translate(x, y - h*s/2); c.rotate(giro); c.translate(0, h*s/2); c.scale(sx*s, sy*s); c.drawImage(i, -cx, -base, w, h); c.restore(); }
   function sombra(c, x, y, rx, a = .4) { c.save(); c.fillStyle = `rgba(10,6,20,${a})`; c.beginPath(); c.ellipse(x, y - rx*.08, rx, rx*.22, 0, 0, 7); c.fill(); c.restore(); }
   function brilho(c, x, y, r, a, cor) { if (a <= 0) return; c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(x, y, 0, x, y, r);
     g.addColorStop(0, `rgba(${cor},${a})`); g.addColorStop(1, `rgba(${cor},0)`); c.fillStyle = g; c.fillRect(x - r, y - r, 2*r, 2*r); c.restore(); }
@@ -41,7 +50,7 @@ const Caixas = (() => {
     sombra(c, px, base, s*.5*v); peca(c, tipo, 'fechado', px, py, s, sx, sy); }
 
   // abrindo, k em segundos desde o toque. 0–0,66 três pulinhos cada vez maiores; 0,66–1,0 treme entreaberta; 1,0 estoura
-  // junto = vários lado a lado: sem os raios e com a tampa caindo mais perto
+  // junto = vários lado a lado: sem os raios e com a tampa voando para cima e sumindo
   const ESTOURO = 1.0;
   function abrindo(c, tipo, x, base, tam, k, junto) {
     const boca = base - tam*.6;
@@ -58,7 +67,7 @@ const Caixas = (() => {
       peca(c, tipo, 'corpo', x, base - Math.max(0, j)*tam*.14, tam, 1 - .16*j, 1 + .2*j);
       // a tampa voa girando, cai à direita, quica e para meio torta (vários juntos: sobe e encolhe até sumir)
       const y0 = base - (M[tipo].fechado[3] - M[tipo].tampa[3])/CUBO*tam, VOO = .72, u = cl(d/VOO);
-      if (junto) { if (u < .3) peca(c, tipo, 'tampa', x + tam*.2*u, y0 - tam*1.1*sai(u), tam*(1 - u/.3), 1, 1, u*4); }
+      if (junto) { if (u < .6) { c.save(); c.globalAlpha *= 1 - u/.6; peca(c, tipo, 'tampa', x + tam*.3*u, y0 - tam*1.2*sai(u), tam, 1, 1, u*3); c.restore(); } }
       else { const quique = d > VOO && d < VOO + .3 ? Math.sin((d - VOO)/.3*Math.PI)*tam*.1 : 0;
         peca(c, tipo, 'tampa', x + tam*.98*u, y0 + (base - y0)*u*u - Math.sin(u*Math.PI)*tam*.95 - quique, tam*(1 - .06*u), 1, 1, d < VOO ? u*(Math.PI*2 + .28) : .28); }
       if (d < .2 && !junto) { c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = `rgba(255,250,220,${1 - d/.2})`; c.lineWidth = tam*.08*(1 - d/.2); c.beginPath(); c.ellipse(x, boca, tam*(.3 + d*4), tam*(.2 + d*2.6), 0, 0, 7); c.stroke(); c.restore(); }
@@ -66,5 +75,10 @@ const Caixas = (() => {
       if (d < 1.3) { for (let i = 0; i < nf; i++) { const a = -Math.PI/2 + ((i*.618) % 1 - .5)*2.5, v = tam*(1.1 + (i*.37 % 1)*1.6), px = x + Math.cos(a)*v*d, py = boca + Math.sin(a)*v*d + tam*1.7*d*d;
         c.globalAlpha = cl(1.3 - d); faisca(c, px, py, tam*(.025 + (i % 3)*.014), ['#ffd23f', '#8fe6ff', '#ff9ae0', '#fff'][i % 4]); } c.globalAlpha = 1; } } }
 
-  return { parada, chegando, abrindo, ESTOURO, volta, sai };
+  // clarão da subida de raridade: raios na cor do novo caixote e um anel que abre; k de 0 a 1
+  function clarao(c, x, y, k, tipo, tam) { if (k <= 0 || k >= 1) return; c.save(); c.translate(x, y); c.globalCompositeOperation = 'lighter'; c.rotate(k*1.2);
+    c.fillStyle = `rgba(${LUZ[tipo]},${.5*(1 - k)})`; for (let i = 0; i < 14; i++) { c.rotate(Math.PI/7); c.beginPath(); c.moveTo(0, 0); c.lineTo(-tam*.11, -tam*2.3); c.lineTo(tam*.11, -tam*2.3); c.fill(); }
+    c.lineWidth = tam*.055*(1 - k); c.strokeStyle = `rgba(255,255,255,${.7*(1 - k)})`; c.beginPath(); c.arc(0, 0, tam*(.4 + 1.7*k), 0, 7); c.stroke(); c.restore(); }
+
+  return { parada, chegando, abrindo, clarao, TIPOS, ESTOURO, volta, sai };
 })();
