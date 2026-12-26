@@ -185,5 +185,35 @@ function principal(c, t, ent = 9) {
   if (ent > 4.6) brasas(c, t, 440, 250, 200);
   c.restore();
 }
-return { load:carregar, desenha:principal };
+// SAÍDA (toque na abertura): o logo dá um pulinho e um círculo de fogo, com o boitatá correndo na borda,
+// cobre a tela; a tela troca em TROCA e o círculo se abre de dentro para fora, já na tela nova.
+const TROCA = .62, FIM = 1.2;
+const salto = (s) => s < .16 ? 1 - .18 * Math.sin(s / .16 * Math.PI / 2) : .82 + .58 * voltar((s - .16) / .2); // escala do logo
+function boitataEmVolta(c, cx, cy, r, giro, esp) { // o boitatá entortado num arco, cabeça na frente
+  const i = P.voo, N = 72, comp = Math.min(r * Math.PI * 1.25, esp * i.width / i.height), arco = comp / r;
+  for (let n = 0; n < N; n++) {
+    const a0 = giro - arco * (1 - n / N), a1 = giro - arco * (1 - (n + 1) / N), x0 = n / N * i.width, x1 = (n + 1) / N * i.width;
+    const p = (a, d) => [cx + Math.cos(a) * (r + d), cy + Math.sin(a) * (r + d)];
+    tri(c, i, [x0, 0, x1, 0, x0, i.height], [...p(a0, esp / 2), ...p(a1, esp / 2), ...p(a0, -esp / 2)]);
+    tri(c, i, [x1, 0, x1, i.height, x0, i.height], [...p(a1, esp / 2), ...p(a1, -esp / 2), ...p(a0, -esp / 2)]);
+  }
+}
+// s = segundos desde o toque; (cx, cy) centro; R = raio que cobre a tela; area = [x0, y0, x1, y1]; u = unidade de tamanho
+function saida(c, s, cx, cy, R, area, u) {
+  const fecha = lim((s - .14) / (TROCA - .14 - .04)), abre = lim((s - TROCA - .06) / (FIM - TROCA - .06));
+  const r = abre > 0 ? R * abre * abre : R * fecha * fecha * (2 - fecha);
+  if (r <= 0 && abre <= 0 && fecha <= 0) return;
+  c.save();
+  if (s < TROCA + .06) { c.fillStyle = '#0d1230'; c.beginPath(); c.arc(cx, cy, Math.max(0, r), 0, 7); c.fill(); }
+  else { c.fillStyle = '#0d1230'; c.beginPath(); c.rect(area[0], area[1], area[2] - area[0], area[3] - area[1]); c.moveTo(cx + Math.max(0, r), cy); c.arc(cx, cy, Math.max(0, r), 0, 7, true); c.fill('evenodd'); }
+  const forte = s < TROCA ? 1 : 1 - abre;
+  if (r > 4 && forte > 0) {
+    c.globalCompositeOperation = 'lighter';
+    [[30, '255,90,20', .35], [14, '255,150,40', .7], [5, '255,230,150', 1]].forEach(([w, cor, a]) => { c.strokeStyle = `rgba(${cor},${a * forte})`; c.lineWidth = w * u; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.stroke(); });
+    c.globalCompositeOperation = 'source-over'; c.globalAlpha = forte;
+    boitataEmVolta(c, cx, cy, Math.max(30 * u, r), -2.2 + s * 6.5, Math.min(120 * u, 34 * u + r * .26));
+  }
+  c.restore();
+}
+return { load:carregar, desenha:principal, salto, saida, TROCA, FIM };
 })();

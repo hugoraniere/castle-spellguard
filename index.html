@@ -54,7 +54,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script src="campanha.js?v=4"></script>
 <script src="caixas.js?v=7"></script>
 <script src="fim.js?v=1"></script>
-<script src="logo.js?v=1"></script>
+<script src="logo.js?v=2"></script>
 <script>
 // o código fica no escopo global (sem função em volta) para que loja.js e outros arquivos enxerguem as mesmas constantes e funções
 const W = 1268, H = 712;                     // mundo = pixels do mapa do Gemini
@@ -2745,7 +2745,8 @@ function drawScreen() {
   if (UI.screen === 'title') {
     // abertura: a entrada animada do logo (logo.js). O quadro montado ocupa x 26..558 e y 68..589 de um quadro 600x600
     const e = Math.min(b.w / 620, (b.h - 70) / 525), ox = UW/2 - 292*e, oy = b.y + SP.sm - 68*e;
-    ctx.save(); ctx.translate(ox, oy); ctx.scale(e, e); Logo.desenha(ctx, t, t); ctx.restore();
+    const pulo = UI.saida != null ? Logo.salto(UI.saida) : 1;
+    ctx.save(); ctx.translate(ox + 292*e, oy + 330*e); ctx.scale(pulo, pulo); ctx.translate(-292*e, -330*e); ctx.scale(e, e); Logo.desenha(ctx, t, UI.saida != null ? 9 : t); ctx.restore();
     if (t > 4.6) reg('img', R(ox + 26*e, oy + 68*e, 532*e, 521*e), { label:'logo' });
     if (t > 1) { const a = cl((t - 1)/.4), g = ctx.createLinearGradient(0, UV[3] - 110, 0, UV[3]);
       g.addColorStop(0, 'rgba(14,10,30,0)'); g.addColorStop(1, `rgba(14,10,30,${.6*a})`); ctx.fillStyle = g; ctx.fillRect(UV[0], UV[3] - 110, UV[2] - UV[0], 110);
@@ -3275,7 +3276,8 @@ cv.addEventListener('pointerdown', e => {
   const px = e.clientX*DPR, py = e.clientY*DPR, ui = UIB.find(b => Math.abs(px - b.x) <= b.w/2 + 4*DPR && Math.abs(py - b.y) <= b.h/2 + 4*DPR);
   if (ui) { UI.semToque = false; ui.fn(); if (!UI.semToque) SFX.play('toque'); return; }
   if (tourToque(px, py, x, y)) return;
-  if (UI.screen === 'title') { if (UI.t > .4) { SFX.play('abertura'); if (FS.can && !FS.on() && matchMedia('(pointer:coarse)').matches) FS.pedir(); go('menu'); } return; }
+  if (UI.saida != null) return;   /* transição da abertura: os toques esperam */
+  if (UI.screen === 'title') { if (UI.t > .4) { SFX.play('abertura'); if (FS.can && !FS.on() && matchMedia('(pointer:coarse)').matches) FS.pedir(); UI.saida = 0; } return; }
   if (UI.screen !== 'game') return;
   if (!(S.end && S.end.t >= 0) && S.mode !== 'chance' && hit(BTN.sound)) { SFX.toggle(); SFX.play('toque'); return; }
   if (S.paused || S.mode === 'chance') return;
@@ -3363,11 +3365,16 @@ function somTela() { const g = UI.screen === 'game', V = SOMV;
   if (V.anim && !UI.saldoAnim) SFX.play('saldo'); V.anim = !!UI.saldoAnim && UI.saldoAnim.t >= 0;
   const f = g ? S.avisoFase : null; if (f && f !== V.fase && !/·/.test(f.titulo || '')) SFX.play(f.icone === 'lua' ? 'noite' : f.icone === 'neve' ? 'inverno' : 'verao'); V.fase = f; }
 window.__SOMV = SOMV;
+// saída da abertura: o círculo de fogo cobre a tela, troca para o saguão e se abre
+function saidaAbertura(dt) { if (UI.saida == null) return; UI.saida += dt; const b = screenBox(), cx = UW/2, cy = b.y + b.h*.46;
+  ctx.setTransform(UT); Logo.saida(ctx, UI.saida, cx, cy, Math.hypot(Math.max(cx - UV[0], UV[2] - cx), Math.max(cy - UV[1], UV[3] - cy)) + 30, UV, 1);
+  if (UI.screen === 'title' && UI.saida >= Logo.TROCA) go('menu');
+  if (UI.saida >= Logo.FIM) UI.saida = null; }
 // ---- laço ----
 let last = 0;
 function frame(ts) { const t = ts/1000, dt = Math.min(.05, last ? t - last : 0); last = t;
   UI.t += dt; tourVigia(); if (UI.screen === 'game' && !S.paused && !tourAtivo()) { const n = S.speed; for (let i = 0; i < n; i++) update(dt); ambiente(dt); }
-  somTela(); draw(); if (FPS) fpsMeter(ts); requestAnimationFrame(frame); }
+  somTela(); draw(); saidaAbertura(dt); if (FPS) fpsMeter(ts); requestAnimationFrame(frame); }
 const ambiente = dt => Ambiente.on && Ambiente.update(dt, { monstros: S.trolls.filter(t => alive(t) && !KIND[t.kind].voa).map(t => at(t.d)) });
 // ?fps na URL: mostra quadros por segundo e quanto do quadro vai para o cenário animado
 const FPS = /fps/.test(location.search + location.hash), FPSD = { n: 0, t0: 0, fps: 0, amb: 0 };
