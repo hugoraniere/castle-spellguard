@@ -40,13 +40,13 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
     { id:'dragaoVeneno', mon:'dragao',  ic:'ic_alqui',  txt:() => 'Derrube o dragão envenenado',            n:{ d:1 },  ok:e(torre('alqui'), viu('dragao')) },
     { id:'dragoesMira',  mon:'dragao',  ic:'ic_mira',   txt:n => `Derrube ${n} dragões com a Mira`,         n:{ d:2 },  ok:e(torre('mira'), viu('dragao')) },
     { id:'mulaGelo',     mon:'mula',    ic:'ic_gelo',   txt:() => 'Derrote a Mula sem cabeça congelada',    n:{ d:1 },  ok:e(torre('gelo'), viu('mula')) },
-    { id:'boitata',      mon:'boitata',                 txt:() => 'Derrote o Boitatá sem perder nenhuma torre', n:{ s:1 }, ok:viu('boitata') },
+    { id:'boitata',      mon:'boitata',                 txt:() => 'Vença o Boitatá sem perder torres', n:{ s:1 }, ok:viu('boitata') },
     // com limite: vale a onda alcançada cumprindo a regra
     { id:'poucasTorres', ic:'ic_obra',  tipo:'marca', txt:n => `Chegue à onda ${n} com no máximo 4 torres`,   n:{ d:8 },  ok:onda(8) },
     { id:'semMagia',     ic:'ic_raio',  tipo:'marca', apaga:true, txt:n => `Chegue à onda ${n} sem usar magias`, n:{ m:6 }, ok:e(onda(6), () => HAB_LIBERADAS.length > 0) },
     { id:'soFogo',       ic:'ic_fogo',  tipo:'marca', txt:n => `Chegue à onda ${n} só com torres de Fogo`,    n:{ d:8 },  ok:onda(8) },
-    { id:'semMelhorar',  ic:'ic_mago',  tipo:'marca', txt:n => `Chegue à onda ${n} sem melhorar nenhuma torre`, n:{ m:6 }, ok:onda(6) },
-    { id:'portao10',     ic:'coracao',  tipo:'marca', txt:n => `Chegue à onda ${n} sem dano no portão`,     n:{ s:10 }, ok:onda(10) },
+    { id:'semMelhorar',  ic:'ic_mago',  tipo:'marca', txt:n => `Chegue à onda ${n} sem melhorar torres`, n:{ m:6 }, ok:onda(6) },
+    { id:'portao10',     ic:'coracao',  tipo:'marca', txt:n => `Chegue à onda ${n} com o portão intacto`,     n:{ s:10 }, ok:onda(10) },
     // tempo e poderes
     { id:'raio3',       ic:'ic_raio',    txt:() => 'Acerte 3 monstros com um Raio só',          n:{ m:1 }, ok:hab('raio') },
     { id:'meteoro4',    ic:'ic_meteoro', txt:() => 'Derrote 4 monstros com uma Chuva de fogo',  n:{ d:1 }, ok:hab('meteoro') },
@@ -241,9 +241,9 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
     return [a, pick(r, M)].map(id => { const x = DESAFIOS.find(d => d.id === id); return id === 'so' ? { ...x, tipo:so, nome:f(x.nome), regra:f(x.regra), meta:{ ...x.meta, txt:f(x.meta.txt) } } : personaliza(x); }); }
   function infoFds(e = fds()) {
     if (e.tipo === 'torneio') { const [a, b] = regrasTorneio(e), n = e.vit + VIDAS - e.vidas + 1;
-      return { id:'torneio', fds:'torneio', ids:[a.id, b.id], partes:[a, b], tipo:a.tipo || b.tipo, nome:`${a.nome} + ${b.nome}`, regra:`${a.regra} · ${b.regra}`, ondas:ONDAS_TORNEIO, partida:n, forca:1 + TORNEIO_FORCA*e.vit, premio:premioTorneio(Math.min(e.vit, TORNEIO_PREMIO.length - 1)), meta:{ txt:'Vença as 5 ondas', ok:() => true } }; }
+      return { id:'torneio', fds:'torneio', ids:[a.id, b.id], partes:[a, b], tipo:a.tipo || b.tipo, nome:`${a.nome} + ${b.nome}`, regra:`${a.regra}. ${b.regra}`, ondas:ONDAS_TORNEIO, partida:n, forca:1 + TORNEIO_FORCA*e.vit, premio:premioTorneio(Math.min(e.vit, TORNEIO_PREMIO.length - 1)), meta:{ txt:'Vença as 5 ondas', ok:() => true } }; }
     const nv = Math.min(e.nivel, NIVEIS_CERCO.length - 1), N = NIVEIS_CERCO[nv];
-    return { id:'cerco', fds:'cerco', cerco:true, chefe:e.chefe, nome:e.nomeEvento, nivel:nv, nomeNivel:N.nome, forca:N.forca, regra:`Nível ${N.nome} · ${e.art} ${e.nomeChefe} vem nas ondas 4 e 6`, ondas:ONDAS_CERCO, premio:{ tipo:'essencia', v:N.cr }, meta:{ txt:'Vença as 6 ondas', ok:() => true } }; }
+    return { id:'cerco', fds:'cerco', cerco:true, chefe:e.chefe, nome:e.nomeEvento, nivel:nv, nomeNivel:N.nome, forca:N.forca, regra:`Nível ${N.nome}: ${e.art} ${e.nomeChefe} vem nas ondas 4 e 6`, ondas:ONDAS_CERCO, premio:{ tipo:'essencia', v:N.cr }, meta:{ txt:'Vença as 6 ondas', ok:() => true } }; }
   const fdsD = () => { const d = ativo(); return d && d.fds ? d : null; };
   function aplicarFds() { return aplicar(infoFds()); }
   // fim de uma partida do evento: vitória sobe a trilha (ou o nível) e paga; derrota tira uma vida

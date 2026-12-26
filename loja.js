@@ -340,7 +340,7 @@ function ofertasView(area, b) { const os = ofertasHoje(), rs = fileira(area, os.
     else { const q = o.tipo === 'brinde' ? o.qtd : o.p.qtd, dw = tx(`+${q}`, R(ib.x, dy, ib.w - 40, DL), 'valor', { box:ib, parent:true }); const dg = ex(dy + DL/2); moeda(o.tipo === 'brinde' ? 'es' : 'dm', cx + dg + dw/2 - 2 + (C ? 12 : 0), dy + DL/2, 17);
       reg('img', R(cx + dg + dw/2 - 19 + (C ? 12 : 0), dy + DL/2 - 17, 34, 34), { box:R(ib.x + dg, ib.y, ib.w, ib.h), label:'moeda', parent:true });
       if (o.pego) feito(br, o.tipo === 'brinde' ? 'Volta amanhã' : 'Comprado');
-      else if (o.tipo === 'brinde') { const f = btn3d(br, BT.verde, () => pegarBrinde(o), { box:ib, label:'pegar brinde', parent:true }); dlabel('Pegar', R(f.x + SP.sm, f.y, f.w - 2*SP.sm, f.h), 36, { box:f, parent:true }); }
+      else if (o.tipo === 'brinde') { const f = btn3d(br, BT.verde, () => pegarBrinde(o), { box:ib, label:'pegar brinde', parent:true }); dlabel('Receber', R(f.x + SP.sm, f.y, f.w - 2*SP.sm, f.h), 36, { box:f, parent:true }); }
       else { const f = btn3d(br, BT.verde, () => pedirPacote(o.p), { box:ib, label:'comprar pacote do dia', parent:true }); precoReais(o.p.preco, f); } }
     fita(o.fita, R(r.x + ex(r.y), r.y, r.w, r.h), b); }); EIXO = null; }
 // diamantes voando do centro até o saldo depois de fechar a recompensa
@@ -356,10 +356,10 @@ function modalLoja(b) { const m = UI.modal; m.t += 1/60; CARD_TX = false; UIB.le
   ctx.save(); ctx.translate(UW/2, b.y + b.h/2); ctx.scale(sc, sc); ctx.translate(-UW/2, -(b.y + b.h/2));
   const badge = { h:40, draw: (r, box) => { const s = 'Compra de teste'; ctx.font = `400 26px ${FD}`; const pw = ctx.measureText(s).width + 26*.24 + 2*SP.md, x = r.x + (r.w - pw)/2;
       pilulaD(x, r.y, pw, r.h); dlabel(s, R(x + SP.md, r.y, pw - 2*SP.md, r.h), 26, { fill:'#ffd23f', box, parent:true }); reg('img', R(x, r.y, pw, r.h), { box, label:'selo teste' }); } };
-  const corpo = { h:170, draw: (r, box) => { const is = 170, nm = p.oferta ? 'Saco da sorte' : p.nome; ctx.font = `${TIPO.sub.weight} ${TIPO.sub.size}px ${FF}`; const w1 = ctx.measureText(`diamantes · ${nm}`).width; ctx.font = `400 ${TIPO.num.size}px ${FD}`; const w2 = ctx.measureText(milhar(p.qtd)).width; ctx.font = `400 40px ${FD}`;
+  const corpo = { h:170, draw: (r, box) => { const is = 170, nm = p.oferta ? 'Saco da sorte' : p.nome; ctx.font = `${TIPO.sub.weight} ${TIPO.sub.size}px ${FF}`; const w1 = ctx.measureText(`diamantes, ${nm}`).width; ctx.font = `400 ${TIPO.num.size}px ${FD}`; const w2 = ctx.measureText(milhar(p.qtd)).width; ctx.font = `400 40px ${FD}`;
       const cw = Math.min(300, Math.max(w1, w2, ctx.measureText(`R$ ${reais(p.preco)}`).width) + 16), gx = r.x + (r.w - is - SP.lg - cw)/2; pacoteIcon(p.ic, gx + is/2, r.y + is/2, is*.92); reg('img', R(gx, r.y, is, is), { box, label:'ícone' });
       const x = gx + is + SP.lg; tx(milhar(p.qtd), R(x, r.y + 14, cw, tH('num')), 'num', { align:'left', box });
-      tx(`diamantes · ${nm}`, R(x, r.y + 14 + tH('num'), cw, tH('sub')), 'sub', { align:'left', box });
+      tx(`diamantes, ${nm}`, R(x, r.y + 14 + tH('num'), cw, tH('sub')), 'sub', { align:'left', box });
       dlabel(`R$ ${reais(p.preco)}`, R(x, r.y + 14 + tH('num') + tH('sub') + SP.xs, cw, 50), 40, { align:'left', fill:'#ffd23f', box }); } };
   const aviso = Para('É só um teste: nada é cobrado e nenhum dado é pedido.', 22, w - 2*SP.lg);
   const bts = m.tipo === 'pagando' ? T('Comprando…', 28) : Row([['Voltar', () => { UI.modal = null; }, BT.madeira], ['Confirmar teste', () => confirmarPacote(p), BT.amarelo]], 250, SP.md, 'confirma');

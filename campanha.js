@@ -125,8 +125,8 @@ function drawFases(b) { const N = PROG.FASES_CAP, c = UI.faseCap || 1, n0 = (c -
 
 // a fase escolhida, escrita em tinta no pé da página, com o Jogar à direita
 function lvInfo(q, n, c, b) { const f = PROG.infoFase(n), ab = lvAberta(n), y = q.y + q.h, bw = 250, tx = q.x + 94, tw = q.w - bw - SP.md - 94; icTraco(f.id, q.x + 40, y - 48, 64);
-  dlabel(`${n} · ${f.nome}`, R(tx, y - 108, tw, 42), 34, { align:'left', box:b, ...LV_TINTA });
-  label(`${f.ondas} ondas${f.chefe ? ' e chefão' : ''} · ${f.regra}`, R(tx, y - 61, tw, 30), 24, { align:'left', weight:700, ...LV_TINTA, box:b });
+  dlabel(`${n}. ${f.nome}`, R(tx, y - 108, tw, 42), 34, { align:'left', box:b, ...LV_TINTA });
+  label(`${f.ondas} ondas${f.chefe ? ' e chefão' : ''}. ${f.regra}`, R(tx, y - 61, tw, 30), 24, { align:'left', weight:700, ...LV_TINTA, box:b });
   label(`Meta: ${f.meta.txt.toLowerCase()}`, R(tx, y - 31, tw, 30), 24, { align:'left', weight:700, fill:'#8a3200', stroke:LV_TINTA.stroke, box:b });
   const r = R(q.x + q.w - bw, y - 88, bw, 82); if (ab) { const k = btn3d(r, BT.amarelo, () => jogarFase(n), { box:b, group:'jogarFase', label:'botão jogar fase' }); dlabel(lvEst(n) ? 'Jogar de novo' : 'Jogar', R(k.x, k.y, k.w, k.h), lvEst(n) ? 32 : 40, { box:b, parent:true }); return; }
   const falta = PROG.estCap(c) - PROG.totalEst(), k = btn3d(r, BT.cinza, null, { box:b }); dlabel(falta > 1 ? `Faltam ${falta} estrelas` : falta === 1 ? 'Falta 1 estrela' : `Vença a fase ${n - 1}`, R(k.x + SP.sm, k.y, k.w - 2*SP.sm, k.h), 24, { box:b, parent:true }); }

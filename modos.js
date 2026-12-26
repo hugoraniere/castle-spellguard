@@ -97,10 +97,10 @@ function modoBtn(r, b) { const m = modoAtual(); if (UI.fundoPedido !== m.fundo) 
 // ---- tela dos modos ----
 function fundoModos() { const [x0, y0, x1, y1] = UV, g = ctx.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, '#3a2a6e'); g.addColorStop(1, '#1c1440'); ctx.fillStyle = g; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
   ctx.save(); ctx.globalAlpha = .05; ctx.fillStyle = '#fff'; for (let a = x0 - 220; a < x1; a += 110) { ctx.beginPath(); ctx.moveTo(a + 150, y0); ctx.lineTo(a + 205, y0); ctx.lineTo(a + 55, y1); ctx.lineTo(a, y1); ctx.fill(); } ctx.restore(); }
-function laminas(e) { const lib = mapasLiberados(), onda = id => { const m = SAVE.get(id === 'campo' ? 'melhor' : 'melhor:' + id, null); return m && m.onda ? ` · onda ${m.onda}` : ''; }, L = [];
+function laminas(e) { const lib = mapasLiberados(), onda = id => { const m = SAVE.get(id === 'campo' ? 'melhor' : 'melhor:' + id, null); return m && m.onda ? `, onda ${m.onda}` : ''; }, L = [];
   if (eventoVivo(e)) { const c = e.tipo === 'cerco', nm = c ? [`Cerco d${e.art}`, e.nomeChefe] : ['Torneio', 'da escola']; L.push({ k:'evento', arte:c ? chefeArte(e.chefe) : 'torneio', w:250, nm, sub:`Acaba em ${tempoCurto(e.ms)}`, ouro:true }); }
-  MAPA_ORDEM.forEach((id, i) => { if (i === 1) L.push({ k:'campanha', arte:'campanha', w:262, nm:['Campanha'], sub:`Fase ${PROG.faseAtual()} · ${PROG.totalEst()} estrelas` });   /* a Campanha fica entre os dois mapas */
-    const ab = lib.includes(id); L.push({ k:id, arte:id, w:i ? 320 : 248, nm:['Sobrevivência'], sub:ab ? MAPAS[id].nome + onda(id) : `${MAPAS[id].nome} · abre na onda ${MAPAS[id].libera.onda}`, fechado:!ab }); });
+  MAPA_ORDEM.forEach((id, i) => { if (i === 1) L.push({ k:'campanha', arte:'campanha', w:262, nm:['Campanha'], sub:`Fase ${PROG.faseAtual()}, ${PROG.totalEst()} estrelas` });   /* a Campanha fica entre os dois mapas */
+    const ab = lib.includes(id); L.push({ k:id, arte:id, w:i ? 320 : 248, nm:['Sobrevivência'], sub:ab ? MAPAS[id].nome + onda(id) : `${MAPAS[id].nome}: abre na onda ${MAPAS[id].libera.onda}`, fechado:!ab }); });
   if (L[0].k !== 'evento') L[0].w += 48; return L; }
 function drawModos(b) { const fq = Math.min(4, Math.max(0, (UI.t - (UI.modosT || 0))*60)); UI.modosT = UI.t;   /* quadros de 1/60 s desde o último desenho: a faixa anda igual em 60 e 120 Hz */
   const y0 = b.y + TB + 10, y1 = UV[3], H = y1 - y0, q = Math.max(.9, Math.min(1.6, H/480)), D = H*.171, e = PROG.fds(), at = modoAtual().chave, X0 = UV[0], X1 = UV[2];
@@ -133,7 +133,7 @@ function drawModos(b) { const fq = Math.min(4, Math.max(0, (UI.t - (UI.modosT ||
     arteForma(pts, A.im && A.im.width ? A.im : null, A.foco, A.c, { veu:.66, sombra:true, fechado:!hoje, borda:!hoje ? 'rgba(217,208,234,.45)' : UI.modosConf === 'desafio' ? '#ffd23f' : at === 'desafio' ? '#ffffff' : null, lb:hoje ? 10 : 5 });
     if (hoje) { const w = seloModo('essencia', `x${PROG.MULT}`, px(a1, y + 34) + 18, y + 14, bb); seloModo('relogio', `${hs}h`, px(a1, y + 34) + 18 + w + 8, y + 14, bb); const n = PROG.melhorHoje(); if (n) stars3(px(a1 + W1, y + h2 - 30) - 62, y + h2 - 31, n, 13, 32); else if (PROG.novo()) { ctx.font = `700 26px ${FT}`; seloModo('essencia', `+${PROG.PRIMEIRA}`, px(a1 + W1, y + h2 - 30) - 76 - ctx.measureText(`+${PROG.PRIMEIRA}`).width, y + h2 - 52, bb); } }   /* nunca venceu este desafio: o prêmio da primeira vitória */
     else cadeadoM(px(a1 + W1/2, y + h2*.38), y + h2*.36, 2.2);
-    nomeM(d.nome, tx + 4, y + h2 - 68, W1 - 60, 36, bb, 'left'); subM(hoje ? (UI.modosConf === 'desafio' ? 'Toque de novo' : 'Desafio do dia') : `Amanhã · abre em ${hs}h`, tx, y + h2 - 30, W1 - 60, 25, bb, 'left');
+    nomeM(d.nome, tx + 4, y + h2 - 68, W1 - 60, 36, bb, 'left'); subM(hoje ? (UI.modosConf === 'desafio' ? 'Toque de novo' : 'Desafio do dia') : `Amanhã, abre em ${hs}h`, tx, y + h2 - 30, W1 - 60, 25, bb, 'left');
     toque(a1, W1, y, y + h2, hoje ? () => escolherModo('desafio') : () => { UI.modosMsg = `Este desafio abre em ${hs}h`; UI.semToque = true; SFX.play('nega'); }, hoje ? 'cartão desafio' : 'cartão amanhã'); };
   if (tela(a1, W1)) { cartao(des, ya, true); cartao(am, ya + h2 + G, false); }
   if (tela(a2, W2)) { const v = eventoVivo(e) || e.aberto, cerco = v ? e.tipo !== 'cerco' : e.tipo === 'cerco', ch = v ? e.proxChefe : e.chefe, [n1, n2] = cerco ? [`Cerco d${v ? e.proxArt : e.art}`, v ? e.proxNomeChefe : e.nomeChefe] : ['Torneio', 'da escola'], arte = cerco ? chefeArte(ch) : 'torneio', A = MODO_ARTE[arte], cx = y => px(a2 + W2/2, y), bico = 34;

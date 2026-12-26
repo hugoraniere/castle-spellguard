@@ -25,7 +25,7 @@ const TOUR_PASSOS = {
     { titulo:'Essência e diamantes', texto:'Você ganha essência jogando e, às vezes, diamantes. Seu saldo fica sempre aqui.', alvo:() => tourReg('saldo (comprar diamantes)') },
     { titulo:'Trilha do mago', texto:'Jogar dá experiência. Cada nível da trilha libera um prêmio.', alvo:() => tourReg('trilha') },
     { titulo:'Loja', texto:'Use essência ou diamantes em torres, poderes e melhorias que ficam para sempre.', alvo:() => tourReg('botão Loja') },
-    { titulo:'Missões', texto:'Todo dia tem missão nova. Complete e volte aqui para pegar o prêmio.', alvo:() => tourReg('botão Missões') },
+    { titulo:'Missões', texto:'Todo dia tem missão nova. Complete e volte aqui para receber o prêmio.', alvo:() => tourReg('botão Missões') },
     { titulo:'Placar e Catálogo', texto:'No Placar ficam seus recordes. No Catálogo, o ponto fraco dos monstros.', alvo:() => tourReg('botão Placar', 'botão Catálogo') },
     { titulo:'Modo de jogo', texto:'Aqui você escolhe como quer jogar. A Sobrevivência é ótima para começar.', alvo:() => tourReg('botão modo') },
     { titulo:'Tudo pronto!', texto:() => `Agora toque em ${emPartida() ? 'Continuar' : 'Jogar'} e defenda o castelo.`, alvo:() => tourReg('botão Jogar'), acao:true, sair:'Depois', toque:() => { tourFim(); jogarAgora(); } }],
