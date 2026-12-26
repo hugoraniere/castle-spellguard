@@ -24,7 +24,7 @@ async function load(base = 'assets/inimigos/') {
   const POSES_SACI = ['c', 'a', 'h'].flatMap(k => Object.keys(SP[k]).map(v => 'saci_' + k + '_' + v));
   const names = ['aranha34', ...Object.keys(GN).map(n => /^(gnomo\d|cura)_/.test(n) ? n : 'gnomo_' + n), 'gnomo_perna_f', 'gnomo_perna_t', ...Object.keys(DR).flatMap(v => [0, 1, 2, 3, 's0', 's1', 's2'].map(k => 'dragao34_' + v + '_' + k)),
     ...Object.keys(SA).map(n => 'saci_' + n), ...POSES_SACI, ...Object.keys(JB).map(n => 'jabuti34_' + n)];
-  await Promise.all(names.map(async n => { IMG[n] = await loadImg(base + n + '.png?v=8'); IMG[n + '_w'] = white(IMG[n]); }));
+  await Promise.all(names.map(async n => { IMG[n] = await loadImg(base + n + '.png?v=9'); IMG[n + '_w'] = white(IMG[n]); }));
   for (const n of names.filter(n => n.startsWith('saci_'))) { IMG[n] = contorno(vivo(IMG[n]), SACI_TRACO, '#1e140c'); IMG[n + '_w'] = white(IMG[n]); IMG[n + '_w'].pad = IMG[n].pad; }
   for (const t of [2, 3]) for (const n of names.filter(n => n === 'aranha34')) { IMG[n + '_t' + t] = recolor(IMG[n], AR_TIER[t]); IMG[n + '_t' + t + '_w'] = IMG[n + '_w']; }
   for (const n of names.filter(n => n.startsWith('dragao34'))) { IMG[n] = contorno(IMG[n], 4, '#2a0d06'); IMG[n + '_w'] = white(IMG[n]); IMG[n].pad = IMG[n + '_w'].pad = 4; }   // contorno grosso: lê no celular
