@@ -539,7 +539,15 @@ const recorde = () => SAVE.get(KM('melhor'), {}).onda || 0;
 function go(s) { UI.screen = s; UI.t = 0; }
 // configurações do jogador (ficam salvas no aparelho): som fica no SFX; o cenário animado pode ser desligado para deixar o jogo mais leve
 const AJUSTE = { cenario: SAVE.get('cenario', true), volta: 'menu' };
-function ajustes(de) { AJUSTE.volta = de; go('ajustes'); }
+function ajustes(de) { AJUSTE.volta = de; DEBUG.aberto = false; go('ajustes'); }
+// DEBUG para testar o jogo (Hugo, 26/12): 5 toques no título "Configurações" abrem; o voltar fecha. O jogador comum não vê; a versão das lojas desliga (copiar-jogo.mjs).
+const DEBUG_MENU = true;
+const DEBUG = { n:0, t:0, confirma:0, aberto:false };
+function debugToque() { const t = performance.now(); DEBUG.n = t - DEBUG.t < 1500 ? DEBUG.n + 1 : 1; DEBUG.t = t; if (DEBUG.n < 5) return; DEBUG.n = 0; DEBUG.aberto = true; DEBUG.confirma = 0; SFX.play('brilho', { vary:0 }); }
+// zera o progresso deste aparelho; som e cenário ficam. No teste dos bichos, só a cópia do teste é apagada.
+function zerarConta() { const pre = 'spellguard-' + (Bichos.ON ? 'bichos-' : ''), fica = ['som', 'cenario'].map(k => pre + k);
+  try { Object.keys(localStorage).filter(k => k.startsWith(pre) && !fica.includes(k)).forEach(k => localStorage.removeItem(k)); sessionStorage.removeItem('spellguard-saguao'); } catch (e) {}
+  location.reload(); }
 // política de privacidade: no site abre em outra aba; no app (Capacitor) abre o navegador do aparelho
 const PRIVACIDADE = 'https://hugoraniere.github.io/castle-spellguard/privacidade.html';
 function abrirPrivacidade() { if (window.Capacitor?.isNativePlatform?.()) { location.href = PRIVACIDADE; return; }
@@ -2732,7 +2740,14 @@ function drawScreen() {
       label(nome, R(r.x, r.y, r.w - bw - SP.md, BH), 32, { align:'left', box });
       btn(on ? 'Ligado' : 'Desligado', R(r.x + r.w - bw, r.y, bw, BH), fn, { group:'ajustes', box, cor: on ? BT.verde : ['#6e6a77', '#5d5966', '#46434d'] }); } });
     const chave = v => { UI.semToque = true; SFX.play(v ? 'liga' : 'desliga'); };   // som de chave no lugar do toque
-    panel = Scroll(680, [opcao('Música', SFX.musicaOn, () => { SFX.setMusica(!SFX.musicaOn); chave(SFX.musicaOn); }),
+    const acao = (nome, txt, fn, cor) => ({ h:BH, draw: (r, box) => { const bw = 220; label(nome, R(r.x, r.y, r.w - bw - SP.md, BH), 32, { align:'left', box });
+      btn(txt, R(r.x + r.w - bw, r.y, bw, BH), fn, { group:'debug', box, cor }); } });
+    const confirmando = performance.now() < DEBUG.confirma;   // zerar pede um segundo toque em até 3 s
+    const debug = [
+      acao(`Diamantes: ${fmtSaldo(cristais())}`, '+1000', () => { darDiamante(1000); lojaSync(); SFX.play('moedas'); }, BT.verde),
+      acao(confirmando ? 'Apaga todo o progresso' : 'Conta deste aparelho', confirmando ? 'Confirmar' : 'Zerar conta', () => { if (performance.now() < DEBUG.confirma) zerarConta(); else DEBUG.confirma = performance.now() + 3000; }, ['#e05a4a', '#c23b30', '#8f231d']),
+    ];
+    panel = Scroll(680, DEBUG.aberto ? debug : [opcao('Música', SFX.musicaOn, () => { SFX.setMusica(!SFX.musicaOn); chave(SFX.musicaOn); }),
       opcao('Efeitos', SFX.efeitosOn, () => { SFX.setEfeitos(!SFX.efeitosOn); chave(SFX.efeitosOn); }),
       opcao('Cenário animado', AJUSTE.cenario, () => { AJUSTE.cenario = Ambiente.on = !AJUSTE.cenario; SAVE.set('cenario', AJUSTE.cenario); chave(AJUSTE.cenario); }),
       { h:Math.round(24*1.3) - SP.sm, draw: (r, box) => label('Desligue o cenário para o jogo ficar mais leve.', R(r.x, r.y - SP.sm, r.w, r.h + SP.sm), 24, { box, fill:'rgba(255,255,255,.78)', align:'left' }) },   /* a dica sobe e cola no Cenário */
@@ -2771,7 +2786,9 @@ function drawScreen() {
     const altH = k => stackH([abas, ...corpo(k)], SP.sm), sobra = Math.max(...ABAS_P.map(([, k]) => altH(k))) - altH(aba);   /* a caixa tem a altura da aba mais cheia: não pula (nem muda a inclinação) ao trocar de aba */
     panel = Scroll(680, [abas, ...corpo(aba), sobra > SP.sm && { h:sobra - SP.sm, draw: () => {} }].filter(Boolean), SP.sm);   /* vão no fim (não minH, que centraliza): as abas ficam no mesmo lugar */
   }
-  topo(b, { howto:'Como jogar', ajustes:'Configurações' }[UI.screen] || 'Placar', () => go(UI.screen === 'ajustes' ? AJUSTE.volta : 'menu'));
+  const emDebug = UI.screen === 'ajustes' && DEBUG.aberto;
+  topo(b, emDebug ? 'Debug' : { howto:'Como jogar', ajustes:'Configurações' }[UI.screen] || 'Placar', () => { if (emDebug) DEBUG.aberto = false; else go(UI.screen === 'ajustes' ? AJUSTE.volta : 'menu'); });
+  if (DEBUG_MENU && UI.screen === 'ajustes' && !emDebug) addHit(b.x + TB + SP.sm + 150, b.y + TB/2, 300, TB, debugToque);
   panel.draw(R(b.x, b.y + TB + SP.md, b.w, panel.h));   /* mesma caixa nas duas telas: não pula ao trocar */
 }
 
