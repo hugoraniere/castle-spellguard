@@ -48,6 +48,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script src="loja.js?v=2"></script>
 <script src="modos.js?v=1"></script>
 <script src="tour.js?v=1"></script>
+<script src="campanha.js?v=1"></script>
 <script>
 // o código fica no escopo global (sem função em volta) para que loja.js e outros arquivos enxerguem as mesmas constantes e funções
 const W = 1268, H = 712;                     // mundo = pixels do mapa do Gemini
@@ -546,7 +547,7 @@ function jogarFds() { const e = PROG.fds(); if (!e.aberto || e.acabou) { abrirFd
   const rg = x => `${x.nome}: ${x.regra[0].toLowerCase()}${x.regra.slice(1)}`;   /* torneio: uma linha por regra, com o nome, como no painel do evento */
   avisar({ tipo:'desafio', text: d.cerco ? `${d.nome} · ${d.nomeNivel}` : `Torneio · valendo a vitória ${e.vit + 1}`, sub: d.cerco ? `${d.ondas} ondas · o chefão vem nas ondas 4 e 6` : rg(d.partes[0]), sub2: !d.cerco && d.partes[1] && rg(d.partes[1]), meta: d.cerco ? `${vidas} · cada derrota tira uma` : `${d.ondas} ondas · ${vidas} · cada derrota tira uma` }); }
 function abrirFds() { go('fds'); }
-function abrirFases(n = PROG.faseAtual()) { UI.faseSel = n; UI.faseCap = Math.ceil(n/PROG.FASES_CAP); go('fases'); }
+function abrirFases(n = PROG.faseAtual()) { LV.prog = null; UI.faseSel = n; UI.faseCap = Math.ceil(n/PROG.FASES_CAP); go('fases'); }
 // o jogo não tem fim: termina quando o portão cai. A partida entra sozinha no placar (as 5 maiores pontuações).
 // a missão do placar do fim: a que andou nesta partida (completa primeiro, depois a mais adiantada); sem nenhuma, a mais perto de acabar
 function missaoFim() { const ini = S.missIni || {}, L = PROG.missoes(), k = x => x.n/x.max;
@@ -1754,8 +1755,8 @@ function drawHUD() { if (S.end && S.end.t >= 0) return;   /* placar do fim: vida
 // cor de cada nível (fácil, média, difícil, da semana): só na faixa e no nome do nível; azul fica só para o cristal
 const NIVEL_M = { f:{ nome:'Fácil', cor:'#5fd36b' }, m:{ nome:'Média', cor:'#ff9f2e' }, d:{ nome:'Difícil', cor:'#b67cff' }, s:{ nome:'Da semana', cor:'#ffd23f' } };
 // arte da missão: retrato do monstro com o ícone do efeito no canto, ou só o ícone
-function artMissao(m, cx, cy, s) { const ret = m.mon && bestRetrato(m.mon);
-  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, s*.68, 0, 7); ctx.fillStyle = 'rgba(233,220,192,.30)'; ctx.fill(); ctx.restore();   /* disco claro: arte escura (aranha) não some no cartão escuro */
+function artMissao(m, cx, cy, s, semDisco) { const ret = m.mon && bestRetrato(m.mon);
+  if (!semDisco) { ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, s*.68, 0, 7); ctx.fillStyle = 'rgba(233,220,192,.30)'; ctx.fill(); ctx.restore(); }   /* disco claro: arte escura (aranha) não some no cartão escuro */
   if (ret && ret.c) { const c = ret.c, f = ret.fit || { x:0, y:0, w:c.width, h:c.height }, q = s*1.2/Math.max(f.w, f.h);   /* o retrato tem folga em volta: um pouco maior que o ícone */
     ctx.save(); ctx.shadowColor = 'rgba(255,236,200,.95)'; ctx.shadowBlur = Math.max(3, s*.07); for (let j = 0; j < 2; j++) ctx.drawImage(c, cx - (f.x + f.w/2)*q, cy - (f.y + f.h/2)*q, c.width*q, c.height*q); ctx.restore();   /* contorno claro: monstro escuro (aranha) lê no fundo escuro */
     if (m.ic && IM[m.ic]) iconFit(m.ic, cx + s*.42, cy + s*.3, s*.5); return; }
@@ -2404,55 +2405,6 @@ function drawSaguao(b) { const t = UI.t, zoom = 1.03 + .02*Math.sin(t*.35), Q = 
   { const baixo = !(py >= b.y + TB + SP.sm) && PROG.presentes(), my = b.y + b.h - 2*Q - gap - SP.md - 64 - (baixo ? 64 + SP.md : 0); montarBtn(R(b.x, my, 2*Q + gap, 64), b);   /* 64: 44 px de toque no celular pequeno */
     if (mapasLiberados().length > 1 && !MAPAS[modoAtual().chave]) { const ym = (podeMontar() ? my : baixo ? my + 64 : b.y + b.h - 2*Q - gap) - SP.md - AH; mapaCard(R(b.x, Math.max(b.y + TB + SP.sm, ym), 2*Q + gap, AH), b); } } }   /* mapa (com o pântano aberto): na coluna da esquerda, em cima do botão de poderes (ou dos atalhos) */   /* build: botão em cima dos atalhos, só quando há mais de 4 torres ou de 3 poderes */
 
-// ---- mapa de fases: 10 por capítulo num caminho; a escolhida mostra o traço, as ondas e a meta embaixo, com o botão de jogar ----
-const TRACO_ARTE = { pressa:{ ic:'relogio' }, noite:{ ic:'lua' }, enxame:{ mon:MP.enxame ? MP.enxame.mon : 'aranha' }, pobre:{ ic:'moeda' }, inverno:{ ic:'ic_gelo' }, neblina:{ nuvem:true }, meteoros:{ ic:'ic_meteoro' }, descanso:{ ic:'relogio' } };
-function nuvemV(x, y, s) { ctx.save(); ctx.fillStyle = '#e9e4f2'; ctx.strokeStyle = '#2a2140'; ctx.lineWidth = Math.max(2, s*.07); ctx.beginPath();   /* neblina: nuvem desenhada (não há ícone pronto) */
-  for (const [dx, dy, r] of [[-.2, .07, .15], [0, -.06, .2], [.2, .07, .14], [-.08, .13, .13], [.09, .13, .13]]) { ctx.moveTo(x + (dx + r)*s, y + dy*s); ctx.arc(x + dx*s, y + dy*s, r*s, 0, 7); }
-  ctx.stroke(); ctx.fill(); ctx.restore(); }
-function icTraco(id, x, y, s) { const a = TRACO_ARTE[id] || {}; ctx.save(); ctx.beginPath(); ctx.arc(x, y, s*.62, 0, 7); ctx.fillStyle = '#17112a'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(233,220,192,.85)'; ctx.stroke(); ctx.restore();
-  if (a.nuvem) nuvemV(x, y + s*.02, s*1.05); else if (a.ic === 'relogio') relogio(x, y, s*.42); else if (a.ic === 'moeda') moedasV(x, y, s);
-  else artMissao(a, x, y, s*({ lua:.78, ic_gelo:.72, ic_meteoro:.72 }[a.ic] || .82)); }
-function moedasV(x, y, s) { const r = s*.44; ctx.save(); ctx.lineWidth = Math.max(2, s*.07); ctx.strokeStyle = '#2a1a05';   /* moeda grande desenhada (a do HUD vira bolinha neste tamanho): aro, miolo mais escuro e brilho */
-  ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = '#ffd23f'; ctx.fill(); ctx.stroke();
-  ctx.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI/2 + k*Math.PI/5, q = k % 2 ? r*.3 : r*.68; ctx.lineTo(x + Math.cos(a)*q, y + Math.sin(a)*q); } ctx.closePath(); ctx.fillStyle = '#7a4a08'; ctx.fill();   /* estrela cunhada no miolo */
-  ctx.beginPath(); ctx.arc(x, y, r*.8, Math.PI*1.1, Math.PI*1.45); ctx.strokeStyle = '#fff6c8'; ctx.lineWidth = Math.max(1.5, s*.05); ctx.stroke(); ctx.restore(); }
-function retratoChefe(cap, x, y, s, ab) { ctx.save(); if (!ab) ctx.filter = 'grayscale(1) brightness(.95)'; artMissao({ mon:CHEFE[(cap - 1) % 3] }, x, y, s); ctx.restore(); }   /* trancado: cinza claro, igual em todo capítulo e no painel */
-function setaCap(x, y, dir, fn, b) { const AW = TB, sx = x + AW/2; ctx.save(); ctx.translate(sx, y); ctx.transform(1, 0, TORTO, 1, 0, 0); ctx.beginPath(); ctx.roundRect(-AW*.4, -AW*.4, AW*.8, AW*.8, 6); ctx.fillStyle = PRETO; ctx.fill(); ctx.restore();
-  ctx.save(); ctx.translate(sx, y); ctx.scale(dir, 1); ctx.beginPath(); ctx.moveTo(-6, -11); ctx.lineTo(8, 0); ctx.lineTo(-6, 11); ctx.closePath(); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.restore();
-  reg('btn', R(x, y - AW/2, AW, AW), { box:b, group:'seta', hit:true, label:'botão seta' }); addHit(sx, y, AW, AW, fn); }
-function drawFases(b) { const N = PROG.FASES_CAP, c = UI.faseCap || 1, n0 = (c - 1)*N, aberto = PROG.capAberto(c), capMax = Math.ceil(PROG.faseAtual()/N) + 1;
-  if (!(UI.faseSel > n0 && UI.faseSel <= n0 + N)) UI.faseSel = Math.min(Math.max(PROG.faseAtual(), n0 + 1), n0 + N);
-  ctx.save(); ctx.fillStyle = 'rgba(14,10,30,.74)'; ctx.fillRect(UV[0], UV[1], UV[2] - UV[0], UV[3] - UV[1]); ctx.restore();   /* véu escuro: o caminho e as fases leem por cima do castelo */
-  topo(b, `Capítulo ${c}`, () => go('menu'));
-  const ec = Array.from({ length:N }, (_, i) => PROG.estFase(n0 + i + 1)).reduce((a, x) => a + x, 0), es = `${ec} de ${3*N}`;   /* estrelas do capítulo, no canto do topo */
-  ctx.font = `400 30px ${FD}`; const ew = ctx.measureText(es).width, ex = b.x + b.w - SP.md - ew; star(ex - 22, b.y + TB/2, 14); reg('img', R(ex - 37, b.y + TB/2 - 15, 30, 30), { box:b, label:'estrela do capítulo' });
-  dlabel(es, R(ex, b.y, ew + 4, TB), 30, { align:'left', box:b });
-  const PH = 132, py = b.y + b.h - PH, AW = TB, x0 = b.x + AW + 2*SP.md, x1 = b.x + b.w - AW - 2*SP.md, ya = b.y + TB + SP.md + 48, yb = py - SP.md - 66, ym = (ya + yb)/2;
-  const P = Array.from({ length:N }, (_, i) => [x0 + (x1 - x0)*(i + .5)/N, i % 2 ? ya : yb]);   /* zigue-zague: as fases sobem e descem pelo caminho */
-  ctx.save(); ctx.setLineDash([10, 9]); ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(233,220,192,.45)'; ctx.beginPath(); P.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); ctx.restore();
-  if (c > 1) setaCap(b.x, ym, -1, () => { UI.faseCap = c - 1; UI.faseSel = 0; }, b);
-  if (c < capMax) setaCap(b.x + b.w - AW, ym, 1, () => { UI.faseCap = c + 1; UI.faseSel = 0; }, b);
-  P.forEach(([x, y], i) => { const n = n0 + i + 1, f = PROG.infoFase(n), est = PROG.estFase(n), ab = PROG.faseAberta(n), sel = n === UI.faseSel, rr = f.chefe ? 38 : 32;
-    ctx.save(); if (sel) { ctx.beginPath(); ctx.arc(x, y, rr + 7, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fill(); }
-    ctx.beginPath(); ctx.arc(x, y, rr, 0, 7); ctx.fillStyle = !ab ? '#2a2733' : est ? '#3a2f63' : '#ffc928'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = !ab ? '#15131b' : est ? '#ffd23f' : '#8a5a00'; ctx.stroke(); ctx.restore();
-    if (f.chefe) retratoChefe(f.cap, x, y, 44, ab);
-    else dlabel(String(n), R(x - rr, y - rr, 2*rr, 2*rr), 30, ab ? (est ? { box:b, parent:true } : { box:b, parent:true, fill:'#5b3a0c', stroke:'#ffe9a0' }) : { box:b, parent:true, fill:'#b9b4c6', stroke:'#15131b' });
-    if (ab && !f.chefe) icTraco(f.id, i % 2 ? x + rr + 9 : x + rr + 35, i % 2 ? y - rr - 9 : y, 30);   /* selo solto do disco e do anel de escolha (rr + 7) nas duas fileiras */   /* embaixo, as linhas sobem dos dois lados: o selo vai ao lado */
-    if (ab && est) { ctx.save(); ctx.beginPath(); ctx.roundRect(x - 33, y + rr + 10, 66, 22, 11);   /* estrelas só nas vencidas: a atual não parece "vencida com zero" */ ctx.fillStyle = 'rgba(14,10,30,.9)'; ctx.fill(); ctx.restore();
-      for (let k = 0; k < 3; k++) { ctx.save(); if (k >= est) ctx.globalAlpha *= .4; star(x - 19 + 19*k, y + rr + 21, 9); ctx.restore(); } }
-    else if (!ab) { ctx.save(); ctx.translate(f.chefe ? x + rr + 22 : x, f.chefe ? y : i % 2 ? y - rr - 24 : y + rr + 27);   /* folga para o anel de escolha (rr + 7) */ ctx.scale(1.3, 1.3); cadeado(0, 2); ctx.restore(); }   /* trancada (chefão também): cadeado do lado sem linhas (em cima na fileira de cima), fora do anel de escolha */   /* trancada: cadeado embaixo, onde ficariam as estrelas */
-    reg('btn', R(x - rr, y - rr, 2*rr, 2*rr), { box:b, hit:true, label:'botão fase' }); addHit(x, y, 2*rr + 8, 2*rr + 8, () => { UI.faseSel = n; SFX.play('toque'); }); });
-  // painel da fase escolhida
-  const n = UI.faseSel, f = PROG.infoFase(n), ab = PROG.faseAberta(n), r = R(b.x, py, b.w, PH); painel(r);
-  const ax = r.x + SP.md + 48, bw = 230, tx = ax + 48 + SP.md, tw = r.x + r.w - bw - 2*SP.md - tx;
-  if (f.chefe) retratoChefe(f.cap, ax, r.y + PH/2, 64, ab); else icTraco(f.id, ax, r.y + PH/2, 64);
-  dlabel(`Fase ${n} · ${f.nome}`, R(tx, r.y + SP.sm, tw, 40), 32, { align:'left', box:b });
-  label(`${f.ondas} ondas${f.chefe ? ' e chefão no fim' : ''} · ${f.regra}`, R(tx, r.y + SP.sm + 42, tw, 30), 22, { align:'left', weight:600, fill:'#ffffff', stroke:'#1b1030', box:b });
-  label(`Meta: ${f.meta.txt.toLowerCase()}`, R(tx, r.y + SP.sm + 74, tw, 30), 22, { align:'left', weight:700, fill:'#ffd23f', stroke:'#1b1030', box:b });
-  const br = R(r.x + r.w - bw - SP.md, r.y + (PH - 72)/2, bw, 72);
-  if (ab) { const q = btn3d(br, BT.amarelo, () => jogarFase(n), { box:b, group:'jogarFase', label:'botão jogar fase' }); dlabel(PROG.estFase(n) ? 'Jogar de novo' : 'Jogar', R(q.x, q.y, q.w, q.h), 32, { box:b, parent:true }); }
-  else { const q = btn3d(br, BT.cinza, null, { box:b }); dlabel(!aberto ? (k => k > 1 ? `Faltam ${k} estrelas` : 'Falta 1 estrela')(PROG.estCap(c) - PROG.totalEst()) : `Vença a fase ${n - 1}`, R(q.x + SP.sm, q.y, q.w - 2*SP.sm, q.h), 24, { box:b, parent:true }); } }
-
 // montar defesa: todas as torres (ou poderes) em cartões, e o que vai para a partida numa bandeja no pé.
 // Estados: vai = colorido e ✓; seu, mas fora = a mesma cor mais calma e +; bloqueado = transparente e cadeado (sempre igual). A etiqueta verde com preço só aparece quando dá para comprar.
 const MB = { aba:'T', troca:null, compra:null, msg:null, pulo:null };
@@ -2650,7 +2602,7 @@ function drawPresente(b) { const P = UI.pres || (UI.pres = { p:null, t:0 }), t =
     dlabel(mais ? `Abrir o próximo (${PROG.presentes()})` : 'Pegar', R(f.x, f.y, f.w, f.h), 32, { box:b, parent:true }); } }
 
 function drawScreen() {
-  ctx.setTransform(UT); const t = UI.t, b = screenBox(); if (UI.screen === 'modos') { drawModos(b); return; }   /* tem fundo próprio */
+  ctx.setTransform(UT); const t = UI.t, b = screenBox(); if (UI.screen === 'modos') { drawModos(b); return; } if (UI.screen === 'fases') { drawFases(b); return; }   /* têm fundo próprio */
   drawCover(FUNDO_K && IM[FUNDO_K] ? FUNDO_K : 'abertura', 1.03 + .02*Math.sin(t*.35)); if (UI.screen !== 'title' && UI.screen !== 'menu') dimAll(.42); ctx.setTransform(UT); sparks(t);
   if (UI.screen === 'title') {
     const k = cl(t/.8), s = (t < .8 ? .5 + .5*backOut(k) : 1 + .012*Math.sin((t - .8)*2.2)), lw = Math.min(560, b.w, b.h*.28*IM.logo.width/IM.logo.height), lh = lw*IM.logo.height/IM.logo.width;   /* teto de altura: o logo novo é mais alto e cobria a cabeça do mago */
@@ -2663,7 +2615,6 @@ function drawScreen() {
     return; }
   if (UI.screen === 'menu') { drawSaguao(b); return; }   // saguão: menu principal vivo
   if (UI.screen === 'missoes') { drawMissoes(b); return; }
-  if (UI.screen === 'fases') { drawFases(b); return; }
   if (UI.screen === 'fds') { drawFds(b); return; }
   if (UI.screen === 'trilha') { drawTrilha(b); return; }
   if (UI.screen === 'presente') { drawPresente(b); return; }
