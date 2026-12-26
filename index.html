@@ -574,15 +574,19 @@ function abrirFases(n = PROG.faseAtual()) { LV.prog = null; UI.faseSel = n; UI.f
 function missaoFim() { const ini = S.missIni || {}, L = PROG.missoes(), k = x => x.n/x.max;
   const andou = L.filter(x => x.n > (ini[x.id] ?? 0)).sort((a, b) => (b.n >= b.max) - (a.n >= a.max) || k(b) - k(a))[0], m = andou || PROG.emAndamento(); if (!m) return null;
   return { txt:m.txt, n:Math.min(m.n, m.max), max:m.max, ok:m.n >= m.max, andou:!!andou }; }
-// frase de cultura ao vencer (docs/frases.md): uma por vitória, em ordem. Só domínio público ou ditado popular
+// frase de cultura ao vencer (docs/frases.md): uma por vitória, em ordem. Só domínio público, ditado popular ou verso nosso
 const FRASES = [['O sertanejo é, antes de tudo, um forte.', 'Euclides da Cunha, Os Sertões'], ['Água mole em pedra dura, tanto bate até que fura.', 'Ditado popular'],
   ['Viver é lutar.', 'Gonçalves Dias, Canção do Tamoio'], ['Ao vencedor, as batatas.', 'Machado de Assis, Quincas Borba'], ['A união faz a força.', 'Ditado popular'],
-  ['A praça é do povo, como o céu é do condor.', 'Castro Alves, O povo ao poder'], ['Canudos não se rendeu.', 'Euclides da Cunha, Os Sertões']];
+  ['A praça é do povo, como o céu é do condor.', 'Castro Alves, O povo ao poder'], ['Canudos não se rendeu.', 'Euclides da Cunha, Os Sertões'],
+  ['Fechou a porteira a vila, e o medo ficou de fora.', 'Cordel do jogo'], ['A vida é combate, que os fracos abate.', 'Gonçalves Dias, Canção do Tamoio'],
+  ['Panela, pilão e coragem: ninguém passou da porteira.', 'Cordel do jogo'], ['A Esperança não murcha, ela não cansa.', 'Augusto dos Anjos, A Esperança'],
+  ['Quem defende o que é seu  não conta quantos vieram.', 'Cordel do jogo']];   /* "Cordel do jogo": versos nossos, nunca atribuídos a autor real */
 function proximaFrase() { const n = SAVE.get('frase', 0); SAVE.set('frase', n + 1); return FRASES[n % FRASES.length]; }
 // a frase tem um momento só dela, antes do placar: enquanto E.frase existir o placar não começa; um toque segue
 function fimFrase(E) { const t = E.tf || 0, b = screenBox(), w = Math.min(820, b.w - 2*SP.lg), lh = 64, q = `“${E.frase[0]}”`;
-  let Q = lines(q, 52, w, 700); const v = q.indexOf(', ');   /* não coube numa linha: quebra na vírgula, se as duas metades couberem */
-  if (Q.length > 1 && v > 0) { const P = [q.slice(0, v + 1), q.slice(v + 2)]; if (P.every(l => lines(l, 52, w, 700).length === 1)) Q = P; }
+  let Q = lines(q, 52, w, 700);   /* não coube numa linha: quebra na pontuação (ou nos dois espaços do verso) mais perto do meio */
+  if (Q.length > 1) { const v = [...q.matchAll(/[,:;] |  /g)].map(m => m.index).sort((x, y) => Math.abs(x - q.length/2) - Math.abs(y - q.length/2))[0];
+    if (v !== undefined) { const P = [q.slice(0, v + 1).trim(), q.slice(v + 2)]; if (P.every(l => lines(l, 52, w, 700).length === 1)) Q = P; } }
   dimAll(.74*cl(t/.4));
   const col = [{ h:Q.length*lh, draw: r => Q.forEach((l, i) => label(l, R(r.x, r.y + i*lh, r.w, lh), 52, { fill:'#ffffff', stroke:'#1b1030', box:b })) },
     { h:40, draw: r => label(E.frase[1], r, 30, { fill:'#ffd23f', stroke:'#1b1030', box:b }) },
