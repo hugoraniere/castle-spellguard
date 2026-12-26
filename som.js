@@ -94,6 +94,18 @@ function receitas(Z) {
     pacote: () => { const b = mk(1.8); for (let i = 0; i < 26; i++) sino(b, rnd()*.8, 2500 + rnd()*2500, { vol:.18, dur:.12, d:.03, r:1.5 });
       [62, 66, 69, 74].forEach(m => sino(b, .5, nota(m + 12), { vol:.2, dur:1.3, d:.5, r:2, fm:1 })); return b; },
     estrela: () => { const b = mk(1.2); sino(b, 0, nota(84), { vol:.6, dur:1.1, d:.4, r:2, fm:1.4 }); sino(b, 0, nota(91), { vol:.25, dur:.9, d:.25, r:2 }); return b; },
+    // ---------------- fim de partida (fim.js) ----------------
+    fim_baque: () => { const b = mk(.5); tom(b, 0, .35, (t, k) => 150 - 105*k, { vol:.9, d:.2 }); ruido(b, 0, .18, { fc:(t, k) => 900 - 750*k, vol:.5, d:.08 }); return b; },
+    fim_pop: () => { const b = mk(.2); tom(b, 0, .1, (t, k) => 420 + 480*k, { vol:.8, d:.05 }); tom(b, 0, .05, 1260, { w:'tri', vol:.25 }); return b; },
+    fim_tic: () => { const b = mk(.12); tom(b, 0, .05, (t, k) => 1500 - 400*k, { w:'tri', vol:.7, d:.02 }); ruido(b, 0, .02, { fc:5000, modo:'bp', vol:.3 }); return b; },
+    fim_coracao: () => { const b = mk(.45); tom(b, 0, .14, (t, k) => 90 - 35*k, { vol:1, d:.08 }); tom(b, .18, .16, (t, k) => 80 - 30*k, { vol:.7, d:.09 }); return b; },
+    fim_acaba: () => { const b = mk(.6); tom(b, 0, .2, 392, { w:'tri', vol:.7, d:.12 }); tom(b, .16, .4, (t, k) => 262 - 42*k, { w:'tri', vol:.7, d:.22 }); return b; },
+    fim_restaura: () => { const b = mk(1.1); [262, 392, 523].forEach((f, i) => tom(b, i*.09, .2, f, { w:'tri', vol:.5, d:.12 })); tom(b, .27, .7, 784, { vol:.6, d:.35 }); tom(b, .27, .7, 1568, { vol:.2, d:.3 }); ruido(b, .2, .7, { fc:(t, k) => 3000 + 6000*k, modo:'bp', vol:.12, a:.1, d:.3 }); return b; },
+    fim_moeda: () => { const b = mk(.25); tom(b, 0, .08, 1760, { vol:.6, d:.04 }); tom(b, .04, .18, 2637, { vol:.5, d:.08 }); return b; },
+    fim_conta: () => { const b = mk(.08); tom(b, 0, .05, 880, { w:'tri', vol:.7, d:.025 }); return b; },
+    fim_carimbo: () => { const b = mk(.7); tom(b, 0, .12, (t, k) => 200 - 130*k, { vol:.9, d:.07 }); ruido(b, 0, .08, { fc:(t, k) => 2500 - 2000*k, modo:'bp', vol:.5 }); tom(b, .08, .5, 1319, { vol:.35, d:.25 }); tom(b, .14, .5, 1976, { vol:.25, d:.25 }); return b; },
+    fim_sobe: () => { const b = mk(.35); ruido(b, 0, .3, { fc:(t, k) => 500 + 3000*k, q:1.2, modo:'bp', vol:.8, a:.08, d:.12 }); return b; },
+    fim_vai: () => { const b = mk(.7); ruido(b, 0, .5, { fc:(t, k) => 300 + 4700*k, q:1, modo:'bp', vol:.7, a:.15, d:.2 }); tom(b, .1, .15, 523, { w:'tri', vol:.4 }); tom(b, .2, .4, 784, { w:'tri', vol:.5, d:.2 }); return b; },
     // ---------------- torres (os ataques vêm de gravações: FONTE) ----------------
     oleo: () => { const b = mk(1.1); ruido(b, 0, .25, { fc:(t, k) => 1200 - 800*k, q:.8, modo:'bp', vol:.7, a:.01, d:.1 }); ruido(b, .05, 1, { fc:4200, modo:'hp', vol:.25, a:.1, d:.45 });
       estalos(b, .1, .9, 30, { fc:3500, vol:.35 }); return b; },
@@ -246,6 +258,8 @@ const FONTE = { zap:'s_mago', gelo:'s_gelo', fogo_acerto:'s_fogo', besta:'s_best
   golpe_morte:'s_morte', moedas:'s_moedas', cura:'s_cura', martelo:'s_martelo' };
 const DEF = {
   // interface (fora da partida)
+  fim_baque:{ vol:.6, vary:0 }, fim_pop:{ vol:.45, vary:0, gap:.03 }, fim_tic:{ vol:.4, vary:0 }, fim_coracao:{ vol:.7, vary:0 }, fim_acaba:{ vol:.45, vary:0 }, fim_restaura:{ vol:.5, vary:0 },
+  fim_moeda:{ vol:.3, gap:.04 }, fim_conta:{ vol:.22, vary:0, gap:.03 }, fim_carimbo:{ vol:.55, vary:0 }, fim_sobe:{ vol:.3, vary:0, gap:.03 }, fim_vai:{ vol:.5, vary:0 },
   toque:{ vol:.5, vary:.06 }, confirma:{ vol:.55 }, abrir:{ vol:.45, gap:.1 }, fechar:{ vol:.4, gap:.1 }, pagina:{ vol:.35, gap:.12 }, aba:{ vol:.6, gap:.08 },
   liga:{ vol:.6 }, desliga:{ vol:.6 }, abertura:{ vol:.6, vary:0 }, compra:{ vol:.6, vary:0 }, nega:{ vol:.55, vary:0 }, sem_ouro:{ vol:.55 }, tic:{ vol:.25, gap:.045, vary:.04, max:2 },
   saldo:{ vol:.45, vary:0 }, voo:{ vol:.5, vary:0 }, brinde:{ vol:.55, vary:0 }, pacote:{ vol:.6, vary:0 }, estrela:{ vol:.55, vary:0, gap:0 },

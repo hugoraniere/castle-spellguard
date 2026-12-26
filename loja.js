@@ -54,6 +54,7 @@ const PARTIDAS_NIVEL = [0, 20, 50];
 const faltaPartidas = it => it.hab ? Math.max(0, (PARTIDAS_NIVEL[lojaLv(it.id)] || 0) - SAVE.get('partidas', 0)) : 0;
 /* TESTE: true libera as 4 habilidades sem comprar (só para esta versão de teste; no jogo final fica false) */
 const TESTE_LIBERAR = false;   // true só no artifact de teste: libera as 4 habilidades sem comprar
+const VENDE_DIAMANTES = true;   // pacotes pagos; a versão das lojas desliga (app/copiar-jogo.mjs)
 const DEBUG_DIAMANTES = false;  // botão DEBUG "+50" perto do saldo (menu e loja); desligado em 25/12 a pedido do Hugo. true só para testar na sua máquina, sem publicar
 const VAGAS = 3;   // quantos poderes o jogador leva para a partida (etapa 2 da evolução)
 const habPosse = () => LOJA.filter(it => it.hab && (TESTE_LIBERAR || lojaLv(it.id))).map(it => it.hab);
@@ -375,7 +376,7 @@ function premioView(b, m) { const t = m.t, cx = UW/2, cy = b.y + b.h*.4, s = 210
   reg('img', R(cx - 105, cy - 105, 210, 210), { box:b, label:'prêmio' });
   const ty = cy + 105 + SP.sm;
   if (t > .25) { ctx.save(); ctx.globalAlpha = cl((t - .25)/.2);
-    ctx.save(); ctx.globalAlpha *= .75; ctx.beginPath(); ctx.roundRect(UW/2 - 300, ty - SP.xs, 600, 80 + 42 + 2*SP.xs, 24); ctx.fillStyle = '#0e0a1e'; ctx.fill(); ctx.restore();   /* faixa atrás do texto: nada do fundo compete */
+    ctx.save(); ctx.translate(UW/2, ty + 61); ctx.scale(1, .3); const sb = ctx.createRadialGradient(0, 0, 0, 0, 0, 380); sb.addColorStop(0, 'rgba(14,10,30,.85)'); sb.addColorStop(.6, 'rgba(14,10,30,.6)'); sb.addColorStop(1, 'rgba(14,10,30,0)'); ctx.fillStyle = sb; ctx.beginPath(); ctx.arc(0, 0, 380, 0, 7); ctx.fill(); ctx.restore();   /* sombra esfumada atrás do texto: sem corte reto nos raios */
     if (m.qtd) { const n = Math.round(m.qtd*ease(cl((t - .25)/.6))); dlabel(`+${milhar(n)}`, R(b.x, ty, b.w, 80), 64, { fill:'#ffd23f', box:b }); dlabel(m.es ? 'de essência' : 'diamantes', R(b.x, ty + 80, b.w, 42), 32, { box:b }); }
     else { dlabel(m.it.nome, R(b.x, ty, b.w, 66), 52, { fill:'#ffd23f', box:b }); dlabel(m.it.preco.length > 1 && !(m.nivel === 1 && foraBuild(m.it)) ? `Nível ${m.nivel}!` : (foraBuild(m.it) ? 'Vagas cheias: troque em Montar build' : m.it.hab ? 'Magia liberada!' : m.it.aba === 0 ? 'Torre liberada!' : 'Liberado!'), R(b.x, ty + 66, b.w, 42), 32, { box:b }); }
     ctx.restore(); }
