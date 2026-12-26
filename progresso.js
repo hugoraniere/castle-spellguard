@@ -22,12 +22,12 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
   const e = (...f) => () => f.every(g => g());
   const POOL = [
     // as de sempre: viram as fáceis (e as médias/difíceis quando falta opção no começo do jogo)
-    { id:'mortes',    ic:'espadas',  txt:n => `Derrote ${n} monstros`,                 n:{ f:40, m:60, d:90 } },
-    { id:'ondas',     ic:'m_onda', txt:n => `Vença ${n} ondas`,                      n:{ f:8, m:12, d:16 } },
+    { id:'mortes',    ic:'espadas',  txt:n => `Derrote ${n} monstros`,                 n:{ f:40, m:60, d:90, s:500 } },
+    { id:'ondas',     ic:'m_onda', txt:n => `Vença ${n} ondas`,                      n:{ f:8, m:12, d:16, s:60 } },
     { id:'fogo',      ic:'ic_fogo',  txt:n => `Queime ${n} monstros`,       n:{ f:15, m:25 } },
     { id:'magias',    ic:'ic_raio',  txt:n => `Use ${n} magias`,                       n:{ f:3, m:5 }, ok:() => HAB_LIBERADAS.length > 0 },
-    { id:'torres',    ic:'ic_obra',  txt:n => `Construa ${n} torres`,                  n:{ f:6, m:10 } },
-    { id:'melhorias', ic:'ic_mago',  txt:n => `Melhore torres ${n} vezes`,             n:{ f:4, m:8 } },
+    { id:'torres',    ic:'ic_obra',  txt:n => `Construa ${n} torres`,                  n:{ f:6, m:10, s:40 } },
+    { id:'melhorias', ic:'ic_mago',  txt:n => `Melhore torres ${n} vezes`,             n:{ f:4, m:8, s:30 } },
     { id:'desafio',   ic:'m_noite',  txt:() => 'Jogue o desafio do dia',               n:{ f:1 } },
     { id:'perfeitas', ic:'coracao',  txt:n => `Vença ${n} ondas sem o portão apanhar`, n:{ d:5 } },
     // monstro + torre ou efeito
@@ -61,7 +61,9 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
     { id:'desafio3',     ic:'m_noite',   txt:() => '3 estrelas no desafio do dia',     n:{ d:1 } },
     { id:'evento',       ic:'espadas',   txt:() => 'Vença no evento do fim de semana', n:{ m:1 }, ok:() => { const e = fds(); return e.aberto && !e.acabou && e.ms > 12*36e5; } } ];   /* evento: só com ele aberto e tempo para jogar */
   const NIVEIS = ['f', 'm', 'd'];
-  const semanaChave = () => { const d = BR(), j = Date.UTC(d.getUTCFullYear(), 0, 1), dj = new Date(j).getUTCDay(); return `${d.getUTCFullYear()}-s${Math.floor(((d - j)/864e5 + dj)/7)}`; };
+  // semanais fixas, em rodízio a partir do domingo 27/12/2026: nada de desbloqueio, para sempre haver uma
+  const SEMANAIS = ['mortes', 'ondas', 'torres', 'melhorias'], SEMANA0 = Date.UTC(2026, 11, 27), semanaN = () => Math.floor((BR() - SEMANA0)/(7*864e5));
+  const semanaChave = () => { if (semanaN() >= 0) return `w${semanaN()}`; const d = BR(), j = Date.UTC(d.getUTCFullYear(), 0, 1), dj = new Date(j).getUTCDay(); return `${d.getUTCFullYear()}-s${Math.floor(((d - j)/864e5 + dj)/7)}`; };
   const pode = p => !p.ok || p.ok();
   // sorteia uma missão do nível nv que ainda não está na lista; sem opção, usa uma das de sempre com o número do nível
   const nova1 = p => Object.keys(p.n).length === 1 && p.id !== 'desafio' && p.id !== 'perfeitas';   /* as missões novas valem só num nível */
@@ -80,7 +82,10 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
     return lista; }
   function dados() { let m = SAVE.get('missoes', null);
     if (!m || m.v !== 2 || m.dia !== diaBR()) { m = { v:2, dia:diaBR(), lista:nova(), trocou:false, sem:m && m.v === 2 ? m.sem : null }; SAVE.set('missoes', m); }
-    if (!m.sem || m.sem.chave !== semanaChave()) { const g = sorteia(rnd('s' + semanaChave()), 's', [], true), x = g && pode(POOL.find(p => p.id === g.id)) ? g : null;   /* a da semana também é a mesma para todos; quem não liberou fica sem */ m.sem = x ? { ...x, chave:semanaChave() } : { chave:semanaChave(), id:null }; SAVE.set('missoes', m); }
+    const guardada = m.sem && m.sem.id && !m.sem.pega && m.sem.n >= m.sem.max;   /* completa e não recebida: fica até receber, mesmo virando a semana */
+    if (!m.sem || (m.sem.chave !== semanaChave() && !guardada)) {
+      if (semanaN() >= 0) { const id = SEMANAIS[semanaN() % SEMANAIS.length]; m.sem = { id, nv:'s', max:POOL.find(p => p.id === id).n.s, n:0, pega:false, chave:semanaChave() }; SAVE.set('missoes', m); return m; }
+      const g = sorteia(rnd('s' + semanaChave()), 's', [], true), x = g && pode(POOL.find(p => p.id === g.id)) ? g : null;   /* a da semana também é a mesma para todos; quem não liberou fica sem */ m.sem = x ? { ...x, chave:semanaChave() } : { chave:semanaChave(), id:null }; SAVE.set('missoes', m); }
     return m; }
   const comTexto = x => { const p = POOL.find(q => q.id === x.id); return { ...x, ic:p.ic, mon:p.mon, tipo:p.tipo, txt:p.txt(x.max), premio:PREMIO[x.nv].d, dm:PREMIO[x.nv].dm || 0, xp:PREMIO[x.nv].xp, presente:!!PREMIO[x.nv].presente }; };
   // as três do dia e, por último, a da semana (quando há uma que o jogador já pode cumprir)

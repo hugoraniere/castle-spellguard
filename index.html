@@ -44,7 +44,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script src="fogo.js?v=1"></script>
 <script src="ambiente.js?v=5"></script>
 <script src="som.js?v=6"></script>
-<script src="progresso.js?v=16"></script>
+<script src="progresso.js?v=17"></script>
 <script src="pantano.js?v=9"></script>
 <script src="bichos.js?v=2"></script>
 <script src="mapas.js?v=22"></script>
@@ -330,7 +330,7 @@ const IM = {};
 const load = (k, src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => { IM[k] = i; res(); }; i.onerror = () => rej(src); i.src = src; });
 const ASSETS = { fundo_patio:'assets/fundo_patio.jpg', portao1:'assets/mapa/portao1.png', portao2:'assets/mapa/portao2.png', obst0:'assets/mapa/obst0.png', obst1:'assets/mapa/obst1.png', obst2:'assets/mapa/obst2.png', mapa:'assets/mapa.jpg?v=3', mapa_ext:'assets/mapa_ext.jpg?v=4', logo:'assets/logo.png', logo_curto:'assets/logo_curto.png', abertura:'assets/abertura.jpg', torre:'assets/torre/torre.png', torre_n1:'assets/torre/torre_n1.png', torre_n2:'assets/torre/torre_n2.png',
   bal_base:'assets/castelo/bal_base.png', bal_corpo:'assets/castelo/bal_corpo.png', lanca:'assets/castelo/lanca.png', oleo_caldeirao:'assets/castelo/oleo_caldeirao.png', oleo_cavalete:'assets/castelo/oleo_cavalete.png', oleo_fogo:'assets/castelo/oleo_fogo.png', ic_balista:'assets/castelo/ic_balista.png', ic_oleo:'assets/castelo/ic_oleo.png',
-  ic_terremoto:'assets/hud/ic_terremoto.png', ic_vendaval:'assets/hud/ic_vendaval.png', ic_desconto:'assets/hud/ic_desconto.png', ic_reparo:'assets/hud/ic_reparo.png', ic_bencao:'assets/hud/ic_bencao.png', ic_mago:'assets/hud/ic_mago.png', ic_fogo:'assets/hud/ic_fogo.png', ic_gelo:'assets/hud/ic_gelo.png', ic_mira:'assets/hud/ic_mira.png', ic_mira_cartao:'assets/hud/ic_mira_cartao.png', ic_mira_arqueiro:'assets/hud/ic_mira_arqueiro.png', ic_obra:'assets/hud/ic_obra.png', ic_raio:'assets/hud/ic_raio.png', ic_meteoro:'assets/hud/ic_meteoro.png', ic_tempo:'assets/hud/ic_tempo.png', ic_escudo:'assets/hud/ic_escudo.png', pac0:'assets/loja/pac0.png', pac2:'assets/loja/pac2.png', pac3:'assets/loja/pac3.png', pac4:'assets/loja/pac4.png', pac5:'assets/loja/pac5.png', diamante:'assets/loja/diamante.png', presente:'assets/loja/presente.png', obra1:'assets/obra/obra1.png', obra2:'assets/obra/obra2.png', obra3:'assets/obra/obra3.png', andaime:'assets/obra/andaime.png', ruina:'assets/torre/ruina.png', ic_alqui:'assets/hud/ic_alqui.png', ic_druida:'assets/hud/ic_druida.png', ic_bando:'assets/hud/ic_bando.png', ic_lanca:'assets/hud/ic_lanca.png', ic_chefe:'assets/hud/ic_chefe.png',
+  ic_terremoto:'assets/hud/ic_terremoto.png', ic_vendaval:'assets/hud/ic_vendaval.png', ic_desconto:'assets/hud/ic_desconto.png', ic_reparo:'assets/hud/ic_reparo.png', ic_bencao:'assets/hud/ic_bencao.png', ic_mago:'assets/hud/ic_mago.png', ic_fogo:'assets/hud/ic_fogo.png', ic_gelo:'assets/hud/ic_gelo.png', ic_mira:'assets/hud/ic_mira.png', ic_mira_cartao:'assets/hud/ic_mira_cartao.png', ic_mira_arqueiro:'assets/hud/ic_mira_arqueiro.png', ic_obra:'assets/hud/ic_obra.png', ic_raio:'assets/hud/ic_raio.png', ic_meteoro:'assets/hud/ic_meteoro.png', ic_tempo:'assets/hud/ic_tempo.png', ic_escudo:'assets/hud/ic_escudo.png', pac0:'assets/loja/pac0.png', pac2:'assets/loja/pac2.png', pac3:'assets/loja/pac3.png', pac4:'assets/loja/pac4.png', pac5:'assets/loja/pac5.png', diamante:'assets/loja/diamante.png', presente:'assets/ui/ui_presente.png', obra1:'assets/obra/obra1.png', obra2:'assets/obra/obra2.png', obra3:'assets/obra/obra3.png', andaime:'assets/obra/andaime.png', ruina:'assets/torre/ruina.png', ic_alqui:'assets/hud/ic_alqui.png', ic_druida:'assets/hud/ic_druida.png', ic_bando:'assets/hud/ic_bando.png', ic_lanca:'assets/hud/ic_lanca.png', ic_chefe:'assets/hud/ic_chefe.png',
   gelo1:'assets/torre/gelo1.png', gelo2:'assets/torre/gelo2.png', gelo3:'assets/torre/gelo3.png', mago_gelo:'assets/torre/mago_gelo.png', braco_gelo:'assets/torre/braco_gelo.png',
   mira1:'assets/torre/mira1.png', mira2:'assets/torre/mira2.png', mira3:'assets/torre/mira3.png', mago_mira:'assets/torre/mago_mira.png', braco_mira:'assets/torre/braco_mira.png', virote:'assets/torre/virote.png',
   alqui1:'assets/torre/alqui1.png', alqui2:'assets/torre/alqui2.png', alqui3:'assets/torre/alqui3.png', mago_alqui:'assets/torre/mago_alqui.png', braco_alqui:'assets/torre/braco_alqui.png', proj_alqui:'assets/torre/proj_alqui.png', imp_alqui:'assets/torre/imp_alqui.png',
@@ -2604,14 +2604,15 @@ function drawMissoes(b) { topo(b, 'Missões');
     lx = x0 + (ws ? ws + SP.lg : 0), lw = x0 + W - lx - 60 - SP.sm, cab = 36, rh = (h - cab - 2*SP.sm)/3;
   if (iS >= 0) entrada(0, k => { const m = L[iS], r = R(x0, top, ws, h), p = SP.md, cx = y => r.x + ws/2 + segue(r, y);
     painel(r); torto(r, () => { const g = ctx.createLinearGradient(0, r.y, 0, r.y + r.h); g.addColorStop(0, 'rgba(255,210,63,.20)'); g.addColorStop(.6, 'rgba(255,210,63,0)'); ctx.save(); ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 6); ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(255,210,63,.75)'; ctx.stroke(); ctx.restore(); });
-    dlabel('Semanal', naPlaca(r, p, r.y + 14, ws - 2*p, 34), 30, { fill:'#ffd23f', box:b }); dlabel('Acaba domingo', naPlaca(r, p, r.y + 50, ws - 2*p, 26), 22, { fill:'#dfe2e8', box:b });
+    dlabel('Semanal', naPlaca(r, p, r.y + 14, ws - 2*p, 34), 30, { fill:'#ffd23f', box:b }); dlabel(m.pega ? 'Nova no domingo' : m.n >= m.max ? 'Pronta!' : 'Acaba domingo', naPlaca(r, p, r.y + 50, ws - 2*p, 26), 22, { fill:'#dfe2e8', box:b });
     const br = naPlaca(r, p, r.y + h - p - 60, ws - 2*p, 60), py = br.y - SP.sm - 16, by = py - 46, ty = by - SP.sm - 3*26, s = Math.max(48, Math.min(88, ty - r.y - 88));
-    arteMissaoTela(m, iS, cx(r.y + 80 + (ty - r.y - 80)/2), r.y + 80 + (ty - r.y - 80)/2, s, b);
-    lines(m.txt, 22, ws - 2*p, 700).slice(0, 3).forEach((t, j) => label(t, naPlaca(r, p, ty + j*26, ws - 2*p, 26), 22, { weight:700, box:b }));
-    barraMissao(cx(by) - 90, by, 124, m, b, k);
+    const NS = lines(m.txt, 22, ws - 2*p, 700).slice(0, 3), folga = (3 - NS.length)*13, ay = r.y + 80 + (ty - r.y - 80)/2 + folga;   /* nome curto: arte e nome descem juntos, sem buraco antes da barra */
+    arteMissaoTela(m, iS, cx(ay), ay, s, b);
+    NS.forEach((t, j) => label(t, naPlaca(r, p, ty + folga + j*26, ws - 2*p, 26), 22, { weight:700, box:b }));
+    barraMissao(cx(by) - 90, by, 112, m, b, k);
     const it = [['e', m.premio], ['d', m.dm], ['p', 1]].filter(q => q[1]); ctx.save(); ctx.font = `400 22px ${FD}`; const lg = it.map(q => 32 + ctx.measureText(String(q[1])).width); ctx.restore();
     let x = cx(py) - (lg.reduce((a, c) => a + c, 0) + (it.length - 1)*SP.xs)/2;
-    it.forEach(([t, v], j) => { if (t === 'e') ess(x + 11, py, 12); else if (t === 'd') gem(x + 11, py, 11); else iconFit('presente', x + 11, py, 26); dlabel(String(v), R(x + 25, py - 16, lg[j] - 25, 32), 22, { align:'left', box:b }); x += lg[j] + SP.xs; });
+    it.forEach(([t, v], j) => { if (t === 'e') ess(x + 11, py, 12); else if (t === 'd') gem(x + 11, py, 11); else icUI('presente', x + 11, py, 28); dlabel(String(v), R(x + 25, py - 16, lg[j] - 25, 32), 22, { align:'left', box:b }); x += lg[j] + SP.xs; });
     receberMissao(m, iS, br, b, 'semana', [r.x + ws/2, py]); });
   const inc = y => ws ? segue(R(x0, top, ws, h), y) : 0;
   dlabel('Diárias', R(lx + SP.md + inc(top + 15), top, 200, 30), 30, { align:'left', box:b });
