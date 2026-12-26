@@ -50,7 +50,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script src="mapas.js?v=23"></script>
 <script src="loja.js?v=5"></script>
 <script src="modos.js?v=5"></script>
-<script src="tour.js?v=5"></script>
+<script src="tour.js?v=6"></script>
 <script src="campanha.js?v=4"></script>
 <script src="caixas.js?v=7"></script>
 <script src="torres_dados.js?v=3"></script>
@@ -345,6 +345,7 @@ const ASSETS = { torre:'assets/torres/mtorre2.png', titulo:'assets/titulo.jpg', 
   proj_druida:'assets/torre/proj_druida.png', imp_druida:'assets/torre/imp_druida.png',
   projetil:'assets/torre/projetil.png', impacto:'assets/torre/impacto.png',
   ui_presente_vermelho:'assets/ui/ui_presente_vermelho.png', ui_relogio:'assets/ui/ui_relogio.png', ui_diamante:'assets/loja/diamante.png', essencia:'assets/loja/essencia.png', ui_missoes:'assets/ui/ui_missoes.png', ui_trofeu:'assets/ui/ui_trofeu.png', ui_ajuda:'assets/ui/ui_ajuda.png', ui_presente:'assets/ui/ui_presente.png', ui_lua:'assets/missoes/noite.png', ui_estrela:'assets/ui/ui_estrela.png', ui_estrela_vazia:'assets/ui/ui_estrela_vazia.png', ui_engrenagem:'assets/ui/ui_engrenagem.png', ui_som:'assets/ui/ui_som.png', ui_som_off:'assets/ui/ui_som_off.png', ui_tela_cheia:'assets/ui/ui_tela_cheia.png', ui_voltar:'assets/ui/ui_voltar.png', ui_tela_sair:'assets/ui/ui_tela_sair.png', ui_missoes_vazia:'assets/ui/ui_missoes_vazia.png', ui_som_0:'assets/ui/ui_som_0.png', ui_som_1:'assets/ui/ui_som_1.png', ui_diamante_brilho:'assets/ui/ui_diamante_brilho.png', ui_trofeu_brilho:'assets/ui/ui_trofeu_brilho.png',
+  guia:'assets/tour/guia.png',   // o cangaceiro contador de histórias, guia do tour (tour.js)
   ui_neve:'assets/ui/ui_neve.png', ui_lua_hud:'assets/missoes/noite.png',   // floco (Gemini) e lua do HUD, no estilo e no contorno do coração e da moeda
   m_fase:'assets/missoes/fase.png', m_onda:'assets/missoes/onda.png', m_noite:'assets/missoes/noite.png', coracao:'assets/hud/coracao.png', moeda:'assets/hud/moeda.png', bandeira:'assets/hud/bandeira.png', placa:'assets/hud/placa.png', botao:'assets/hud/botao.png', espadas:'assets/hud/espadas.png', barra:'assets/hud/barra.png', pergaminho:'assets/hud/pergaminho.png',
   m_drag0:'assets/inimigos/dragao34_right_0.png', m_drag1:'assets/inimigos/dragao34_right_1.png', m_drag2:'assets/inimigos/dragao34_right_2.png', m_drag3:'assets/inimigos/dragao34_right_3.png' };   // dragão que voa no céu do saguão
@@ -3366,7 +3367,7 @@ function saidaAbertura(dt) { if (UI.saida == null) return; UI.saida += dt; const
 // ---- laço ----
 let last = 0;
 function frame(ts) { const t = ts/1000, dt = Math.min(.05, last ? t - last : 0); last = t;
-  UI.t += dt; tourVigia(); if (UI.screen === 'game' && !S.paused && !tourAtivo()) { const n = S.speed; for (let i = 0; i < n; i++) update(dt); ambiente(dt); }
+  UI.t += dt; tourVigia(dt); if (UI.screen === 'game' && !S.paused && !tourAtivo()) { const n = S.speed; for (let i = 0; i < n; i++) update(dt); ambiente(dt); }
   somTela(); draw(); saidaAbertura(dt); if (FPS) fpsMeter(ts); requestAnimationFrame(frame); }
 const ambiente = dt => Ambiente.on && Ambiente.update(dt, { monstros: S.trolls.filter(t => alive(t) && !KIND[t.kind].voa).map(t => at(t.d)) });
 // ?fps na URL: mostra quadros por segundo e quanto do quadro vai para o cenário animado

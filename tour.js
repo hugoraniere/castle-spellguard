@@ -1,5 +1,5 @@
 // tour.js: o tour do primeiro acesso (25/12). Duas partes curtas: 'saguao' (o que cada botão faz) e 'partida' (construir a
-// primeira torre e chamar a onda, tocando no jogo de verdade). O mago conta uma coisa por vez, com a luz em cima dela.
+// primeira torre e chamar a onda, tocando no jogo de verdade). O guia (o cangaceiro contador de histórias) conta uma coisa por vez, com a luz em cima dela.
 // Pular encerra as duas partes; Configurações > Tour do jogo mostra tudo de novo.
 // Guarda em SAVE 'tour' = { saguao:1, partida:1 } o que já foi visto. Quem já jogava antes do tour não o recebe.
 // Divide o escopo global com o index.html e roda ANTES dele: no topo só entram function e const que não usam nada de lá.
@@ -72,13 +72,18 @@ const tourAvanca = () => { if (!tourCedo()) tourProximo(); };
 function tourRever() { SAVE.set('tour', {}); Object.assign(TOUR, { parte:null, visto:{}, meio:null }); S.paused = false; go('menu'); }   // aberto pela pausa: o Continuar não pode cair na tela Pausado
 // quem já jogava antes de o tour existir não o recebe
 function tourVeterano() { if (SAVE.get('tour', null) == null && ['cristais', 'melhor', 'melhor:pantano', 'trilha', 'fases'].some(k => SAVE.get(k, null) != null)) SAVE.set('tour', { saguao:1, partida:1 }); }
+// o jogo fica parado durante o tour, mas a obra da primeira torre anda até assentar na plataforma: sem isso ela congelava no ar, no meio da queda
+function tourObra(dt) { const t = S.towers[TOUR.spot]; if (!t || !(t.obra > 0) || t.sobe) return;
+  const some = f => f.kind === 'poeira' || f.kind === 'boom'; for (const f of S.fx) if (some(f)) f.t += dt; S.fx = S.fx.filter(f => !some(f) || f.t < (f.kind === 'boom' ? .32 : .7));   // o clarão e a poeira da obra também terminam
+  const resta = t.obraMax - Math.min(1.05, t.obraMax*.45); if (t.obra > resta) t.obra = Math.max(resta, t.obra - dt); }   // 1,05 s: queda e poeira
 // a cada quadro: começa a parte que falta e anda quando o jogador fez o que o passo pedia
-function tourVigia() {
+function tourVigia(dt = 0) {
   if (!TOUR.pronto) { TOUR.pronto = true; tourVeterano(); }
   if (TOUR.parte === 'partida' && TOUR.S !== S) TOUR.parte = null;   // Reiniciar: partida nova, tour do começo
   if (!TOUR.parte) { const f = TOUR_TESTE ? null : tourFalta(); if (f) tourComecar(f); return; }
   if (UI.screen !== tourTela()) { if (TOUR.parte === 'partida') TOUR.meio = { S, i:TOUR.i }; TOUR.parte = null; return; }
   if (S.paused && TOUR.parte === 'partida') return;
+  if (TOUR.parte === 'partida') tourObra(dt);
   const p = TOUR.L[TOUR.i];
   if (p.feito && p.feito()) tourProximo(); else if (p.alvo === tourMenu && S.sel == null) { TOUR.i--; TOUR.t0 = UI.t; } }
 
@@ -103,7 +108,7 @@ function tourLugar(b, a, alt) { const G = 30; let sobra = null;
   const x0 = Math.min(b.x, UV[0] + 84), x1 = Math.max(b.x + b.w, UV[2] - 84);   // celular bem comprido: usa também as pontas da tela, longe do recorte da câmera
   return x1 - x0 > b.w + 1 ? tourLugar(R(x0, b.y, x1 - x0, b.h), a, alt) : sobra; }
 const TOUR_PE = 82;   // altura da faixa dos botões (BH + 2×12)
-const TOUR_COMUM = { pop:22, mago:176, titulo:34, larg:null }, TOUR_GRANDE = { pop:64, mago:230, titulo:42, larg:660 };   // quanto o mago passa do cartão, largura dele, letra do título; grande = boas-vindas
+const TOUR_COMUM = { pop:22, guia:176, titulo:34, larg:null }, TOUR_GRANDE = { pop:64, guia:230, titulo:42, larg:660 };   // quanto o guia passa do cartão, largura dele, letra do título; grande = boas-vindas
 function drawTour() { if (!tourAtivo()) return; const P = TOUR.L, p = P[TOUR.i], t = UI.t - TOUR.t0, k = ease(cl(t/TOUR_ENTRA)), b = screenBox();
   const alvo = p.alvo ? p.alvo() : null; AUD = []; UIB = []; SUPS = [];   // o que ficou embaixo do véu não recebe toque nem entra na conferência
   ctx.save(); ctx.setTransform(UT);
@@ -128,7 +133,7 @@ function tourSeta(c, a, lado, pe) { const m = 26, deitada = lado === 'e' || lado
   const v = Math.max(lo, Math.min(hi, deitada ? ay : ax)), [x, y, dx, dy] = { e:[c.x + 1, v, -1, 0], d:[c.x + c.w - 1, v, 1, 0], c:[v, c.y + 1, 0, -1], b:[v, c.y + c.h - 1, 0, 1] }[lado];
   ctx.beginPath(); ctx.moveTo(x + dy*12, y + dx*12); ctx.lineTo(x + dx*16, y + dy*16); ctx.lineTo(x - dy*12, y - dx*12); ctx.closePath(); ctx.fillStyle = lado === 'b' || (deitada && v > pe) ? '#16141a' : '#2b2832'; ctx.fill(); }
 function tourCartao(b, a, p, n, t) { const txt = typeof p.texto === 'function' ? p.texto() : p.texto, M = p.grande ? TOUR_GRANDE : TOUR_COMUM, ZT = M.titulo, ZP = 24, W0 = M.larg || TOUR_LARG[0];
-  const corpo = w => tourPara(txt, ZP, w - M.mago - SP.sm - SP.lg - SP.xs), alt = w => M.pop + SP.md + Math.round(ZT*1.3) + SP.xs + Math.max(corpo(w).h, 2*ENTRE_T(ZP)) + SP.md + TOUR_PE;
+  const corpo = w => tourPara(txt, ZP, w - M.guia - SP.sm - SP.lg - SP.xs), alt = w => M.pop + SP.md + Math.round(ZT*1.3) + SP.xs + Math.max(corpo(w).h, 2*ENTRE_T(ZP)) + SP.md + TOUR_PE;
   const lug = a ? tourLugar(b, a, alt) : { lado:null, r:R(b.x + (b.w - W0)/2, b.y + (b.h - alt(W0))/2, W0, alt(W0)) };
   TOUR.cobre = !!a && lug.r.x < a.x + a.w && a.x < lug.r.x + lug.r.w && lug.r.y < a.y + a.h && a.y < lug.r.y + lug.r.h;   // para o teste: o cartão nunca fica em cima da luz
   const e = cl((t - .08)/.28), q = lug.r, c = R(q.x, q.y + M.pop, q.w, q.h - M.pop), pe = c.y + c.h - TOUR_PE, [cx, cy] = tourCx(c), s = .92 + .08*easeBack(e);
@@ -139,9 +144,9 @@ function tourCartao(b, a, p, n, t) { const txt = typeof p.texto === 'function' ?
     if (a && lug.lado) tourSeta(c, a, lug.lado, pe);
     ctx.beginPath(); ctx.roundRect(c.x, pe, c.w, TOUR_PE, [0, 0, 6, 6]); ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(c.x + 4, c.y + 1, c.w - 8, 2); });
   sup(c, '#000', false);
-  // o mago: busto apoiado na faixa, passando um pouco do alto do cartão; respira devagar
-  const im = TorreArte.peca('mago0'); if (im) { const mw = M.mago, esc = mw/im.width, mh = Math.min(pe - q.y, im.height*esc*.7), mx = c.x + mw/2, bob = 1.5*Math.sin(UI.t*2.4); ctx.save(); ctx.beginPath(); ctx.rect(mx - mw/2 - 4, pe - mh - 8, mw + 8, mh + 8); ctx.clip(); ctx.drawImage(im, mx - mw/2, pe - mh + 2 + bob, mw, im.height*esc); ctx.restore(); }
-  const tx = c.x + M.mago + SP.sm, tw = c.x + c.w - SP.lg - tx, ty = c.y + SP.md, box = R(tx, c.y, tw + SP.xs, c.h);
+  // o guia: busto apoiado na faixa, passando um pouco do alto do cartão; respira devagar. Corta em .64 da altura, acima dos frascos do cinto
+  const im = IM.guia; if (im) { const mw = M.guia, esc = mw/im.width, mh = Math.min(pe - q.y, im.height*esc*.64), mx = c.x + mw/2, bob = 1.5*Math.sin(UI.t*2.4); ctx.save(); ctx.beginPath(); ctx.rect(mx - mw/2 - 4, pe - mh - 8, mw + 8, mh + 8); ctx.clip(); ctx.drawImage(im, mx - mw/2, pe - mh + 2 + bob, mw, im.height*esc); ctx.restore(); }
+  const tx = c.x + M.guia + SP.sm, tw = c.x + c.w - SP.lg - tx, ty = c.y + SP.md, box = R(tx, c.y, tw + SP.xs, c.h);
   dlabel(p.titulo, R(tx, ty, tw, Math.round(ZT*1.3)), ZT, { align:'left', fill:'#ffd23f', box }); ESCURO++; corpo(c.w).draw(R(tx + ZT*.12, ty + Math.round(ZT*1.3) + SP.xs, tw, 0), box); ESCURO--;
   // faixa: passos, Pular e o botão que segue
   const bw = 140, by = pe + SP.sm, bx = c.x + c.w - SP.md - bw, bot = (s, x, cor, fn) => { const f = btn3d(R(x, by, bw, BH), cor, fn, { box:c, group:'tour', label:`botão ${s}` }); dlabel(s, R(f.x + SP.xs, f.y, f.w - 2*SP.xs, f.h), 28, { box:f, parent:true }); };
