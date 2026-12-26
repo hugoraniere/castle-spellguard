@@ -2178,6 +2178,9 @@ const Para = (s, size, w, o = {}) => { const L = o.viuva ? semViuva(lines(s, siz
   return { h: lh*(L.length - 1) + lb, draw: (r, box) => L.forEach((l, i) => label(l, R(r.x, r.y + d + i*lh, r.w, lh), size, { weight:600, box, ...o })) }; };
 const B = (s, w, fn, group, box, cor) => ({ h: BH, draw: r => btn(s, R(r.x + (r.w - w)/2, r.y, w, BH), fn, { group, box, cor }) });
 // botão 3D (regras visuais): azul por padrão, amarelo para a ação principal da tela
+/* chave liga e desliga: trilho verde ou cinza e a bolinha do lado que vale */
+function chaveLD(r, on, fn, o) { const f = btn3d(r, on ? BT.verde : ['#6e6a77', '#5d5966', '#46434d'], fn, o), d = f.h - SP.sm, cx = on ? f.x + f.w - SP.xs - d/2 : f.x + SP.xs + d/2, cy = f.y + f.h/2;
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy + 2, d/2, 0, 7); ctx.fillStyle = 'rgba(10,6,20,.35)'; ctx.fill(); ctx.beginPath(); ctx.arc(cx, cy, d/2, 0, 7); ctx.fillStyle = on ? '#fff' : '#d6d2de'; ctx.fill(); ctx.restore(); }
 function btn(s, r, fn, o = {}) { const f = btn3d(r, o.cor || BT.madeira, fn, { box:o.box, group:o.group, label:`botão ${s}` });
   dlabel(s, R(f.x + SP.sm, f.y, f.w - 2*SP.sm, f.h), o.size || Math.min(30, f.h*.64), { box:f, parent:true }); }
 // linha de botões lado a lado, centralizada, mesmo tamanho e mesmo vão
@@ -2758,7 +2761,7 @@ function drawScreen() {
   } else if (UI.screen === 'ajustes') {
     const opcao = (nome, on, fn) => ({ h:BH, draw: (r, box) => { const bw = 220;
       label(nome, R(r.x, r.y, r.w - bw - SP.md, BH), 32, { align:'left', box });
-      btn(on ? 'Ligado' : 'Desligado', R(r.x + r.w - bw, r.y, bw, BH), fn, { group:'ajustes', box, cor: on ? BT.verde : ['#6e6a77', '#5d5966', '#46434d'] }); } });
+      chaveLD(R(r.x + r.w - 128, r.y, 128, BH), on, fn, { group:'ajustes', box, label:`chave ${nome}` }); } });
     const chave = v => { UI.semToque = true; SFX.play(v ? 'liga' : 'desliga'); };   // som de chave no lugar do toque
     const acao = (nome, txt, fn, cor) => ({ h:BH, draw: (r, box) => { const bw = 220; label(nome, R(r.x, r.y, r.w - bw - SP.md, BH), 32, { align:'left', box });
       btn(txt, R(r.x + r.w - bw, r.y, bw, BH), fn, { group:'debug', box, cor }); } });
@@ -2784,7 +2787,8 @@ function drawScreen() {
       label(e.nome, R(r.x + 52, r.y, r.w - 52 - 160 - 130 - 2*SP.md, r.h), 28, { align:'left', box });
       if (e.chances) label(e.chances > 1 ? `${e.chances} chances` : '1 chance', R(r.x + r.w - 160 - SP.md - 130, r.y, 130, r.h), 22, { align:'right', fill:'#7a4a22', box });   /* quem usou mais uma chance fica marcado */
       label(`Onda ${e.onda || 0}`, R(r.x + r.w - 160, r.y, 160, r.h), 30, { align:'right', fill:INK2, box }); } });   /* modo sem fim: até onde chegou */
-    const vazio = (a, b2) => [T(a, 32, { align:'left' }), T(b2, 24, { fill:'#7a4a22', align:'left' })];
+    const vazio = (a, b2, jogar) => [{ h:88, draw: (r, box) => { iconFit('ui_trofeu', r.x + r.w/2, r.y + r.h/2, 80); reg('img', R(r.x + r.w/2 - 40, r.y + 4, 80, 80), { box, label:'troféu' }); } },
+      T(a, 32), T(b2, 24, { fill:'#d9c9a8' }), jogar && { h:BH, draw: (r, box) => btn('Jogar', R(r.x + r.w/2 - 130, r.y, 260, BH), jogar, { box, group:'placarJogar', cor:BT.amarelo }) }].filter(Boolean);
     const faixa = r => { ctx.save(); ctx.beginPath(); ctx.roundRect(r.x - SP.sm, r.y, r.w + 2*SP.sm, r.h, 6); ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fill(); ctx.restore(); };   /* a mesma faixa das linhas do sem fim */
     const linha = (k, v, o = {}) => ({ h:42, draw: (r, box) => { faixa(r); const kw = r.w*.6;
       if (o.data) { ctx.font = `400 26px ${FD}`; const dw = ctx.measureText('00/00').width + 26*.24 + SP.sm; label(o.data, R(r.x, r.y, dw, r.h), 26, { align:'left', fill:'#a9a3b8', box }); label(k, R(r.x + dw, r.y, kw - dw, r.h), 26, { align:'left', box }); }   /* data apagada: o nome do evento manda */
@@ -2797,12 +2801,12 @@ function drawScreen() {
     const corpo = k => {
       if (k === 'fases') { const F = PROG.estFases(), venc = Object.values(F).filter(x => x > 0).length, tot = PROG.totalEst(), FC = PROG.FASES_CAP, caps = [];
         for (let c = 1; c <= 20 && PROG.capAberto(c); c++) { let e = 0; for (let n = (c - 1)*FC + 1; n <= c*FC; n++) e += F[n] || 0; caps.push(linha(`Capítulo ${c}`, `${e} de ${3*FC} estrelas`)); }
-        return venc ? [linha('Estrelas', String(tot), { fill:'#ffd23f' }), linha('Fases vencidas', String(venc)), linha('Fase atual', `Fase ${PROG.faseAtual()}`), filete, ...caps] : vazio('Nenhuma fase vencida ainda.', 'Vença a fase 1 para ver seu progresso aqui.'); }
+        return venc ? [linha('Estrelas', String(tot), { fill:'#ffd23f' }), linha('Fases vencidas', String(venc)), linha('Fase atual', `Fase ${PROG.faseAtual()}`), filete, ...caps] : vazio('Nenhuma fase vencida ainda.', 'Vença a fase 1 para ver seu progresso aqui.', () => go('fases')); }
       if (k === 'fds') { const H = PROG.fdsHist(), N = PROG.TORNEIO_PREMIO.length;
         const res = h => h.completo ? 'Completo!' : h.tipo === 'cerco' ? (h.nivel ? `Nível ${PROG.NIVEIS_CERCO[h.nivel - 1].nome}` : `0 de ${PROG.NIVEIS_CERCO.length} níveis`) : `${h.vit} de ${N} vitórias`;
         const dia = t => { const d = new Date(t); return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
-        return H.length ? H.map(h => linha(h.nome, res(h), { data:dia(h.sexta), fill: h.completo ? '#ffd23f' : INK2 })) : vazio('Nenhum evento jogado ainda.', 'O evento abre toda sexta às 18h.'); }
-      return tab.length ? tab.map(row) : vazio('Ninguém no placar ainda.', 'Jogue uma partida: ela entra aqui sozinha!'); };
+        return H.length ? H.map(h => linha(h.nome, res(h), { data:dia(h.sexta), fill: h.completo ? '#ffd23f' : INK2 })) : vazio('Nenhum evento jogado ainda.', 'O evento abre toda sexta às 18h.', PROG.fds().aberto && (() => go('fds'))); }
+      return tab.length ? tab.map(row) : vazio('Ninguém no placar ainda.', 'Jogue uma partida: ela entra aqui sozinha!', () => go('modos')); };
     const altH = k => stackH([abas, ...corpo(k)], SP.sm), sobra = Math.max(...ABAS_P.map(([, k]) => altH(k))) - altH(aba);   /* a caixa tem a altura da aba mais cheia: não pula (nem muda a inclinação) ao trocar de aba */
     panel = Scroll(680, [abas, ...corpo(aba), sobra > SP.sm && { h:sobra - SP.sm, draw: () => {} }].filter(Boolean), SP.sm);   /* vão no fim (não minH, que centraliza): as abas ficam no mesmo lugar */
   }
@@ -3527,7 +3531,7 @@ const BEST_SIL = {};   // silhueta chapada, da mesma cor nas três abas
 function bestSilIc(k) { return BEST_SIL[k] || (BEST_SIL[k] = bestChapa(IM[k])); }
 // silhueta chapada: alfa binário (sem brilho nem borda mole), numa cor só
 function bestChapa(im) { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently:true }); g.drawImage(im, 0, 0);
-  const D = g.getImageData(0, 0, c.width, c.height), d = D.data; for (let i = 0; i < d.length; i += 4) { const a = d[i + 3] >= 128; d[i] = 0x4a; d[i + 1] = 0x42; d[i + 2] = 0x58; d[i + 3] = a ? 255 : 0; }
+  const D = g.getImageData(0, 0, c.width, c.height), d = D.data; for (let i = 0; i < d.length; i += 4) { const a = d[i + 3] >= 128; d[i] = 0x9a; d[i + 1] = 0x90; d[i + 2] = 0xb4; d[i + 3] = a ? 255 : 0; }
   g.putImageData(D, 0, 0); return c; }
 function bestFundo(r, bloq, chao) { const x = r.x + r.w/2, y = r.y + r.h/2, s = Math.min(r.w, r.h);
   if (!bloq) { const gl = ctx.createRadialGradient(x, y, 0, x, y, s*.55); gl.addColorStop(0, 'rgba(255,255,255,.55)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y, s*.55, 0, 7); ctx.fill(); }
@@ -3560,10 +3564,10 @@ function bestBotaoMenu(b) { const w = 250, h = BH + 6, r = R(b.x + b.w - w, b.y 
 function drawBestiario(b0) { const b = R(UV[0] + UI.inL + SP.md, b0.y, UV[2] - UV[0] - UI.inL - UI.inR - 2*SP.md, b0.h);
   const tw = topo(b, 'Catálogo', () => go(BEST.volta));
   // abas na barra do topo, à direita do título: a ativa é amarela, as outras neutras
-  const ax0 = b.x + TB + SP.md + tw + SP.lg, NA = BEST_ABAS.length, aw = Math.min(210, (b.x + b.w - ax0 - (NA - 1)*SP.xs)/NA), ax = b.x + b.w - NA*aw - (NA - 1)*SP.xs;
+  const ax0 = b.x + TB + SP.md + tw + SP.lg, NA = BEST_ABAS.length, xr = b.x + b.w - SP.md, aw = Math.min(210, (xr - ax0 - (NA - 1)*SP.xs)/NA), ax = xr - NA*aw - (NA - 1)*SP.xs;
   BEST_ABAS.forEach(([n, k, L], i) => { const r = R(ax + i*(aw + SP.xs), b.y, aw, TB), f = btn3d(r, k === BEST.aba ? BT.amarelo : BT.cinza, () => { BEST.aba = k; }, { box:b, group:'abas', label:`aba ${n}` });
     const nn = bestNovos(L); dlabel(n, R(f.x + SP.xs, f.y, f.w - 2*SP.xs - (nn ? 30 : 0), f.h), 28, { box:f, parent:true }); if (nn) bestSelo(r.x + r.w - 24, r.y + 17, String(nn), b); });   /* dentro da aba: não sai da tela */
-  const L = BEST_ABAS.find(a => a[1] === BEST.aba)[2], area = R(b.x, b.y + TB + SP.md + SP.xs, b.w, b.y + b.h - (b.y + TB + SP.md + SP.xs));
+  const L = BEST_ABAS.find(a => a[1] === BEST.aba)[2], area = R(b.x, b.y + TB + SP.md + SP.xs, b.w - SP.md, b.y + b.h - SP.md - (b.y + TB + SP.md + SP.xs));
   if (!BEST.sel[BEST.aba] || !L.some(e => e.id === BEST.sel[BEST.aba])) { const e0 = L.find(e => bestNovo(e.id)) || L.find(e => bestTem(e.id)) || L[0]; bestAbrir(e0.id); }
   const gw = Math.min(area.w*.46, 520), e = L.find(x => x.id === BEST.sel[BEST.aba]), dw = area.w - gw - SP.lg;
   // componente fixo: a grade e a ficha têm sempre o mesmo lugar e o mesmo tamanho nas três abas; o que não couber na ficha rola
@@ -3575,7 +3579,7 @@ function bestGrade(a, L, b, medir) { const C = 4, rows = Math.ceil(L.length/C), 
     const f = btn3d(r, BT.cinza, () => bestAbrir(e.id), { box:b, group:'verbete' + Math.floor(i/C), label:`verbete ${tem ? bestNome(e) : '???'}` });
     if (sel) { ctx.save(); ctx.beginPath(); ctx.roundRect(r.x + 5, r.y + 5, r.w - 10, r.h - 10, 10); ctx.lineWidth = 6; ctx.strokeStyle = '#ffc21e'; ctx.stroke(); ctx.restore(); }   /* aberto: anel amarelo */
     const fr = R(f.x + SP.xs, f.y + SP.xs, f.w - 2*SP.xs, f.h - 2*SP.xs); bestFigura(e, fr, !tem);
-    if (!tem) dlabel('?', R(f.x, f.y + f.h*.2, f.w, f.h*.5), 40, { box:f, parent:true });
+    if (!tem) dlabel('?', R(f.x + f.w*.55, f.y + f.h*.52, f.w*.4, f.h*.44), 34, { box:f, parent:true });
     reg('img', fr, { box:f, label:'retrato', parent:true });
     if (bestNovo(e.id)) bestSelo(r.x + r.w - 26, r.y + 4, 'Novo', b); }); }
 // ficha do verbete aberto: retrato grande, nome, frase, pontos fortes e fracos, e o que usar
