@@ -47,6 +47,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script src="mapas.js?v=22"></script>
 <script src="loja.js?v=2"></script>
 <script src="modos.js?v=1"></script>
+<script src="tour.js?v=1"></script>
 <script>
 // o código fica no escopo global (sem função em volta) para que loja.js e outros arquivos enxerguem as mesmas constantes e funções
 const W = 1268, H = 712;                     // mundo = pixels do mapa do Gemini
@@ -2676,10 +2677,12 @@ function drawScreen() {
       opcao('Efeitos', SFX.efeitosOn, () => { SFX.setEfeitos(!SFX.efeitosOn); chave(SFX.efeitosOn); }),
       opcao('Cenário animado', AJUSTE.cenario, () => { AJUSTE.cenario = Ambiente.on = !AJUSTE.cenario; SAVE.set('cenario', AJUSTE.cenario); chave(AJUSTE.cenario); }),
       { h:Math.round(24*1.3) - SP.sm, draw: (r, box) => label('Desligue o cenário para o jogo ficar mais leve.', R(r.x, r.y - SP.sm, r.w, r.h + SP.sm), 24, { box, fill:'rgba(255,255,255,.78)', align:'left' }) },   /* a dica sobe e cola no Cenário */
-      { h:0, draw: () => {} },   /* vão dobrado: Privacidade é outro assunto */
+      { h:0, draw: () => {} },   /* vão dobrado: daqui para baixo é outro assunto */
+      { h:BH, draw: (r, box) => { const bw = 220; label('Tour do jogo', R(r.x, r.y, r.w - bw - SP.md, BH), 32, { align:'left', box });
+        btn('Ver de novo', R(r.x + r.w - bw, r.y, bw, BH), tourRever, { group:'privacidade', box, cor: ['#6e6a77', '#5d5966', '#46434d'] }); } },
       { h:BH, draw: (r, box) => { const bw = 220;   /* política de privacidade: as lojas exigem o link dentro do jogo */
         label('Privacidade', R(r.x, r.y, r.w - bw - SP.md, BH), 32, { align:'left', box });
-        btn('Ler', R(r.x + r.w - bw, r.y, bw, BH), abrirPrivacidade, { group:'privacidade', box, cor: ['#6e6a77', '#5d5966', '#46434d'] }); } }], SP.md);
+        btn('Ler', R(r.x + r.w - bw, r.y, bw, BH), abrirPrivacidade, { group:'privacidade', box, cor: ['#6e6a77', '#5d5966', '#46434d'] }); } }], SP.sm);
   } else {
     const tab = SAVE.get(KM('placar'), []);
     const row = (e, i) => ({ h:42, draw: (r, box) => { if (i < 3) { ctx.save(); ctx.beginPath(); ctx.roundRect(r.x - SP.sm, r.y, r.w + 2*SP.sm, r.h, 6); ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fill(); ctx.restore(); }   /* brawl: faixa clara atrás do pódio */
@@ -3114,7 +3117,7 @@ function espelhoLados(im, escuro) { if (!(VR[0] < -.5) && !(VR[2] > W + .5)) ret
 
 function draw() { UIB = []; AUD = []; SUPS = []; EIXO = null; C = UI.screen === 'loja' ? CLOJA : null;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#1c2418'; ctx.fillRect(0, 0, cv.width, cv.height);
-  if (UI.screen !== 'game') { drawScreen(); return; }
+  if (UI.screen !== 'game') { drawScreen(); drawTour(); return; }
   const sh = S.shake > 0 ? (Math.random() - .5)*10*S.shake/.3 : 0;
   const base = WT; WT = WT.translate(sh, sh*.6);
   ctx.setTransform(WT);
@@ -3168,6 +3171,7 @@ function draw() { UIB = []; AUD = []; SUPS = []; EIXO = null; C = UI.screen === 
   for (const f of S.fx) if (f.kind === 'jogada') drawFx(f);   /* boas jogadas por cima do cartão de apresentação */
   drawDica();   // balão do floco/lua: a última camada
   drawEnd(); drawChance();
+  drawTour();
   drawPause();
 }
 
@@ -3177,6 +3181,7 @@ cv.addEventListener('pointerdown', e => {
   const hit = b => Math.hypot(x - b.x, y - b.y) <= b.r + 8; SFX.unlock();
   const px = e.clientX*DPR, py = e.clientY*DPR, ui = UIB.find(b => Math.abs(px - b.x) <= b.w/2 + 4*DPR && Math.abs(py - b.y) <= b.h/2 + 4*DPR);
   if (ui) { UI.semToque = false; ui.fn(); if (!UI.semToque) SFX.play('toque'); return; }
+  if (tourToque(px, py, x, y)) return;
   if (UI.screen === 'title') { if (UI.t > .4) { SFX.play('abertura'); if (FS.can && !FS.on() && matchMedia('(pointer:coarse)').matches) FS.pedir(); go('menu'); } return; }
   if (UI.screen !== 'game') return;
   if (!(S.end && S.end.t >= 0) && hit(BTN.sound)) { SFX.toggle(); SFX.play('toque'); return; }
@@ -3238,6 +3243,7 @@ cv.addEventListener('pointermove', e => { if (BEST.arr && BEST.fr) BEST.rola = l
 addEventListener('pointerup', () => { BEST.arr = null; }); addEventListener('pointercancel', () => { BEST.arr = null; });
 cv.addEventListener('wheel', e => { if (!naFicha(e)) return; e.preventDefault(); BEST.rola = limBest(BEST.rola + e.deltaY/BEST.fr.k); }, { passive:false });
 cv.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || !S || !S.mira) return; const p = WT.inverse().transformPoint(new DOMPoint(e.clientX*DPR, e.clientY*DPR)); S.miraPos = [p.x, p.y]; });   // no computador, mostra a área sob o mouse
+addEventListener('keydown', tourTecla, true);
 addEventListener('keydown', e => { if (e.key === 'Escape' && S && S.mira) S.mira = null; });
 addEventListener('keydown', e => { if (UI.screen === 'game' && !S.end && !NOME.classList.contains('on') && (e.key === ' ' || e.key === 'p')) S.paused = !S.paused; });
 document.addEventListener('visibilitychange', () => { if (document.hidden && UI.screen === 'game' && !S.end) S.paused = true; });
@@ -3266,7 +3272,7 @@ window.__SOMV = SOMV;
 // ---- laço ----
 let last = 0;
 function frame(ts) { const t = ts/1000, dt = Math.min(.05, last ? t - last : 0); last = t;
-  UI.t += dt; if (UI.screen === 'game' && !S.paused) { const n = S.speed; for (let i = 0; i < n; i++) update(dt); ambiente(dt); }
+  UI.t += dt; tourVigia(); if (UI.screen === 'game' && !S.paused && !tourAtivo()) { const n = S.speed; for (let i = 0; i < n; i++) update(dt); ambiente(dt); }
   somTela(); draw(); if (FPS) fpsMeter(ts); requestAnimationFrame(frame); }
 const ambiente = dt => Ambiente.on && Ambiente.update(dt, { monstros: S.trolls.filter(t => alive(t) && !KIND[t.kind].voa).map(t => at(t.d)) });
 // ?fps na URL: mostra quadros por segundo e quanto do quadro vai para o cenário animado
