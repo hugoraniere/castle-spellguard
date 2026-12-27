@@ -95,7 +95,7 @@ const TorreArte = (() => {
   // de onde sai o tiro do defensor j (mão da frente)
   // caixa do telhado no mapa quando o canhão atira para o fundo: a bala passa por baixo dele e só aparece do outro lado
   function teto(t) { const g = geo(t), boneco = bon(t) === 'mago' && g.d.frente.length > 1; if (!(g.d.canhao || boneco) || Math.sin(t.cang ?? .7) >= -.38) return null; const P = g.d.frente[0].map(g.p), X = P.map(q => q[0]), Y = P.map(q => q[1]); return [Math.min(...X), Math.min(...Y), Math.max(...X), boneco ? Math.max(...Y) : g.p(g.d.canhao)[1] + 8]; }
-  const BOCA_MIRA = [[168, 248], [265, 261], [265, 193], [258, 108], [183, 61]];   // boca do bacamarte em cada desenho de tiro (magof0..4), em pixels da peça
+  const BOCA_MIRA = [[170, 253], [265, 262], [270, 193], [260, 110], [188, 60]];   // boca do bacamarte em cada desenho de tiro (magof0..4), em pixels da peça
   function mao(t, j = 0) { if (geo(t).d.canhao) return boca(t); const L = lugares(t), [px, py] = L[j % L.length], s = tamanho(t);
     if (bon(t) === 'mago') { const [n, f] = DIRS[lado(t)], [ax, ay] = TORRES_DADOS.bonecos['magof' + n], [bx, by] = BOCA_MIRA[n]; return [px + f*(bx - ax)*s, py + (by - ay)*s]; }
     const n = bon(t) + (3 + deCostas(t)), q = TORRES_DADOS.bocas?.[n];   // quem sopra: a boca da pose de sopro
