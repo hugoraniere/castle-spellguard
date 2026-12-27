@@ -15,8 +15,8 @@
 const LOJA = [
   { id:'gelo',     aba:0, nome:'Torre de gelo',   desc:'Deixa monstros mais lentos',    preco:[200],          ic:'ic_gelo' },
   { id:'mira',     aba:0, nome:'Torre de mira',   desc:'Acerta forte e longe',   preco:[400],          ic:'ic_mira_arqueiro' },
-  { id:'alqui',    aba:0, nome:'Alquimista',      desc:'Veneno que passa a armadura', preco:[600],   ic:'ic_alqui' },
-  { id:'druida',   aba:0, nome:'Druida',          desc:'Raízes que prendem monstros', preco:[800],   ic:'ic_druida' },
+  { id:'alqui',    aba:0, nome:'Raizeira',        desc:'Veneno que passa a armadura', preco:[600],   ic:'ic_alqui' },
+  { id:'druida',   aba:0, nome:'Pajé',            desc:'Raízes que prendem monstros', preco:[800],   ic:'ic_druida' },
   { id:'lanca',    aba:4, nome:'Balista',         desc:'O arqueiro vira balista: fura a fila', preco:[800], ic:'ic_lanca' },
   { id:'bando',    aba:4, nome:'Bando',           desc:'O arqueiro vira um bando de arqueiros', preco:[800], ic:'ic_bando' },
   { id:'balista',  aba:4, nome:'Lançador',        desc:'Na muralha: lança que fura vários', preco:[1200],     ic:'lanca' },

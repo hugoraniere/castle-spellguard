@@ -48,7 +48,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script src="pantano.js?v=9"></script>
 <script src="bichos.js?v=13"></script>
 <script src="mapas.js?v=28"></script>
-<script src="loja.js?v=6"></script>
+<script src="loja.js?v=7"></script>
 <script src="modos.js?v=8"></script>
 <script src="tour.js?v=8"></script>
 <script src="campanha.js?v=4"></script>
@@ -232,12 +232,12 @@ const TT = {
     {cost:90,  dmg:92,  cd:2.0, range:285, crit:.15},
     {cost:130, dmg:175, cd:1.8, range:315, crit:.22}] },
   // alquimista: frasco em arco; o veneno queima aos poucos e passa pela armadura; por sorteio corrói (o monstro leva mais dano por um tempo)
-  alqui: { nome:'Alquimista', img:['alqui1','alqui2','alqui3'], left:[0,-4,0], top:[-38,17,40], dy:[-15,0,0], lv:[
+  alqui: { nome:'Raizeira', img:['alqui1','alqui2','alqui3'], left:[0,-4,0], top:[-38,17,40], dy:[-15,0,0], lv:[
     {cost:85,  dmg:12, cd:1.6, range:160, area:58, veneno:8,  venT:3,   corroi:.15},
     {cost:75,  dmg:20, cd:1.5, range:170, area:64, veneno:13, venT:3,   corroi:.2},
     {cost:115, dmg:34, cd:1.4, range:180, area:72, veneno:24, venT:3.5, corroi:.28}] },
   // druida: semente que vira raízes; por sorteio prende o monstro no chão (voador não é pego); no nível 3 lança duas sementes
-  druida: { nome:'Druida', img:['druida1','druida2','druida3'], left:[0,-4,0], top:[-38,17,40], dy:[-15,0,0], lv:[
+  druida: { nome:'Pajé', img:['druida1','druida2','druida3'], left:[0,-4,0], top:[-38,17,40], dy:[-15,0,0], lv:[
     {cost:80,  dmg:24, cd:1.3, range:170, prende:.3,  prendeT:1.2, alvos:1},
     {cost:70,  dmg:40, cd:1.2, range:180, prende:.38, prendeT:1.4, alvos:1},
     {cost:110, dmg:74, cd:1.1, range:195, prende:.45, prendeT:1.7, alvos:2}] },
@@ -836,7 +836,7 @@ function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // 
         if (tr.kind === 'saci' || tr.kind === 'jabuti') { const [x, y] = onde(tr); S.fx.push({ kind:'lasca', x:(x + gx)/2, y:y - hgt(tr)*.4, t:0, n:5 }, { kind:'pow', x:tr.kind === 'jabuti' ? x + Math.cos(tr.ang)*34 : x + 42, y:tr.kind === 'jabuti' ? y - 14 + Math.sin(tr.ang)*20 : y - 36, t:0 }); }   // impacto no portão: lascas e estrela
         if (Bichos.tem(tr.kind) && tr.kind !== 'jabuti') S.fx.push({ kind:'pow', x:gx - 6, y:gy - 22, t:0 });
         if (tr.kind === 'gnomo') { const [x, y] = onde(tr), [x0, y0] = Inimigos.gnomoGem({ x, y, view:tr.view, tier:tr.tier }); S.fx.push({ kind:'zap', x0, y0, x1:gx, y1:gy - 30, t:0, tier:tr.tier }); } }
-    } else if (tr.state === 'caido') {   // corpo-seco no chão: o gelo atrasa a volta; a raiz do druida afunda o corpo de vez
+    } else if (tr.state === 'caido') {   // corpo-seco no chão: o gelo atrasa a volta; a raiz do pajé afunda o corpo de vez
       if (tr.lentoT > 0) tr.t -= dt*.5; if (tr.preso > 0) { const [x, y] = onde(tr); hurt(tr, tr.hp/efeito(tr.kind, 'druida') + 1, x, y - 10, 'druida'); continue; }
       if (tr.t >= CAIDO.dura) { tr.state = 'levanta'; tr.t = 0; }
     } else if (tr.state === 'levanta') { if (tr.t >= CAIDO.levanta) { tr.state = 'walk'; tr.t = 0; tr.voltas = (tr.voltas || 0) + 1; tr.max = tr.maxV; tr.hp = Math.round(tr.maxV*CAIDO.vida); }
@@ -2494,7 +2494,7 @@ function drawSaguao(b) { const t = UI.t, zoom = 1.03 + .02*Math.sin(t*.35), Q = 
 const MB = { aba:'T', troca:null, compra:null, msg:null, pulo:null };
 const MBD = {   /* nome curto, frase do cartão, degradê do centro para a borda */
   mago:['Atirador', 'Acerta até quem voa', '#c9a2ff', '#6a38d6'], fogo:['Fogo', 'Queima o grupo todo', '#ffb03a', '#d8361a'], gelo:['Gelo', 'Deixa todos lentos', '#a5f0ff', '#1f8fc4'],
-  mira:['Mira', 'Tiro forte de longe', '#c2ea6a', '#4a8a26'], alqui:['Alquimista', 'Veneno fura armadura', '#ff9be8', '#a32aa8'], druida:['Druida', 'Prende com raízes', '#ffdf6b', '#b8741a'],
+  mira:['Mira', 'Tiro forte de longe', '#c2ea6a', '#4a8a26'], alqui:['Raizeira', 'Veneno fura armadura', '#ff9be8', '#a32aa8'], druida:['Pajé', 'Prende com raízes', '#ffdf6b', '#b8741a'],
   raio:['Corisco', 'Salta de um para outro', '#ffe96b', '#d98a10'], meteoro:['Foguetório', 'Rojões do céu', '#ff9a4a', '#b8281c'], tempo:['Uirapuru', 'Todos param', '#f2cf9a', '#96592c'], escudo:['Escudo', 'Protege as torres', '#ff8f8f', '#a81f3c'],
   terremoto:['Cobra Grande', 'Prende no chão', '#e8b48a', '#7a4630'], vendaval:['Redemoinho', 'Sopra todos para trás', '#b5f5ec', '#1f8f94'], bencao:['Fita do Bonfim', 'Mais ouro por monstro', '#d6f07a', '#3f8a3a'] };
 const VL = { mago:'Tiro certeiro, que alcança até quem voa', fogo:'A bola de fogo explode e queima o grupo todo', gelo:'O frio deixa os monstros bem mais lentos', mira:'Um tiro forte, que acerta de muito longe', alqui:'O veneno passa por qualquer armadura', druida:'As raízes seguram os monstros no lugar', raio:'O corisco cai num monstro e salta para os outros', meteoro:'Três rojões caem onde você tocar', tempo:'O canto para todos os monstros por 4 segundos', escudo:'Protege as torres e o portão dos ataques', terremoto:'A cobra treme o chão e segura os monstros', vendaval:'O vento sopra os monstros para trás', bencao:'Por um tempo, cada monstro dá mais ouro' };   /* a frase inteira, no rodapé da compra */
@@ -3462,7 +3462,7 @@ const BEST_MONSTROS = [
   { id:'gnomo', nome:'Gnomo', frase:'Mora nas raízes velhas e não gosta de confusão.', forte:'Vem em bando e trava torres. Resiste ao atirador.', fraco:'Pouca vida: a mira acerta em cheio.', usa:['mira'] },
   { id:'cura', nome:'Curandeiro', frase:'Conhece as ervas da mata e cuida dos seus.', forte:'Cura os monstros em volta. Resiste ao atirador.', fraco:'Derrube-o primeiro, de longe, com a mira.', usa:['mira'] },
   { id:'saci', nome:'Saci', frase:'Moleque de uma perna só que mora no redemoinho.', forte:'Pula rápido e some num redemoinho.', fraco:'A raiz prende. Desvia das flechas.', usa:['druida', 'fogo'] },
-  { id:'jabuti', nome:'Jabuti', frase:'Paciente e sabido: o casco aguenta séculos.', forte:'Lento e duro. Protege os vizinhos com escudo. Resiste ao atirador.', fraco:'O veneno do Alquimista passa o casco.', usa:['alqui'] },
+  { id:'jabuti', nome:'Jabuti', frase:'Paciente e sabido: o casco aguenta séculos.', forte:'Lento e duro. Protege os vizinhos com escudo. Resiste ao atirador.', fraco:'O veneno da Raizeira passa o casco.', usa:['alqui'] },
   { id:'corposeco', nome:'Corpo-seco', frase:'Nem o céu nem a terra quiseram o corpo dele.', forte:'Cai e, às vezes, levanta de novo.', fraco:'O fogo o vira em cinza. Resiste ao veneno.', usa:['fogo'] },
   { id:'sapo', nome:'Sapo-cururu', frase:'Canta na beira do brejo e pula mais longe do que parece.', forte:'No pulo longo, passa por cima dos tiros. Resiste ao veneno.', fraco:'O gelo o deixa pesado.', usa:['gelo'] },
   { id:'cuia', nome:'Cabeça-de-cuia', frase:'Mora no rio e some na água escura.', forte:'Mergulha nas passarelas: as torres não o veem. Resiste ao atirador.', fraco:'O gelo congela a água e ele não mergulha.', usa:['gelo', 'fogo'] },
