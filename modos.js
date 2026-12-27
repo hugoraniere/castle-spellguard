@@ -11,7 +11,7 @@ const MODO_ARTE = {
   campanha:       { foco:[.72, .42, 1],   rosto:[.755, .33, 270], c:'30,24,74' },
   sertao:         { foco:[.55, .46, 1],    rosto:[.36, .53, 210], c:'96,48,10' },
   sacis:          { foco:[.68, .40, 1],    rosto:[.69, .30, 270], c:'26,14,72' },
-  cerco_curupira: { foco:[.47, .36, 1],    rosto:[.47, .30, 400], c:'70,10,6' },
+  cerco_curupira: { foco:[.47, .36, 1],    rosto:[.45, .27, 300], c:'70,10,6' },
   cerco_boitata:  { foco:[.52, .36, 1],    rosto:[.60, .23, 380], c:'70,22,6' },
   cerco_mula:     { foco:[.50, .40, 1],    rosto:[.55, .22, 300], c:'58,12,24' },
   torneio:        { foco:[.50, .40, 1],    rosto:[.70, .30, 400], c:'52,28,70' } };
