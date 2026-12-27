@@ -2,6 +2,15 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<script src="mudanca.js?v=1"></script>
+<script>/* endereço antigo: no navegador vai para o novo levando o progresso; instalado na Tela de Início, continua aqui com um aviso (nada é apagado) */
+if (navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches) addEventListener('DOMContentLoaded', () => {
+  try { if (localStorage.getItem('mudanca-aviso')) return; } catch (e) {}
+  const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:auto 0 0 0;z-index:99;display:flex;gap:16px;align-items:center;justify-content:center;padding:12px 24px calc(12px + env(safe-area-inset-bottom));background:#1c1a24;color:#fff;font:600 16px/1.3 Signika,system-ui,sans-serif';
+  const t = document.createElement('span'); t.textContent = 'O jogo tem endereço novo: cercoencantado.com.br/jogar. Aqui seu progresso continua, mas sem as novidades.';
+  const b = document.createElement('button'); b.textContent = 'Entendi'; b.style.cssText = 'border:0;border-radius:6px;padding:12px 20px;background:#ffc93c;color:#2a1c04;font:inherit;flex:none';
+  b.onclick = () => { d.remove(); try { localStorage.setItem('mudanca-aviso', '1'); } catch (e) {} }; d.append(t, b); document.body.append(d); });
+else Mudanca.sair(location, localStorage);</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#24301f">
 <meta name="mobile-web-app-capable" content="yes">
