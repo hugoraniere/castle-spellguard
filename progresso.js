@@ -25,7 +25,7 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
     { id:'mortes',    ic:'espadas',  txt:n => `Derrote ${n} monstros`,                 n:{ f:40, m:60, d:90, s:500 } },
     { id:'ondas',     ic:'m_onda', txt:n => `Vença ${n} ondas`,                      n:{ f:8, m:12, d:16, s:60 } },
     { id:'fogo',      ic:'ic_fogo',  txt:n => `Queime ${n} monstros`,       n:{ f:15, m:25 } },
-    { id:'magias',    ic:'ic_raio',  txt:n => `Use ${n} magias`,                       n:{ f:3, m:5 }, ok:() => HAB_LIBERADAS.length > 0 },
+    { id:'magias',    ic:'ic_raio',  txt:n => `Use ${n} poderes`,                       n:{ f:3, m:5 }, ok:() => HAB_LIBERADAS.length > 0 },
     { id:'torres',    ic:'ic_obra',  txt:n => `Construa ${n} torres`,                  n:{ f:6, m:10, s:40 } },
     { id:'melhorias', ic:'ic_mago',  txt:n => `Melhore torres ${n} vezes`,             n:{ f:4, m:8, s:30 } },
     { id:'desafio',   ic:'m_noite',  txt:() => 'Jogue o desafio do dia',               n:{ f:1 } },
@@ -43,7 +43,7 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
     { id:'boitata',      mon:'boitata',                 txt:() => 'Vença o Boitatá sem perder torres', n:{ s:1 }, ok:viu('boitata') },
     // com limite: vale a onda alcançada cumprindo a regra
     { id:'poucasTorres', ic:'ic_obra',  tipo:'marca', txt:n => `Onda ${n} com até 4 torres`,   n:{ d:8 },  ok:onda(8) },
-    { id:'semMagia',     ic:'ic_raio',  tipo:'marca', apaga:true, txt:n => `Chegue à onda ${n} sem usar magias`, n:{ m:6 }, ok:e(onda(6), () => HAB_LIBERADAS.length > 0) },
+    { id:'semMagia',     ic:'ic_raio',  tipo:'marca', apaga:true, txt:n => `Chegue à onda ${n} sem usar poderes`, n:{ m:6 }, ok:e(onda(6), () => HAB_LIBERADAS.length > 0) },
     { id:'soFogo',       ic:'ic_fogo',  tipo:'marca', txt:n => `Chegue à onda ${n} só com torres de Fogo`,    n:{ d:8 },  ok:onda(8) },
     { id:'semMelhorar',  ic:'ic_mago',  tipo:'marca', txt:n => `Onda ${n} sem melhorar torres`, n:{ m:6 }, ok:onda(6) },
     { id:'portao10',     ic:'coracao',  tipo:'marca', txt:n => `Onda ${n} com o portão intacto`,     n:{ s:10 }, ok:onda(10) },
@@ -145,7 +145,7 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
   const DESAFIOS = [
     { id:'noite',     nome:'Noite eterna',        regra:'Todas as ondas são à noite', tempo:true,           meta:{ txt:'Use no máximo 5 torres',         ok:S => S.torresMax <= 5 } },
     { id:'inverno',   nome:'Inverno sem fim',     regra:'Neve sem parar: fogo fraco', tempo:true,           meta:{ txt:'Vença sem torre de fogo',        ok:S => !S.porTipo.fogo } },
-    { id:'pressa',    nome:'Monstros apressados', regra:'Todos andam 25% mais rápido',                      meta:{ txt:'Vença sem usar magias',          ok:S => S.magias === 0 } },
+    { id:'pressa',    nome:'Monstros apressados', regra:'Todos andam 25% mais rápido',                      meta:{ txt:'Vença sem usar poderes',          ok:S => S.magias === 0 } },
     { id:'pobre',     nome:'Cofre vazio',         regra:'Começa com pouco ouro',                        meta:{ txt:'Use no máximo 4 torres',         ok:S => S.torresMax <= 4 } },
     { id:'fragil',    nome:'Portão velho',        regra:'O portão tem metade da vida',                      meta:{ txt:'Não conserte o portão',          ok:S => S.reparos === 0 } },
     { id:'so',        nome:'Só {t}',              regra:'Só dá para construir torres de {t}',               meta:{ txt:'Leve uma torre ao nível 3',      ok:S => S.towers.some(t => t && t.lvl >= 2) } },
@@ -153,11 +153,11 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
     { id:'contado',   nome:'Ouro contado',        regra:'Monstros não dão ouro; o prêmio da onda dobra',    meta:{ txt:'Termine com 300 de ouro',        ok:S => S.gold >= 300 } },
     { id:'descanso',  nome:'Sem descanso',        regra:'A próxima onda vem 3 segundos depois',             meta:{ txt:'Termine com 5 torres de pé',     ok:S => nT(S) >= 5 } },
     { id:'neblina',   nome:'Neblina',             regra:'Você não vê o que vem na próxima onda',            meta:{ txt:'Termine com 150 de ouro',        ok:S => S.gold >= 150 } },
-    { id:'magia',     nome:'Magia à vontade',     regra:'As 4 magias liberadas e mais rápidas; só 3 torres', meta:{ txt:'Use 8 magias',                  ok:S => S.magias >= 8 } },
+    { id:'magia',     nome:'Poder à vontade',     regra:'Os 4 poderes liberados e mais rápidos; só 3 torres', meta:{ txt:'Use 8 poderes',                  ok:S => S.magias >= 8 } },
     { id:'emprestada',nome:'Torre emprestada',    regra:'Torre de {t} liberada só hoje',                    meta:{ txt:'Construa 2 torres de {t}',       ok:S => (S.porTipo[S.desafioD.tipo] || 0) >= 2 }, ok:() => J.tipos().faltam.length > 0 },
-    { id:'enxame',    nome:'Enxame',              regra:'Só aranhas e sacis, e o dobro deles',              meta:{ txt:'Vença sem usar magias',          ok:S => S.magias === 0 } },
+    { id:'enxame',    nome:'Enxame',              regra:'Só aranhas e sacis, e o dobro deles',              meta:{ txt:'Vença sem usar poderes',          ok:S => S.magias === 0 } },
     { id:'pacto',     nome:'Pacto',               regra:`Torres não custam ouro: custam ${PACTO} de vida`,  meta:{ txt:'Construa 6 torres',              ok:S => S.construidas >= 6 } },
-    { id:'relampago', nome:'Chefão relâmpago',    regra:'Um chefão a cada 3 ondas',                         meta:{ txt:'Use no máximo 2 magias',         ok:S => S.magias <= 2 } } ];
+    { id:'relampago', nome:'Chefão relâmpago',    regra:'Um chefão a cada 3 ondas',                         meta:{ txt:'Use no máximo 2 poderes',         ok:S => S.magias <= 2 } } ];
   const dataKey = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
   function semana(agora = dataBR()) {   /* o desafio vira à meia-noite de Brasília, junto com as missões */ const dow = (agora.getDay() + 6) % 7, seg = new Date(agora); seg.setDate(agora.getDate() - dow);   // segunda = 0
     const r = rnd('s' + dataKey(seg)), L = DESAFIOS.filter(x => TEMPO_ON || !x.tempo);
@@ -238,7 +238,7 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
   function fds() { const j = janela(); let e = SAVE.get('fds', null);
     if (!e || e.chave !== j.chave || e.tipo !== j.tipo) e = { chave:j.chave, tipo:j.tipo, vit:0, vidas:VIDAS, nivel:0 };
     const fim = e.tipo === 'torneio' ? e.vit >= TORNEIO_PREMIO.length : e.nivel >= NIVEIS_CERCO.length;
-    return { ...j, ...e, chefe:j.chefe, nomeChefe:NOME_CHEFE[j.chefe], art:ART(j.chefe), nomeEvento: e.tipo === 'cerco' ? nomeCerco(j.chefe) : 'Torneio da escola', proxNome: e.tipo === 'cerco' ? 'Torneio da escola' : nomeCerco(j.proxChefe), proxNomeChefe:NOME_CHEFE[j.proxChefe], proxArt:ART(j.proxChefe), acabou: fim || e.vidas <= 0, completo: fim }; }
+    return { ...j, ...e, chefe:j.chefe, nomeChefe:NOME_CHEFE[j.chefe], art:ART(j.chefe), nomeEvento: e.tipo === 'cerco' ? nomeCerco(j.chefe) : 'Torneio da vila', proxNome: e.tipo === 'cerco' ? 'Torneio da vila' : nomeCerco(j.proxChefe), proxNomeChefe:NOME_CHEFE[j.proxChefe], proxArt:ART(j.proxChefe), acabou: fim || e.vidas <= 0, completo: fim }; }
   const premioTorneio = i => { const v = TORNEIO_PREMIO[i]; return v === 'p' ? { tipo:'presente' } : { tipo:'essencia', v }; };
   function regrasTorneio(e) { const r = rnd('tor' + e.chave + '-' + (e.vit + VIDAS - e.vidas)), L = TORNEIO_REGRAS.filter(id => TEMPO_ON || !DESAFIOS.find(d => d.id === id).tempo);
     const a = pick(r, L), M = L.filter(id => id !== a && !BRIGAM.some(([x, y]) => (x === a && y === id) || (y === a && x === id)));

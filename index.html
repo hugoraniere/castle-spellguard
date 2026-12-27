@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icones/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icones/icone-192.png">
-<meta name="claude:search" content="Cerco Encantado: protótipo jogável de tower defense para celular, com tela de abertura, menu, pontuação, estrelas e placar. Trolls andam por uma estrada sinuosa até o portão de uma escola de magia, e o jogador constrói torres de mago (raio num alvo) e de mago de fogo (bola de fogo com dano em área) nas plataformas de pedra. As torres evoluem de madeira a pedra em três níveis, e os trolls das últimas ondas vêm de capacete e armadura. Ondas sem fim, ouro e HUD. Cristais ganhos em cada partida ficam guardados e compram, numa loja do menu, novas torres, armas do castelo, bônus e uma habilidade. Ondas sem fim com ciclo do tempo: noite escura com tochas e monstros de olhos acesos, e inverno com o mapa coberto de neve.">
+<meta name="claude:search" content="Cerco Encantado: protótipo jogável de tower defense para celular, com tela de abertura, menu, pontuação, estrelas e placar. Trolls andam por uma estrada sinuosa até o portão de uma vila do sertão, e o jogador constrói torres de atirador (raio num alvo) e de fogo (bola de fogo com dano em área) nas plataformas de pedra. As torres evoluem de madeira a pedra em três níveis, e os trolls das últimas ondas vêm de capacete e armadura. Ondas sem fim, ouro e HUD. Cristais ganhos em cada partida ficam guardados e compram, numa loja do menu, novas torres, armas da muralha, bônus e uma habilidade. Ondas sem fim com ciclo do tempo: noite escura com tochas e monstros de olhos acesos, e inverno com o mapa coberto de neve.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Signika:wght@600;700&family=Lilita+One&display=swap" rel="stylesheet">
 <style>
@@ -30,7 +30,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 </style>
 </head>
 <body>
-<canvas id="c" aria-label="Jogo: defenda o portão da escola de magia dos trolls"></canvas>
+<canvas id="c" aria-label="Jogo: defenda o portão da vila contra os monstros"></canvas>
 <div id="nome"><form><label for="nomeIn">Seu nome no placar</label><input id="nomeIn" maxlength="12" autocomplete="off" enterkeyhint="done"><button>Salvar</button></form></div>
 <div id="safe"></div>
 <div id="rot"><div>Gire o celular<br>para jogar deitado ↻</div></div>
@@ -89,7 +89,7 @@ const WAIT = { first:10, between:8 };
 // boas jogadas (passo 6 da pontuação): decisões que mostram jogo valem 1 cristal no fim, uma de cada tipo por onda, até JOG.max por partida.
 // ousadia: chamar a onda com 10+ de ouro de bônus; conserto a tempo: torre abaixo de 50% consertada antes de cair;
 // magia certeira: raio em 3, chuva de fogo derruba 4, ampulheta segura 4, escudo salva torre; elemento certo: metade das mortes da onda (mín. 5) com torre forte contra o monstro
-const JOG = { max:4, cedo:10, conserto:.5, magia:4, elemento:5, nome:{ cedo:'Ousadia!', conserto:'Conserto a tempo!', magia:'Magia certeira!', elemento:'Elemento certo!' } };
+const JOG = { max:4, cedo:10, conserto:.5, magia:4, elemento:5, nome:{ cedo:'Ousadia!', conserto:'Conserto a tempo!', magia:'Poder certeiro!', elemento:'Elemento certo!' } };
 function jogada(tipo, x, y) { const J = S.jog = S.jog || { n:0 }, W = S.jogW = S.jogW || {}; if (W[tipo]) return; W[tipo] = true; J[tipo] = (J[tipo] || 0) + 1; J.n++;
   S.fx.push({ kind:'jogada', x, y, t:0, txt:JOG.nome[tipo], paga: J.n <= JOG.max }); SFX.play('confirma', { vol:.5, gap:.2 }); }
 const CHAMAR = 2, chamarBonus = () => S.mode === 'build' && !S.end ? Math.floor(S.next*CHAMAR) : 0;
@@ -209,7 +209,7 @@ const lista = L => L.length > 1 ? L.slice(0, -1).join(', ') + ' e ' + L[L.length
 // tipos de torre: cada nível troca a imagem. top = quanto a imagem passa acima do canvas do nível 1;
 // dy = quanto o anel onde o mago pisa desceu em relação ao nível 1 (medido nas imagens)
 const TT = {
-  mago: { nome:'Mago', img:['torre_n1','torre_n2','torre'], left:[0,-4,0], top:[-38,17,0], dy:[-15,0,0], lv:[
+  mago: { nome:'Atirador', img:['torre_n1','torre_n2','torre'], left:[0,-4,0], top:[-38,17,0], dy:[-15,0,0], lv:[
     {cost:70, dmg:20, cd:1.0, range:175},
     {cost:60, dmg:39, cd:.8,  range:190},
     {cost:90, dmg:77, cd:.66, range:205}] },
@@ -246,7 +246,7 @@ const TT = {
     {cost:100, dmg:46, cd:2.2, range:255, crit:.1},
     {cost:130, dmg:30, cd:.8,  range:245, flechas:2},
     {cost:220, dmg:46, cd:.7,  range:265, flechas:3}] },
-  // armas do castelo (cada uma num lugar fixo). balista: lança grande em linha reta que atravessa vários
+  // armas da muralha (cada uma num lugar fixo). balista: lança grande em linha reta que atravessa vários
   balista: { nome:'Lançador', arma:true, img:['ic_balista','ic_balista','ic_balista'], lv:[
     {cost:150, dmg:50,  cd:3.6, range:330, fura:3},
     {cost:130, dmg:85,  cd:3.3, range:360, fura:4},
@@ -503,7 +503,7 @@ const HAB_DICA = { raio:'Toque num monstro', meteoro:'Toque onde o fogo vai cair
 const HAB_ERRO = { raio:'Nenhum monstro aí', meteoro:'', escudo:'Nenhuma torre aí', terremoto:'Nenhum monstro aí', vendaval:'Nenhum monstro aí' };
 const habDano = k => WAVE(S.wave).hp*k;
 // proteção pintada: cada torre (e o portão) tem uma variação com o escudo já na arte (runas e aura dourada, Gemini);
-// a variação entra por cima da imagem normal com fade. Sem variação (armas do castelo), fica a cúpula de vidro antiga.
+// a variação entra por cima da imagem normal com fade. Sem variação (armas da muralha), fica a cúpula de vidro antiga.
 Object.assign(ASSETS, TorreArte.ASSETS);
 const PROT = ['portao0', 'portao1', 'portao2'];
 for (const n of PROT) ASSETS['p_' + n] = `assets/protecao/${n}.png`;   /* variações com proteção pintada: carregam junto com o resto */
@@ -534,7 +534,7 @@ function naCupula(x0, y0, x1, y1, cx, cy, rx, ry) {   // primeiro ponto do segme
 let S;
 function reset() { CEU.n = CEU.neve = CEU.rn = CEU.rneve = CEU.queda = 0; FLOCOS.length = 0;
   S = { gold:OURO_INICIO + 20*lojaLv('ouro'), lives:vidaPortao(), livesMax:vidaPortao(), gateHit:0, gateFall:-1, fechada:new Set(Object.keys(FECHADA).map(Number)), limpos:0, wave:0, mode:'build', next:WAIT.first, trolls:[], extra:[], list:[], pocas:[], towers:SPOTS.map(() => null), shots:[], fire:[], trail:[], fx:[], queue:0, spawnT:0, time:0,
-        sel:null, paused:false, speed:1, fila:[], banner:{text:MP.chamada || 'Defenda o castelo!', sub:'Construa torres nas plataformas. ' + MP.inimigos, t:0, dur:4.5}, shake:0, hurt:0, heartBump:0, coinBump:0,
+        sel:null, paused:false, speed:1, fila:[], banner:{text:MP.chamada || 'Defenda a vila!', sub:'Construa torres nas plataformas. ' + MP.inimigos, t:0, dur:4.5}, shake:0, hurt:0, heartBump:0, coinBump:0,
         kills:0, perfect:0, waveHurt:false, end:null, chances:0, pagas:0, snap:null, oferta:null, marcoCr:0, marcoUlt:0, danoPortao:0, magias:0, torresMax:0, construidas:0, porTipo:{}, ruinas:0, chuvaT:8, reforcos:0, reparos:0, portaoSel:false, pre:null,
         ondaT:0, killTs:[], metN:0, usouMagia:false, melhorou:false, maxTorres:0, soFogo:true, portaoApanhou:false, torreCaiu:false, missaoOk:null,   /* o que as missões do dia precisam saber da partida */
         hab:Object.fromEntries(HAB_ORDEM.map(k => [k, { cd:HAB[k].cd*HAB_INICIO, pronta:0 }])), habNivel:Object.fromEntries(HAB_ORDEM.map(k => [k, Math.max(1, Math.min(3, TESTE_LIBERAR ? 3 : lojaLv('hab_' + k)))])), temp:null, lentoFim:0, tempoRapido:false, mira:null, miraPos:null, parado:0, paradoMax:0, escPortao:0, met:[], aviso:null };
@@ -1050,7 +1050,7 @@ function towerImg(t) { const g = TorreArte.geo(t), nv = t.escudo > 0 ? 0 : Fogo.
 const torreEstrago = (g, nv) => Fogo.estrago(g.im, nv, Math.round(g.d.base[0] - 195), g.im.height - 572);
 function lvlStars(t) { ctx.save(); ctx.setTransform(WT); const [sx, sy] = SPOTS[t.spot], n = t.lvl + (t.runa ? 1 : 0) + (t.n5 ? 1 : 0);
   for (let i = 0; i <= n; i++) star(sx - (n*9) + i*18, sy + 26, 8, false, i > t.lvl ? (i > t.lvl + 1 ? '#ff8a3a' : RUNA_COR[t.runa]) : null); ctx.restore(); }
-// ---- armas do castelo ----
+// ---- armas da muralha ----
 function armaUpdate(t, L, dt) { const [sx, sy] = SPOTS[t.spot]; t.cd -= dt*(S.parado > 0 && S.tempoRapido ? 2 : 1); t.recuo = Math.max(0, (t.recuo || 0) - dt);
   if (t.type === 'balista') { let best = null;
     for (const tr of S.trolls) { if (!alive(tr)) continue; const [x, y] = onde(tr); if (Math.hypot(x - sx, (y - sy)*1.15) <= rangeOf(t) && (!best || tr.hp > best.hp)) best = tr; }   // mira no mais forte
@@ -2444,11 +2444,11 @@ function drawSaguao(b) { const t = UI.t, zoom = 1.03 + .02*Math.sin(t*.35), Q = 
 // Estados: vai = colorido e ✓; seu, mas fora = a mesma cor mais calma e +; bloqueado = transparente e cadeado (sempre igual). A etiqueta verde com preço só aparece quando dá para comprar.
 const MB = { aba:'T', troca:null, compra:null, msg:null, pulo:null };
 const MBD = {   /* nome curto, frase do cartão, degradê do centro para a borda */
-  mago:['Mago', 'Acerta até quem voa', '#c9a2ff', '#6a38d6'], fogo:['Fogo', 'Queima o grupo todo', '#ffb03a', '#d8361a'], gelo:['Gelo', 'Deixa todos lentos', '#a5f0ff', '#1f8fc4'],
+  mago:['Atirador', 'Acerta até quem voa', '#c9a2ff', '#6a38d6'], fogo:['Fogo', 'Queima o grupo todo', '#ffb03a', '#d8361a'], gelo:['Gelo', 'Deixa todos lentos', '#a5f0ff', '#1f8fc4'],
   mira:['Mira', 'Tiro forte de longe', '#c2ea6a', '#4a8a26'], alqui:['Alquimista', 'Veneno fura armadura', '#ff9be8', '#a32aa8'], druida:['Druida', 'Prende com raízes', '#ffdf6b', '#b8741a'],
   raio:['Raio', 'Salta de um para outro', '#ffe96b', '#d98a10'], meteoro:['Chuva de fogo', 'Rochas em brasa', '#ff9a4a', '#b8281c'], tempo:['Ampulheta', 'Congela todos', '#f2cf9a', '#96592c'], escudo:['Escudo', 'Protege as torres', '#ff8f8f', '#a81f3c'],
   terremoto:['Terremoto', 'Prende no chão', '#e8b48a', '#7a4630'], vendaval:['Vendaval', 'Sopra todos para trás', '#b5f5ec', '#1f8f94'], bencao:['Bênção da sorte', 'Mais ouro por monstro', '#d6f07a', '#3f8a3a'] };
-const VL = { mago:'Magia certeira, que alcança até quem voa', fogo:'A bola de fogo explode e queima o grupo todo', gelo:'O frio deixa os monstros bem mais lentos', mira:'Um tiro forte, que acerta de muito longe', alqui:'O veneno passa por qualquer armadura', druida:'As raízes seguram os monstros no lugar', raio:'Cai em um monstro e salta para os outros', meteoro:'Três rochas em brasa caem onde você tocar', tempo:'Todos os monstros congelam por 4 segundos', escudo:'Protege as torres e o portão dos ataques', terremoto:'O chão treme e segura os monstros', vendaval:'O vento sopra os monstros para trás', bencao:'Por um tempo, cada monstro dá mais ouro' };   /* a frase inteira, no rodapé da compra */
+const VL = { mago:'Tiro certeiro, que alcança até quem voa', fogo:'A bola de fogo explode e queima o grupo todo', gelo:'O frio deixa os monstros bem mais lentos', mira:'Um tiro forte, que acerta de muito longe', alqui:'O veneno passa por qualquer armadura', druida:'As raízes seguram os monstros no lugar', raio:'Cai em um monstro e salta para os outros', meteoro:'Três rochas em brasa caem onde você tocar', tempo:'Todos os monstros congelam por 4 segundos', escudo:'Protege as torres e o portão dos ataques', terremoto:'O chão treme e segura os monstros', vendaval:'O vento sopra os monstros para trás', bencao:'Por um tempo, cada monstro dá mais ouro' };   /* a frase inteira, no rodapé da compra */
 const MBT = { T:{ todos:TIPOS, tem:() => torrePosse(), esc:() => torreMontagem(), n:VAGAS_T, nome:'Torres', ch:'montagemTorres', um:'torre', loja:0 }, P:{ todos:HAB_ORDEM, tem:() => habPosse(), esc:() => habMontagem(), n:VAGAS, nome:'Poderes', ch:'montagem', um:'poder', loja:3 } };
 const mbTipo = k => TIPOS.includes(k) ? 'T' : 'P';
 const mbSalva = (t, L) => { SAVE.set(MBT[t].ch, L); MB.troca = null; };
@@ -2600,11 +2600,11 @@ function drawMissoes(b) { topo(b, 'Missões');
     if (v.p.niveis > 0) { const T = PROG.trilha(), sc = backOut(cl((v.t - 1.4)/.35));   /* depois que os diamantes chegam ao saldo */ if (sc > 0) { ctx.save(); ctx.translate(UW/2, b.y + b.h/2); ctx.scale(sc, sc); const s = `Nível ${T.nivel}!`; ctx.font = `400 56px ${FD}`; const w = Math.max(ctx.measureText(s).width + 160, 460);
       ctx.save(); ctx.globalAlpha *= .86*cl(sc); ctx.fillStyle = '#0a080e'; ctx.fillRect(-UW, -UH, 2*UW, 2*UH); ctx.restore();   /* véu: o aviso de nível fica sozinho na frente */
       ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = 40; ctx.beginPath(); ctx.roundRect(-w/2, -66, w, 132, 10); ctx.fillStyle = 'rgba(24,22,28,.98)'; ctx.fill(); ctx.restore(); ctx.beginPath(); ctx.roundRect(-w/2, -66, w, 8, [10, 10, 0, 0]); ctx.fillStyle = '#ffd23f'; ctx.fill();
-      dtxt('Trilha do mago', 26, -34, 24, { align:'center', fill:'#dfe2e8' }); star(-w/2 + 50, 18, 26); dtxt(s, 26, 18, 56, { align:'center', fill:'#ffd23f' }); ctx.restore(); } }
+      dtxt('Trilha do herói', 26, -34, 24, { align:'center', fill:'#dfe2e8' }); star(-w/2 + 50, 18, 26); dtxt(s, 26, 18, 56, { align:'center', fill:'#ffd23f' }); ctx.restore(); } }
     ctx.restore(); } } }
 
 // trilha do mago: barra de XP e os próximos níveis, cada um com seu prêmio
-function drawTrilha(b) { topo(b, 'Trilha do mago', () => { UI.trOff = 0; go('menu'); }); const T = PROG.trilha(), top = b.y + TB + SP.md, prontos = PROG.trilhaProntos();
+function drawTrilha(b) { topo(b, 'Trilha do herói', () => { UI.trOff = 0; go('menu'); }); const T = PROG.trilha(), top = b.y + TB + SP.md, prontos = PROG.trilhaProntos();
   if (prontos > 1) { const r = R(b.x + b.w - 250, b.y, 250, TB), f = btn3d(r, BT.verde, () => { for (let n = 2; n <= PROG.trilha().nivel; n++) PROG.pegarNivel(n); SFX.play('moedas'); }, { box:b, label:'botão pegar tudo' });
     dlabel(`Receber tudo (${prontos})`, R(f.x + SP.sm, f.y, f.w - 2*SP.sm, f.h), 26, { box:b, parent:true }); }
   const bw = Math.min(4*210 + 3*SP.md, (b.w - 2*(TB + SP.md) - 3*SP.md)/4*4 + 3*SP.md); barraProg(R(b.x + (b.w - bw)/2, top, bw, 40), T.xp/T.xpMax, b, `Nível ${T.nivel}: ${T.xp}/${T.xpMax} XP`);
@@ -2709,7 +2709,7 @@ function drawScreen() {
   if (UI.screen === 'bestiario') { drawBestiario(b); return; }
   let panel;
   if (UI.screen === 'howto') {
-    const tips = [['ic_fogo', 'Mago acerta forte. Fogo queima vários.'],
+    const tips = [['ic_fogo', 'Atirador acerta forte. Fogo queima vários.'],
                   ['ic_gelo', 'Gelo deixa lento. Mira acerta longe.'],
                   ['up', 'Toque na torre: melhorar ou destruir.'],
                   ['coracao', 'As ondas não param. Aguente o máximo!'],
@@ -3260,7 +3260,7 @@ cv.addEventListener('pointerdown', e => {
       S.pre = null;
       if (m.cost == null) return;
       const pacto = m.build && !TT[m.build].arma && PROG.regra('pacto');   /* pacto: a torre custa vida do portão, não ouro */
-      if (m.build && !TT[m.build].arma && PROG.regra('magia') && nTorres() >= 3) { SFX.play('nega'); avisar({ tipo:'resposta', text:'Só 3 torres', sub:'Neste desafio, as magias fazem o resto.' }); return; }
+      if (m.build && !TT[m.build].arma && PROG.regra('magia') && nTorres() >= 3) { SFX.play('nega'); avisar({ tipo:'resposta', text:'Só 3 torres', sub:'Neste desafio, os poderes fazem o resto.' }); return; }
       if (pacto) { if (S.lives <= PROG.PACTO) { SFX.play('nega'); return; } S.lives -= PROG.PACTO; S.heartBump = .4; S.gateHit = .35; }
       else { if (S.gold < m.cost) { SFX.play('sem_ouro'); return; }
         S.gold -= m.cost; S.coinBump = .3; }
@@ -3379,7 +3379,7 @@ function gameAudit() { const k = SC/DPR, out = [], hs = HUD.s, ins = (x, y, r) =
   if (!BAR.on) hud.push(['botão da onda', circ(BTN.wave)], ['aviso da onda', [BTN.wave.x - BTN.wave.r - 12*hs - 200*hs, BTN.wave.y - 24*hs, BTN.wave.x - BTN.wave.r - 12*hs, BTN.wave.y + 26*hs]]);
   for (const [n, r] of hud) { plat.forEach((p, i) => { if (cruza(r, p)) out.push(`${n} cobre a plataforma ${i}`); }); if (cruza(r, portao)) out.push(`${n} cobre o portão`); }
   return [...new Set(out)]; }
-// Bestiário do Castle Spellguard: monstros, torres, poderes e armas do castelo.
+// Bestiário do Castle Spellguard: monstros, torres, poderes e armas da muralha.
 // Cada verbete começa bloqueado (silhueta e "???") e abre quando o jogador conhece a coisa:
 // o monstro aparece, a torre é construída ou comprada, o poder ou a arma é comprado.
 // Fica salvo em SAVE 'bestiario' = { v:{ id:1 } (conhecidos), n:{ id:1 } (ainda com selo de novo) }.
@@ -3389,20 +3389,20 @@ function gameAudit() { const k = SC/DPR, out = [], hs = HUD.s, ins = (x, y, r) =
 const BEST_MONSTROS = [
   { id:'troll', nome:'Troll', frase:'Desce da serra em bando e bate em tudo.', forte:'Muita vida e, às vezes, armadura.', fraco:'Lento: o fogo pega o bando inteiro.', usa:['fogo'] },
   { id:'aranha', nome:'Aranha', frase:'Tece teias nas trilhas da mata, à noite.', forte:'Rápida, às vezes solta filhotes. Desvia das flechas.', fraco:'Frágil. O fogo queima as teias.', usa:['fogo'] },
-  { id:'gnomo', nome:'Gnomo', frase:'Mora nas raízes velhas e não gosta de magia.', forte:'Vem em bando e trava torres. Resiste ao mago.', fraco:'Pouca vida: a mira acerta em cheio.', usa:['mira'] },
-  { id:'cura', nome:'Curandeiro', frase:'Conhece as ervas da mata e cuida dos seus.', forte:'Cura os monstros em volta. Resiste ao mago.', fraco:'Derrube-o primeiro, de longe, com a mira.', usa:['mira'] },
+  { id:'gnomo', nome:'Gnomo', frase:'Mora nas raízes velhas e não gosta de confusão.', forte:'Vem em bando e trava torres. Resiste ao atirador.', fraco:'Pouca vida: a mira acerta em cheio.', usa:['mira'] },
+  { id:'cura', nome:'Curandeiro', frase:'Conhece as ervas da mata e cuida dos seus.', forte:'Cura os monstros em volta. Resiste ao atirador.', fraco:'Derrube-o primeiro, de longe, com a mira.', usa:['mira'] },
   { id:'saci', nome:'Saci', frase:'Moleque de uma perna só que mora no redemoinho.', forte:'Pula rápido e some num redemoinho.', fraco:'A raiz prende. Desvia das flechas.', usa:['druida', 'fogo'] },
-  { id:'jabuti', nome:'Jabuti', frase:'Paciente e sabido: o casco aguenta séculos.', forte:'Lento e duro. Protege os vizinhos com escudo. Resiste ao mago.', fraco:'O veneno do Alquimista passa o casco.', usa:['alqui'] },
+  { id:'jabuti', nome:'Jabuti', frase:'Paciente e sabido: o casco aguenta séculos.', forte:'Lento e duro. Protege os vizinhos com escudo. Resiste ao atirador.', fraco:'O veneno do Alquimista passa o casco.', usa:['alqui'] },
   { id:'corposeco', nome:'Corpo-seco', frase:'Nem o céu nem a terra quiseram o corpo dele.', forte:'Cai e, às vezes, levanta de novo.', fraco:'O fogo o vira em cinza. Resiste ao veneno.', usa:['fogo'] },
   { id:'sapo', nome:'Sapo-cururu', frase:'Canta na beira do brejo e pula mais longe do que parece.', forte:'No pulo longo, passa por cima dos tiros. Resiste ao veneno.', fraco:'O gelo o deixa pesado.', usa:['gelo'] },
-  { id:'cuia', nome:'Cabeça-de-cuia', frase:'Mora no rio e some na água escura.', forte:'Mergulha nas passarelas: as torres não o veem. Resiste ao mago.', fraco:'O gelo congela a água e ele não mergulha.', usa:['gelo', 'fogo'] },
+  { id:'cuia', nome:'Cabeça-de-cuia', frase:'Mora no rio e some na água escura.', forte:'Mergulha nas passarelas: as torres não o veem. Resiste ao atirador.', fraco:'O gelo congela a água e ele não mergulha.', usa:['gelo', 'fogo'] },
   { id:'dragao', nome:'Dragão', frase:'Desce das nuvens atrás do brilho do ouro.', forte:'Voa e queima torres. O fogo quase não o machuca.', fraco:'O gelo o derruba.', usa:['gelo'] },
   { id:'mula', nome:'Mula sem cabeça', chefe:true, frase:'Galopa soltando fogo pelo pescoço em noite de lua.', forte:'Dispara correndo de repente. O fogo quase não a queima.', fraco:'O gelo a segura.', usa:['gelo'] },
   { id:'boitata', nome:'Boitatá', chefe:true, frase:'Cobra de fogo que guarda os campos à noite.', forte:'Queima torres com o olhar de fogo.', fraco:'Gelo e veneno são os melhores contra ele.', usa:['gelo', 'alqui'] },
   { id:'curupira', nome:'Curupira', chefe:true, frase:'Guardião da mata, de pés virados para trás.', forte:'Assovia e chama bichos da mata. Raiz não o prende.', fraco:'O fogo o machuca muito.', usa:['fogo'] } ];
 // torre: tipo = o mesmo do jogo (TT); caminhos saem de CAMINHO e RUNA
 const BEST_TORRES = [
-  { id:'t_mago', tipo:'mago', ic:'ic_mago', frase:'O primeiro feitiço que todo aluno aprende.', forte:'Acerta quem voa.', fraco:'Fraco em armadura e em quem resiste à magia.' },
+  { id:'t_mago', tipo:'mago', ic:'ic_mago', frase:'Sobe no muro quando o sino toca.', forte:'Acerta quem voa.', fraco:'Fraco em armadura e em quem resiste ao tiro dele.' },
   { id:'t_fogo', tipo:'fogo', ic:'ic_fogo', frase:'Bola de fogo que explode em área.', forte:'Queima vários e passa a armadura.', fraco:'Dragão e chefões de fogo quase não queimam.' },
   { id:'t_gelo', tipo:'gelo', ic:'ic_gelo', frase:'Um frio que deixa os monstros lentos.', forte:'Segura todos e, no nível 3, congela.', fraco:'Pouco dano no golpe.' },
   { id:'t_mira', tipo:'mira', ic:'ic_mira', frase:'Besta certeira, de muito longe.', forte:'Às vezes acerta em cheio: dano dobrado.', fraco:'Atira devagar. A aranha desvia.' },
@@ -3419,17 +3419,17 @@ const BEST_PODERES = [
   { id:'h_vendaval', hab:'vendaval', ic:'ic_vendaval', nome:'Vendaval', frase:'Um vento forte empurra os monstros para trás.', uso:'Toque onde o vento vai soprar.' },
   { id:'h_bencao', hab:'bencao', ic:'ic_bencao', nome:'Bênção da sorte', frase:'Os monstros dão mais ouro por um tempo.', uso:'Toque no botão: vale para o mapa todo.' },
   { id:'h_tempo', hab:'tempo', ic:'ic_tempo', nome:'Ampulheta', frase:'Congela os monstros por 4 segundos.', uso:'Toque no botão: vale para todos.' },
-  { id:'a_balista', tipo:'balista', ic:'ic_balista', nome:'Lançador', frase:'Lança grande que atravessa vários.', uso:'Fica no castelo, num lugar fixo.' },
-  { id:'a_oleo', tipo:'oleo', ic:'ic_oleo', nome:'Óleo fervendo', frase:'Poça quente na frente do portão.', uso:'Fica no castelo. Queima e deixa lento.' } ];
+  { id:'a_balista', tipo:'balista', ic:'ic_balista', nome:'Lançador', frase:'Lança grande que atravessa vários.', uso:'Fica na muralha, num lugar fixo.' },
+  { id:'a_oleo', tipo:'oleo', ic:'ic_oleo', nome:'Óleo fervendo', frase:'Poça quente na frente do portão.', uso:'Fica na muralha. Queima e deixa lento.' } ];
 const BEST_ABAS = [['Monstros', 'monstros', BEST_MONSTROS], ['Torres', 'torres', BEST_TORRES], ['Poderes', 'poderes', BEST_PODERES]];
 const BEST_TODOS = [...BEST_MONSTROS, ...BEST_TORRES, ...BEST_PODERES];
 const bestNome = e => e.nome || TT[e.tipo].nome;
 // apresentação do monstro novo (o aviso grande do começo da onda)
 const BEST_INTRO = { troll:['Trolls!', 'Fortes e teimosos. Construa torres perto da estrada.'],
   aranha:['Aranhas!', 'Rápidas e frágeis; às vezes soltam filhotes. O fogo queima as teias!'],
-  gnomo:['Gnomos!', 'Vêm em bando e travam torres. A mira acerta em cheio; o mago, não.'],
+  gnomo:['Gnomos!', 'Vêm em bando e travam torres. A mira acerta em cheio; o atirador, não.'],
   cura:['Curandeiro!', 'Cura os monstros em volta. Derrube-o primeiro com a mira.'],
-  dragao:['Dragão!', 'Voa e queima torres. Resiste ao fogo: use gelo e mago.'],
+  dragao:['Dragão!', 'Voa e queima torres. Resiste ao fogo: use gelo e atirador.'],
   saci:['Sacis!', 'Pulam rápido e às vezes somem num redemoinho. Fogo e óleo ainda acertam.'],
   jabuti:['Jabuti!', 'Lento e duro; às vezes protege os vizinhos. Derrube-o primeiro.'],
   corposeco:['Corpo-seco!', 'Cai e levanta de novo. Queime com fogo ou destrua o corpo no chão.'],
@@ -3575,7 +3575,7 @@ function bestFicha(a, e, b, medir) { const tem = bestTem(e.id), pad = SP.lg, TX 
   const P = Math.min(150, a.w*.32), iw = a.w - 2*pad - SP.md, nw = iw - P - SP.lg, fam = FF, SG = 32, CH = 48, CI = 32;   // iw: largura útil, já sem a barrinha
   const quebra = (s, size, w, wt = 600) => { ctx.font = `${wt} ${size}px ${fam}`; const out = []; let l = '';
     for (const wd of s.split(' ')) { const t = l ? l + ' ' + wd : wd; if (ctx.measureText(t).width + size*.2 > w && l) { out.push(l); l = wd; } else l = t; } out.push(l); return semViuva(out); };
-  const cat = e.chefe ? 'Chefão' : BEST_MONSTROS.includes(e) ? 'Monstro' : e.hab ? 'Poder' : e.tipo && TT[e.tipo].arma ? 'Arma do castelo' : 'Torre';
+  const cat = e.chefe ? 'Chefão' : BEST_MONSTROS.includes(e) ? 'Monstro' : e.hab ? 'Poder' : e.tipo && TT[e.tipo].arma ? 'Arma da muralha' : 'Torre';
   const frase = quebra(tem ? e.frase : 'Ainda não encontrado.', 22, nw);
   const cabH = 44 + (cat ? LK : 0) + SP.xs + frase.length*FL, topoH = Math.max(P, cabH);
   // etiquetas: ícone (ou runa) + nome; quebram de linha quando não cabem

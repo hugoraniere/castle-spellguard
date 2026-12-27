@@ -21,24 +21,24 @@ const tourMenu = () => { const hs = HUD.s, [x, y] = SPOTS[S.sel], menu = menuBtn
   const q = tourUne([...menu, [x - 68, y - 42, x + 68, y + 44]]); return tourMapa(q.x, q.y, q.x + q.w, q.y + q.h); };
 const TOUR_PASSOS = {
   saguao: [
-    { titulo:'Boas-vindas ao castelo!', texto:'Os monstros estão chegando. Vou te mostrar onde fica cada coisa. É rapidinho!', botao:'Começar', grande:true },
+    { titulo:'Boas-vindas!', texto:'Os monstros estão chegando. Vou te mostrar onde fica cada coisa. É rapidinho!', botao:'Começar', grande:true },
     { titulo:'Essência e diamantes', texto:'Você ganha essência jogando e, às vezes, diamantes. Seu saldo fica sempre aqui.', alvo:() => tourReg('saldo (comprar diamantes)') },
-    { titulo:'Trilha do mago', texto:'Jogar dá experiência. Cada nível da trilha libera um prêmio.', alvo:() => tourReg('trilha') },
+    { titulo:'Trilha do herói', texto:'Jogar dá experiência. Cada nível da trilha libera um prêmio.', alvo:() => tourReg('trilha') },
     { titulo:'Loja', texto:'Use essência ou diamantes em torres, poderes e melhorias que ficam para sempre.', alvo:() => tourReg('botão Loja') },
     { titulo:'Missões', texto:'Todo dia tem missão nova. Complete e volte aqui para receber o prêmio.', alvo:() => tourReg('botão Missões') },
     { titulo:'Placar e Catálogo', texto:'No Placar ficam seus recordes. No Catálogo, o ponto fraco dos monstros.', alvo:() => tourReg('botão Placar', 'botão Catálogo') },
     { titulo:'Modo de jogo', texto:'Aqui você escolhe como quer jogar. A Sobrevivência é ótima para começar.', alvo:() => tourReg('botão modo') },
-    { titulo:'Tudo pronto!', texto:() => `Agora toque em ${emPartida() ? 'Continuar' : 'Jogar'} e defenda o castelo.`, alvo:() => tourReg('botão Jogar'), acao:true, sair:'Depois', toque:() => { tourFim(); jogarAgora(); } }],
+    { titulo:'Tudo pronto!', texto:() => `Agora toque em ${emPartida() ? 'Continuar' : 'Jogar'} e defenda a vila.`, alvo:() => tourReg('botão Jogar'), acao:true, sair:'Depois', toque:() => { tourFim(); jogarAgora(); } }],
   partida: [
     { titulo:'Proteja o portão', texto:'Os monstros seguem a estrada até ele. Se o portão cair, a partida acaba.', alvo:() => tourMapa(GATE_BOX[0] - 22, GATE_BOX[1] - 12, GATE_BOX[0] + GATE_BOX[2] + 34, GATE_BOX[1] + GATE_BOX[3] + 12) },
     { titulo:'Vida e ouro', texto:'O coração é a vida do portão. Com o ouro você constrói torres.', alvo:() => tourMapa(HUD.x - 4*HUD.s, HUD.y, HUD.x + (PAINEL.w - 14)*HUD.s, HUD.y + 48*HUD.s) },
     { titulo:'Construa uma torre', texto:'As torres atacam sozinhas quem passa perto. Toque na plataforma acesa.', acao:true,
       alvo:() => { const [x, y] = SPOTS[TOUR.spot]; return tourMapa(x - 72, y - 48, x + 72, y + 46); }, toque:() => { S.sel = TOUR.spot; SFX.play('toque'); }, feito:() => S.sel === TOUR.spot },
-    { titulo:'Escolha a torre', texto:() => tiposOk().join() === 'mago,fogo' ? 'O Mago acerta um alvo por vez. O Fogo queima vários de uma vez.' : 'Cada torre luta de um jeito. O preço em ouro fica embaixo dela.', acao:true,
+    { titulo:'Escolha a torre', texto:() => tiposOk().join() === 'mago,fogo' ? 'O Atirador acerta um alvo por vez. O Fogo queima vários de uma vez.' : 'Cada torre luta de um jeito. O preço em ouro fica embaixo dela.', acao:true,
       alvo:tourMenu, passa:(x, y) => menuBtns(S.sel).some(m => m.build && Math.hypot(x - m.x, y - m.y) <= m.r + 8), feito:() => !!S.towers[TOUR.spot] },
     { titulo:'Boa escolha!', entra:() => { S.sel = null; }, texto:'Quando a obra acabar, toque na torre para melhorar o ataque dela.', alvo:() => { const [x, y] = SPOTS[TOUR.spot]; return tourMapa(x - 72, y - 108, x + 72, y + 46); } },
     { titulo:'Mais rápido ou pausa', texto:'Toque em 1x para o jogo andar mais rápido. Ao lado ficam a pausa e o som.', alvo:() => tourBotoes([BTN.pause, BTN.speed, BTN.sound]) },
-    { titulo:'Poderes', texto:() => habBtns().some(b => HAB_LIBERADAS.includes(b.id)) ? 'Magias para a hora do aperto. Depois de usar, espere o poder recarregar.' : 'Magias para a hora do aperto. Elas começam trancadas: libere na Loja.', se:() => habBtns().length > 0,
+    { titulo:'Poderes', texto:() => habBtns().some(b => HAB_LIBERADAS.includes(b.id)) ? 'Poderes para a hora do aperto. Depois de usar, espere recarregar.' : 'Poderes para a hora do aperto. Eles começam trancados: libere na Loja.', se:() => habBtns().length > 0,
       alvo:() => tourBotoes(habBtns(), 0, 8*HUD.s) },
     { titulo:'Lá vêm eles!', texto:'A onda chega sozinha no fim da contagem. Se você chamar antes, ganha ouro.', botao:'Vamos lá', /* a placa da contagem, o botão e a etiqueta de ouro em cima dele */ alvo:() => { const b = BTN.wave, hs = HUD.s; return tourMapa(b.x - b.r - (BAR.on ? 0 : 216*hs), b.y - b.r - 30*hs, b.x + b.r, b.y + b.r); },
       passa:(x, y) => Math.hypot(x - BTN.wave.x, y - BTN.wave.y) <= BTN.wave.r + 8 }] };

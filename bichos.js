@@ -19,7 +19,7 @@ const FICHA = {   // vida, passo, ouro e golpe no portão, comparados com o trol
   tatu:{ hp:1.7, speed:.8, gold:1.35, golpe:[6, 1.4], nome:'Tatu', pl:'tatus', el:{ alqui:1.6, mira:.6, balista:.6 }, intro:['Tatu!', 'Lento e duro: a flecha escorrega no casco. O veneno passa.'] },
   bode:{ hp:1.4, speed:1, gold:1.2, golpe:[9, 1.4], nome:'Bode', pl:'bodes', el:{ gelo:1.6, fogo:.6 }, intro:['Bode!', 'Bate forte no portão e às vezes arranca. O gelo o segura.'] },
   jacare:{ hp:1.9, speed:.7, gold:1.4, golpe:[8, 1.5], nome:'Jacaré', pl:'jacarés', el:{ alqui:1.6, mira:.6, balista:.6 }, intro:['Jacaré!', 'Pesado: a flecha não fura o couro. O veneno passa.'] },
-  rasga:{ hp:.6, speed:1.1, gold:.75, voa:true, golpe:[3, .9], nome:'Rasga-mortalha', pl:'rasga-mortalhas', el:{ mago:1.6, druida:.6 }, intro:['Rasga-mortalha!', 'Voa por cima do brejo. A magia do mago a derruba.'] },
+  rasga:{ hp:.6, speed:1.1, gold:.75, voa:true, golpe:[3, .9], nome:'Rasga-mortalha', pl:'rasga-mortalhas', el:{ mago:1.6, druida:.6 }, intro:['Rasga-mortalha!', 'Voa por cima do brejo. O tiro do atirador a derruba.'] },
   queixada:{ hp:.6, speed:1.35, gold:.55, golpe:[4, .9], nome:'Queixada', pl:'queixadas', el:{ gelo:1.6 }, intro:['Queixadas!', 'Vêm em bando e às vezes arrancam. O gelo as segura.'] } };
 // em que fase do capítulo (1 a 10) chega cada versão; peso: quanto da onda é dele; max: quantos cabem por onda
 const ELENCO = {
@@ -39,7 +39,7 @@ function registra(jogo) { J = jogo; if (!ON) return; const { KIND, TIER, GATE, N
     TIER[k].size = R.map(r => (r[5] + voo)/h); }
   if (MAPA === 'pantano') { KIND.corposeco.topo = 92; J.FICHAS.find(e => e.id === 'corposeco').forte = 'Cai e volta com metade da vida. Segure o dedo no corpo para enterrar.'; INTRO.corposeco = ['Corpo-seco!', 'Caiu? Segure o dedo no corpo para enterrar, ou ele volta. O fogo o vira em cinza.'];
     KIND.ipupiara = { hp:.8, speed:1.05, h:77, gold:.85 }; TIER.ipupiara = { hp:[1, 1.5, 2.2], speed:[1, .9, .8], size:[1, 1.25, 1.6] }; GATE.golpe.ipupiara = [6, 1.2]; NOMES.ipupiara = 'Ipupiara'; PLURAL.ipupiara = 'ipupiaras'; ELEM.ipupiara = { mago:1.6, alqui:.6 };
-    INTRO.ipupiara = ['Ipupiara!', 'Mergulha na lagoa e sai do outro lado: as bolhas avisam onde. O raio do mago o derruba.']; }
+    INTRO.ipupiara = ['Ipupiara!', 'Mergulha na lagoa e sai do outro lado: as bolhas avisam onde. O raio do atirador o derruba.']; }
   if (MAPA === 'pantano') { NOMES.jabuti = 'Cágado'; PLURAL.jabuti = 'cágados'; INTRO.jabuti = ['Cágado do lodo!', INTRO.jabuti[1]]; } }
 function load(dir, MAPA) { if (!ON) return null;
   const folc = MAPA !== 'pantano' ? null : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'folclore.js?v=1'; s.onerror = () => no(s.src); s.onload = () => Folclore.load(dir.replace('bichos/', 'folclore/'), J.jogo).then(() => { F = Folclore; ok(); }, no); document.head.appendChild(s); });

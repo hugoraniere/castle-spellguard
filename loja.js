@@ -19,7 +19,7 @@ const LOJA = [
   { id:'druida',   aba:0, nome:'Druida',          desc:'Raízes que prendem monstros', preco:[800],   ic:'ic_druida' },
   { id:'lanca',    aba:4, nome:'Balista',         desc:'O arqueiro vira balista: fura a fila', preco:[800], ic:'ic_lanca' },
   { id:'bando',    aba:4, nome:'Bando',           desc:'O arqueiro vira um bando de arqueiros', preco:[800], ic:'ic_bando' },
-  { id:'balista',  aba:4, nome:'Lançador',        desc:'No castelo: lança que fura vários', preco:[1200],     ic:'lanca' },
+  { id:'balista',  aba:4, nome:'Lançador',        desc:'Na muralha: lança que fura vários', preco:[1200],     ic:'lanca' },
   { id:'oleo',     aba:4, nome:'Óleo fervendo',   desc:'Poça quente na porta', preco:[800],     ic:'ic_oleo' },
   { id:'ouro',     aba:1, nome:'Bolsa inicial',   desc:'Começa a partida com +20 de ouro',       preco:[300, 800, 1600],  ic:'moeda' },
   { id:'portao',   aba:1, nome:'Portão forte', desc:'+20 de vida no portão',      preco:[300, 800, 1600], ic:'coracao' },
@@ -34,7 +34,7 @@ const LOJA = [
   { id:'hab_terremoto', aba:3, nome:'Terremoto', desc:'Chão treme e prende os monstros', preco:[400, 1200, 2800], ic:'ic_terremoto', hab:'terremoto' },
   { id:'hab_vendaval',  aba:3, nome:'Vendaval',  desc:'Vento empurra os monstros para trás', preco:[400, 1200, 2800], ic:'ic_vendaval', hab:'vendaval' },
   { id:'hab_bencao',    aba:3, nome:'Bênção da sorte', desc:'Monstros dão mais ouro por um tempo', preco:[400, 1200, 2800], ic:'ic_bencao', hab:'bencao' } ];
-const ABAS = ['Torres', 'Bônus', 'Escola', 'Magias', 'Armas'];   // Armas: caminhos do arqueiro e armas do castelo
+const ABAS = ['Torres', 'Bônus', 'Vila', 'Poderes', 'Armas'];   // Armas: caminhos do arqueiro e armas do castelo
 // habilidades que o jogador já liberou na loja (a frente das habilidades lê esta lista)
 const HAB_LIBERADAS = [];
 
@@ -225,7 +225,7 @@ function pacoteIcon(k, x, y, s) { const nm = typeof k === 'number' ? 'pac' + k :
   else iconFit(nm, x, y, s); ctx.restore(); }
 
 // ---- loja: barra do topo (voltar, título, relógio das ofertas, saldo), abas na 2ª linha e o conteúdo da aba ----
-const ABAS_V = [['Ofertas', 'ofertas'], ['Torres', 0], ['Bônus', 1], ['Escola', 2], ['Magias', 3], ['Armas', 4], ['Diamantes', 'diamantes']];
+const ABAS_V = [['Ofertas', 'ofertas'], ['Torres', 0], ['Bônus', 1], ['Vila', 2], ['Poderes', 3], ['Armas', 4], ['Diamantes', 'diamantes']];
 const COR_OF = ['#5fe3c6', '#138a78'], COR_DM = ['#ff9fd6', '#c2307f'];   /* ofertas: verde-água; diamantes: rosa, onde o cristal azul salta */
 // DEBUG +50 (veio da frente debug-diamantes). A pílula do saldo leva à aba Diamantes, então o +50 tem toque próprio:
 // no menu, etiqueta presa embaixo do saldo; na loja, pílula à esquerda do saldo (embaixo ficam as abas). Devolve a largura ocupada.
@@ -283,7 +283,7 @@ function faixaLoja(area, b) { const HH = 30, gap = SP.md, sg = SP.lg*2; let x = 
     if (k === 'ofertas') ofertasView(a, b); else if (k === 'diamantes') pacotesView(a, b); else itensView(a, b, k); }
   FAIXA_CSS = null; ctx.restore(); }
 
-const ABA_NOME = ['Torre', 'Bônus', 'Escola', 'Magia', 'Arma'];
+const ABA_NOME = ['Torre', 'Bônus', 'Vila', 'Poder', 'Arma'];
 // resumo de uma linha para o cartão de oferta (a descrição inteira não cabe no celular pequeno)
 const CURTO = { gelo:'Deixa lentos', mira:'Acerta longe', alqui:'Fura armadura', druida:'Raízes prendem', lanca:'Fura a fila', bando:'Mais arqueiros', balista:'Fura vários', oleo:'Poça quente', ouro:'+20 de ouro', portao:'+20 de vida',
   premio:'Ouro a cada onda', desconto:'Torres mais baratas', nivel3:'Mais um nível', obra:'Obra mais rápida', hab_raio:'Raio em cadeia', hab_meteoro:'Rochas em brasa', hab_escudo:'Protege torres', hab_tempo:'Congela 4 s' };
@@ -378,7 +378,7 @@ function premioView(b, m) { const t = m.t, cx = UW/2, cy = b.y + b.h*.4, s = 210
   if (t > .25) { ctx.save(); ctx.globalAlpha = cl((t - .25)/.2);
     ctx.save(); ctx.translate(UW/2, ty + 61); ctx.scale(1, .3); const sb = ctx.createRadialGradient(0, 0, 0, 0, 0, 380); sb.addColorStop(0, 'rgba(14,10,30,.85)'); sb.addColorStop(.6, 'rgba(14,10,30,.6)'); sb.addColorStop(1, 'rgba(14,10,30,0)'); ctx.fillStyle = sb; ctx.beginPath(); ctx.arc(0, 0, 380, 0, 7); ctx.fill(); ctx.restore();   /* sombra esfumada atrás do texto: sem corte reto nos raios */
     if (m.qtd) { const n = Math.round(m.qtd*ease(cl((t - .25)/.6))); dlabel(`+${milhar(n)}`, R(b.x, ty, b.w, 80), 64, { fill:'#ffd23f', box:b }); dlabel(m.es ? 'de essência' : 'diamantes', R(b.x, ty + 80, b.w, 42), 32, { box:b }); }
-    else { dlabel(m.it.nome, R(b.x, ty, b.w, 66), 52, { fill:'#ffd23f', box:b }); dlabel(m.it.preco.length > 1 && !(m.nivel === 1 && foraBuild(m.it)) ? `Nível ${m.nivel}!` : (foraBuild(m.it) ? 'Vagas cheias: troque em Montar build' : m.it.hab ? 'Magia liberada!' : m.it.aba === 0 ? 'Torre liberada!' : 'Liberado!'), R(b.x, ty + 66, b.w, 42), 32, { box:b }); }
+    else { dlabel(m.it.nome, R(b.x, ty, b.w, 66), 52, { fill:'#ffd23f', box:b }); dlabel(m.it.preco.length > 1 && !(m.nivel === 1 && foraBuild(m.it)) ? `Nível ${m.nivel}!` : (foraBuild(m.it) ? 'Vagas cheias: troque em Montar build' : m.it.hab ? 'Poder liberado!' : m.it.aba === 0 ? 'Torre liberada!' : 'Liberado!'), R(b.x, ty + 66, b.w, 42), 32, { box:b }); }
     ctx.restore(); }
   if (t > .8) { ctx.save(); ctx.globalAlpha = .7 + .3*Math.sin(t*4); dlabel('Toque para continuar', R(b.x, b.y + b.h - 40, b.w, 40), 28, { box:b }); ctx.restore(); }
   addHit(UW/2, UH/2, UW*4, UH*4, () => { if (m.t < .5) return; UI.modal = null; if (UI.saldoAnim) UI.saldoAnim.t = 0; if (m.qtd) { UI.voo = { t:0, m:m.es ? 'es' : 'dm', n: Math.min(12, 4 + Math.round(Math.log2(m.qtd))) }; SFX.play('voo'); } }); }
