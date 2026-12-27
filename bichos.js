@@ -24,23 +24,27 @@ const FICHA = {   // vida, passo, ouro e golpe no portão, comparados com o trol
 // em que fase do capítulo (1 a 10) chega cada versão; peso: quanto da onda é dele; max: quantos cabem por onda
 const ELENCO = {
   sertao:{ calango:{ v:[1, 5, 9], peso:1 }, aranha:{ v:[2, 7, 9], peso:.8 }, tatu:{ v:[4, 8, 10], peso:.35, max:5 }, carcara:{ v:[6, 9, 10], peso:.35, max:6 }, bode:{ v:[8, 9, 10], peso:.4, max:6 } },
-  pantano:{ corposeco:{ v:[1], peso:1 }, sapo:{ v:[2, 7, 9], peso:.8 }, cuia:{ v:[4], peso:.35, max:5 }, jacare:{ v:[6, 8, 10], peso:.35, max:5 }, jabuti:{ v:[8, 9, 10], peso:.25, max:3 }, rasga:{ v:[9, 9, 10], peso:.4, max:6 } },
+  pantano:{ corposeco:{ v:[1], peso:1 }, sapo:{ v:[2, 7, 9], peso:.8 }, ipupiara:{ v:[3], peso:.5, max:6 }, cuia:{ v:[4], peso:.35, max:5 }, jacare:{ v:[6, 8, 10], peso:.35, max:5 }, jabuti:{ v:[8, 9, 10], peso:.25, max:3 }, rasga:{ v:[9, 9, 10], peso:.4, max:6 } },
   floresta:{ troll:{ v:[1, 3, 7], peso:1 }, queixada:{ v:[2, 6, 9], peso:.8 }, saci:{ v:[4], peso:.4, max:6 }, dragao:{ v:[5], peso:.15, max:1 }, gnomo:{ v:[6, 8, 9], peso:.5, max:9 }, cura:{ v:[8], peso:.3, max:1 } } };
 const BANDO = { sertao:'aranha', pantano:'sapo', floresta:'queixada' }, EMBANDO = new Set(['aranha', 'sapo', 'queixada', 'gnomo', 'saci']);
 const lugarDe = n => LUGARES[(Math.ceil(n/10) - 1) % 3], ultima = 30;
 const IMG = {}, BRANCO = {};
 const tem = kind => ON && !!IMG[DE[kind]];
-let J = null;   // tabelas do jogo, entregues por registra()
+let J = null, F = null;   // J: tabelas do jogo, entregues por registra(); F: os monstros do folclore por peças (folclore.js), só no pântano
 
 function registra(jogo) { J = jogo; if (!ON) return; const { KIND, TIER, GATE, NOMES, PLURAL, ELEM, INTRO, MAPA } = J;
   for (const k in DE) { if (MAPA_DE[DE[k]] !== MAPA) continue; const F = FICHA[k], R = REC[k], voo = JEITO[k].voo || 0, h = R[0][5] + voo;
     if (F) { KIND[k] = { hp:F.hp, speed:F.speed, h, gold:F.gold, voa:F.voa }; TIER[k] = { hp:[1, 1.5, 2.2], speed:[1, .9, .8] }; GATE.golpe[k] = F.golpe; NOMES[k] = F.nome; PLURAL[k] = F.pl; ELEM[k] = F.el; INTRO[k] = F.intro; }
     else { KIND[k].h = h; if (k === 'sapo') Object.assign(TIER[k], { hp:[1, 1.5, 2.2], speed:[1, .95, .9] }); }
     TIER[k].size = R.map(r => (r[5] + voo)/h); }
+  if (MAPA === 'pantano') { KIND.corposeco.topo = 92; J.FICHAS.find(e => e.id === 'corposeco').forte = 'Cai e volta com metade da vida. Segure o dedo no corpo para enterrar.'; INTRO.corposeco = ['Corpo-seco!', 'Caiu? Segure o dedo no corpo para enterrar, ou ele volta. O fogo o vira em cinza.'];
+    KIND.ipupiara = { hp:.8, speed:1.05, h:77, gold:.85 }; TIER.ipupiara = { hp:[1, 1.5, 2.2], speed:[1, .9, .8], size:[1, 1.25, 1.6] }; GATE.golpe.ipupiara = [6, 1.2]; NOMES.ipupiara = 'Ipupiara'; PLURAL.ipupiara = 'ipupiaras'; ELEM.ipupiara = { mago:1.6, alqui:.6 };
+    INTRO.ipupiara = ['Ipupiara!', 'Mergulha na lagoa e sai do outro lado: as bolhas avisam onde. O raio do mago o derruba.']; }
   if (MAPA === 'pantano') { NOMES.jabuti = 'Cágado'; PLURAL.jabuti = 'cágados'; INTRO.jabuti = ['Cágado do lodo!', INTRO.jabuti[1]]; } }
 function load(dir, MAPA) { if (!ON) return null;
-  return Promise.all(LUGARES.filter(l => MAPA_DE[l] === MAPA).map(l => new Promise((ok, no) => { const i = new Image(); i.onerror = () => no(i.src); i.src = `${dir}${l}.webp?v=2`;
-    i.onload = () => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); BRANCO[l] = c; IMG[l] = i; ok(); }; }))); }
+  const folc = MAPA !== 'pantano' ? null : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'folclore.js?v=1'; s.onerror = () => no(s.src); s.onload = () => Folclore.load(dir.replace('bichos/', 'folclore/'), J.jogo).then(() => { F = Folclore; ok(); }, no); document.head.appendChild(s); });
+  return Promise.all([folc, ...LUGARES.filter(l => MAPA_DE[l] === MAPA).map(l => new Promise((ok, no) => { const i = new Image(); i.onerror = () => no(i.src); i.src = `${dir}${l}.webp?v=2`;
+    i.onload = () => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); BRANCO[l] = c; IMG[l] = i; ok(); }; }))]); }
 
 // ---- fases ----
 // a fase pode ser em outro mapa: recarrega a página nele e começa a fase lá (devolve true quando vai recarregar)
@@ -68,7 +72,7 @@ function onda(i, base, f, vida, regra) { const { KIND, TIER, ARMOR } = J, l = lu
 function conta(L) { const { KIND, NOMES, PLURAL } = J, n = {}; for (const x of L) if (!KIND[x.kind].chefe) n[x.kind] = (n[x.kind] || 0) + 1;
   const p = Object.entries(n).sort((a, b) => b[1] - a[1]).map(([k, q]) => `${q} ${q > 1 ? PLURAL[k] : NOMES[k].toLowerCase()}`); return p.length > 1 ? p.slice(0, -1).join(', ') + ' e ' + p[p.length - 1] : p[0] || ''; }
 // o primeiro bicho desta onda que o jogador ainda não viu no teste (para o cartão de apresentação)
-function estreia(L, SAVE) { const v = SAVE.get('vistos', []), x = L.find(x => tem(x.kind) && !v.includes(x.kind)); if (!x) return null; SAVE.set('vistos', [...v, x.kind]); return x.kind; }
+function estreia(L, SAVE) { const v = SAVE.get('vistos', []), x = L.find(x => (tem(x.kind) || F && F.tem(x.kind)) && !v.includes(x.kind)); if (!x) return null; SAVE.set('vistos', [...v, x.kind]); return x.kind; }
 function poder(tr, dt, poeira) { tr.corre = Math.max(0, (tr.corre || 0) - dt); if (!ARRANCA.has(tr.kind) || (tr.castCd -= dt) > 0) return; tr.castCd = 1; if (Math.random() < CHANCE_V[(tr.tier || 1) - 1]) { tr.corre = .9; tr.castCd = 3; poeira(); } }
 
 // ---- desenho ----
@@ -91,5 +95,5 @@ function draw(ctx, WT, o) { const k = o.kind, l = DE[k], t = (o.tier || 1) - 1, 
     if (o.flash) { ctx.globalAlpha *= .4; ctx.drawImage(BRANCO[l], ax, ay, aw, ah, -w/2, -h, w, h); } }
   if (o.die > .15) Chefoes.fumaca(ctx, WT, o.x, o.y + 4, (o.die - .15)/.85, Math.max(w*.8, 46), Math.max(h, 42));
   ctx.restore(); }
-return { ON, ultima, tem, registra, load, troca, comeca, traco, onda, conta, estreia, poder, larg, draw };
+return { ON, ultima, tem, get F() { return F; }, folc:kind => !!F && F.tem(kind), registra, load, troca, comeca, traco, onda, conta, estreia, poder, larg, draw };
 })();
