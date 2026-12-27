@@ -53,10 +53,10 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script src="tour.js?v=8"></script>
 <script src="campanha.js?v=4"></script>
 <script src="caixas.js?v=7"></script>
-<script src="torres_dados.js?v=13"></script>
-<script src="torres.js?v=18"></script>
+<script src="torres_dados.js?v=24"></script>
+<script src="torres.js?v=23"></script>
 <script src="torres_obra.js?v=7"></script>
-<script src="torres_fx.js?v=12"></script>
+<script src="torres_fx.js?v=13"></script>
 <script src="fim.js?v=1"></script>
 <script src="logo.js?v=2"></script>
 <script src="sertao.js?v=10"></script>
@@ -339,7 +339,7 @@ function at(d) { d = Math.max(0, Math.min(TOTAL, d)); let i = 1; while (i < CUM.
 const IM = {};
 const load = (k, src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => { IM[k] = i; res(); }; i.onerror = () => rej(src); i.src = src; });
 const ASSETS = { torre:'assets/torres/mtorre2.png', titulo:'assets/titulo.jpg', fundo_patio:'assets/fundo_vila.jpg', portao1:'assets/mapa/portao1.png?v=2', portao2:'assets/mapa/portao2.png?v=2', obst0:'assets/mapa/obst0.png', obst1:'assets/mapa/obst1.png', obst2:'assets/mapa/obst2.png', mapa:'assets/mapa.jpg?v=4', mapa_ext:'assets/mapa_ext.jpg?v=5', abertura:'assets/fundo_vila.jpg', 
-  bal_base:'assets/castelo/bal_base.png', bal_corpo:'assets/castelo/bal_corpo.png', lanca:'assets/castelo/lanca.png', oleo_caldeirao:'assets/castelo/oleo_caldeirao.png', oleo_cavalete:'assets/castelo/oleo_cavalete.png', oleo_fogo:'assets/castelo/oleo_fogo.png', ic_balista:'assets/castelo/ic_balista.png', ic_oleo:'assets/castelo/ic_oleo.png',
+  bal_base:'assets/castelo/bal_base.png', bal_corpo:'assets/castelo/bal_corpo.png', lanca:'assets/castelo/lanca.png', arco_gigante:'assets/torre/arco_gigante.png', oleo_caldeirao:'assets/castelo/oleo_caldeirao.png', oleo_cavalete:'assets/castelo/oleo_cavalete.png', oleo_fogo:'assets/castelo/oleo_fogo.png', ic_balista:'assets/castelo/ic_balista.png', ic_oleo:'assets/castelo/ic_oleo.png',
   ic_terremoto:'assets/hud/ic_terremoto.png', ic_vendaval:'assets/hud/ic_vendaval.png', ic_desconto:'assets/hud/ic_desconto.png', ic_reparo:'assets/hud/ic_reparo.png', ic_bencao:'assets/hud/ic_bencao.png', ic_mago:'assets/hud/ic_mago.png', ic_fogo:'assets/hud/ic_fogo.png', ic_gelo:'assets/hud/ic_gelo.png', ic_mira:'assets/hud/ic_mira.png', ic_mira_cartao:'assets/hud/ic_mira_cartao.png', ic_mira_arqueiro:'assets/hud/ic_mira_arqueiro.png', ic_obra:'assets/hud/ic_obra.png', ic_raio:'assets/hud/ic_raio.png', ic_meteoro:'assets/hud/ic_meteoro.png', ic_tempo:'assets/hud/ic_tempo.png', ic_escudo:'assets/hud/ic_escudo.png', pac0:'assets/loja/pac0.png', pac2:'assets/loja/pac2.png', pac3:'assets/loja/pac3.png', pac4:'assets/loja/pac4.png', pac5:'assets/loja/pac5.png', diamante:'assets/loja/diamante.png', presente:'assets/ui/ui_presente.png', obra1:'assets/obra/obra1.png', obra2:'assets/obra/obra2.png', obra3:'assets/obra/obra3.png', andaime:'assets/obra/andaime.png', ruina:'assets/torre/ruina.png', ic_alqui:'assets/hud/ic_alqui.png', ic_druida:'assets/hud/ic_druida.png', ic_bando:'assets/hud/ic_bando.png', ic_lanca:'assets/hud/ic_lanca.png', ic_chefe:'assets/hud/ic_chefe.png',
   
   virote:'assets/torre/virote.png',
@@ -634,7 +634,7 @@ function salvaPlacar(onda, chances) { if (onda <= 0) return 0; const nome = SAVE
 
 // ---- torre: de onde sai o tiro ----
 function arqueiro(t, j) { return TorreArte.mao(t, j); }
-function maquinaPos(t) { const [x, y] = TorreArte.piso(t); return [x, y - 16]; }
+function maquinaPos(t) { const [x, y] = TorreArte.piso(t); return [x, y - 10]; }
 function tipOf(t) { if (LOOK[t.type].maquina) { const [x, y] = maquinaPos(t), a = t.ang ?? Math.PI; return [x + Math.cos(a)*26, y + Math.sin(a)*26]; } return TorreArte.mao(t); }
 // braço do mago no ataque: carrega (sobe o cajado), lança (estica para a frente), volta
 function wizardArm(t) { if (!t.atk) return { arm: 3*Math.sin(S.time*2 + t.spot), glow: 0, lift: 0 };
@@ -853,7 +853,7 @@ function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // 
         else if (t.type === 'lanca') { const [ox, oy] = onde(tr), a = Math.atan2(oy - hgt(tr)*.45 - y, ox - x); t.ang = a; t.recuo = .3;
           S.shots.push({ reto:true, x, y, vx:Math.cos(a), vy:Math.sin(a), v:950, dist:0, max:rangeOf(t)*1.25, hit:new Set(), fura:Math.round(L.fura), dmg:L.dmg, life:0 }); SFX.play('balista'); }
         else if (t.type === 'gelo') { SFX.play('gelo'); S.shots.push({ kind:'gelo', n:TorreFx.nivel(t), via:TorreFx.via(t), x, y, ox:x, oy:y, target:tr, dmg:L.dmg, L:geloL(L), lvl:t.lvl, tx:0, ty:0, vx:0, vy:0, life:0, v:380 }); }
-        else { SFX.play('zap'); t.tiros = (t.tiros || 0) + 1; const teto = TorreArte.teto(t); if (!teto) S.fx.push({ kind:'fumo', x, y, t: t.runa === 'B' ? 0 : -.12, g: t.runa === 'B' ? 30 : 16 });   /* no bacamarte, a fumaça vem depois do clarão desenhado */   /* canhão virado para o fundo: a boca fica escondida, sem fumaça na frente */ S.shots.push({ x, y, ox:x, oy:y, target:tr, dmg:L.dmg, lvl:t.lvl, teto, tx:0, ty:0, vx:0, vy:0, life:0, runa:t.runa, trovao:t.runa === 'B' && t.tiros % 4 === 0 }); } }
+        else { SFX.play('zap'); t.tiros = (t.tiros || 0) + 1; const teto = TorreArte.teto(t); if (t.runa === 'A') { const [ax, ay] = at(tr.d); S.fx.push({ kind:'clarao', x, y, t:0, r:Math.atan2(ay - 30 - y, ax - x) + Math.PI/2 }); }   /* três na mesma torre: o estouro diz quem atirou */ if (!teto) S.fx.push({ kind:'fumo', x, y, t: t.runa === 'B' ? 0 : -.12, g: t.runa === 'B' ? 30 : 16 });   /* no bacamarte, a fumaça vem depois do clarão desenhado */   /* canhão virado para o fundo: a boca fica escondida, sem fumaça na frente */ S.shots.push({ x, y, ox:x, oy:y, target:tr, dmg:L.dmg, lvl:t.lvl, teto, tx:0, ty:0, vx:0, vy:0, life:0, runa:t.runa, trovao:t.runa === 'B' && t.tiros % 4 === 0 }); } }
       if (t.atk.t >= (t.type === 'gelo' ? .82 : .66)) t.atk = null; }
     if (!t.atk && t.cd <= 0 && !(t.stun > 0) && S.mode !== 'lost') {
       const [sx, sy] = SPOTS[t.spot]; let best = null;
@@ -961,7 +961,7 @@ function meteoroDesafio() { const vivos = S.trolls.filter(alive), torres = S.tow
 // o jato anda no relógio do dragão (congelado, os dois param) e segue a boca; se o dragão morre ou para, o fogo que já saiu se solta e termina de voar
 function segueJato(f, dt) { const tr = f.tr, junto = alive(tr) && tr.state === f.estado && tr.mira && f.t < f.fim; if (!junto) { f.fim = Math.min(f.fim, f.t); return false; }
   if (tr.gelo > 0 || S.parado > 0) return true; const [x, y, dir] = Inimigos.dragaoBoca(dragaoO(tr)); f.x0 = x; f.y0 = y; f.dir = dir; if (tr.state === 'atk') f.t += dt*(velK(tr) - 1); return false; }
-const FXT = { jato:Fogo.DURA + Fogo.SOLTA, cadeia:.66, trovoada:.75, jogada:1.7, gelo:1.8, terremoto:5.2, onda:.9, reflexo:.5, estoura:.9, surge:.5, fumo:.45, tiro:.3, golpe:.05, raio:.45, bloqueio:.6, tempo:1.4, faisca:.25, queimado:1.6, cratera:2.2, pedras:.7, quebra:.55, apaga:1 };
+const FXT = { jato:Fogo.DURA + Fogo.SOLTA, cadeia:.66, trovoada:.75, jogada:1.7, gelo:1.8, terremoto:5.2, onda:.9, reflexo:.5, estoura:.9, surge:.5, fumo:.45, clarao:.14, tiro:.3, golpe:.05, raio:.45, bloqueio:.6, tempo:1.4, faisca:.25, queimado:1.6, cratera:2.2, pedras:.7, quebra:.55, apaga:1 };
 const PRONTA_T = .8;
 const easeBack = x => { x = cl(x) - 1; return 1 + 2.7*x*x*x + 1.7*x*x; };
 function apagaEscudo(x, y, rx, ry) { S.fx.push({ kind:'apaga', x, y, rx, ry, t:0, seed:Math.random()*9 }); SFX.play('desliga'); }   // proteção pintada acabando: brilhos dourados sobem e somem
@@ -1163,7 +1163,7 @@ function drawTorreCorpo(t) {
   if (t.obra > 0 && !TorreObra.emPe(t)) { if (t.ruina) { if (TorreObra.temRuina(t)) TorreObra.ruina(ctx, t); else drawRuina(t); } drawObra(t); return; }   // obra: só o estágio desenhado, ainda sem o defensor
   // torre, defensor no centro do piso com a sombra e a borda da frente por cima dele
   ctx.save(); ctx.setTransform(WT); const im = towerImg(t); TorreArte.bonecos(ctx, t); TorreArte.frente(ctx, t, im); if (t.type === 'fogo') TorreArte.chamas(ctx, t); ctx.restore();
-  if (LK.maquina) { const [mx, my] = maquinaPos(t), b = IM.bal_corpo, bw = 62 + 3*t.lvl, bh = bw*b.height/b.width, a = t.ang ?? Math.PI*.85, flip = Math.cos(a) > 0, rc = 7*Math.sin(Math.PI*cl((t.recuo || 0)/.3));
+  if (LK.maquina) { const [mx, my] = maquinaPos(t), b = IM.arco_gigante, bw = 56 + 3*t.lvl, bh = bw*b.height/b.width, a = t.ang ?? Math.PI*.85, flip = Math.cos(a) > 0, rc = 7*Math.sin(Math.PI*cl((t.recuo || 0)/.3));
     ctx.save(); ctx.setTransform(WT); ctx.translate(mx, my); ctx.rotate(flip ? a : a - Math.PI); if (flip) ctx.scale(-1, 1); ctx.drawImage(b, -bw/2 + rc, -bh/2, bw, bh); ctx.restore(); }   /* a arte aponta para a esquerda */
   // brilho do cristal (a besta não brilha)
   if (!LK.glow) { lvlStars(t); lvlFlash(t); if (t.obra > 0) drawObra(t); return; }
@@ -1628,6 +1628,7 @@ function drawFx(f) { ctx.save(); ctx.setTransform(WT);
   if (f.kind === 'neve') { const k = f.t/.5; ctx.globalAlpha = 1 - k; ctx.fillStyle = 'rgba(210,245,255,.5)'; ctx.beginPath(); ctx.ellipse(f.x, f.y + 10, f.r*(.6 + .5*k), f.r*.45*(.6 + .5*k), 0, 0, 7); ctx.fill();
     ctx.strokeStyle = '#eaffff'; ctx.lineWidth = 2.5; for (let i = 0; i < 6; i++) { const a = i*Math.PI/3 + f.x, r = 6 + 26*k;
       ctx.beginPath(); ctx.moveTo(f.x + Math.cos(a)*r*.3, f.y + Math.sin(a)*r*.3); ctx.lineTo(f.x + Math.cos(a)*r, f.y + Math.sin(a)*r); ctx.stroke(); } ctx.globalAlpha = 1; }
+  if (f.kind === 'clarao' && IM.expl0) { const w = 19, h = w*IM.expl0.height/IM.expl0.width; ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.r); ctx.drawImage(IM.expl0, -w/2, -h*.66, w, h); ctx.restore(); }
   if (f.kind === 'fumo' && f.t >= 0 && IM.tufo0) { const k = f.t/.45; ctx.globalAlpha = k < .6 ? 1 : 1 - (k - .6)/.4; imgC('tufo0', f.x, f.y - 9*k, f.g*(.55 + .7*ease(k))); ctx.globalAlpha = 1; }   // fumaça de pólvora na boca da arma
   if (f.kind === 'tiro' && IM.h_g_impacto) { const k = f.t/.3; ctx.globalAlpha = k < .5 ? 1 : 1 - (k - .5)/.5; imgC('h_g_impacto', f.x, f.y, f.g*(20 + 30*ease(k))); ctx.globalAlpha = 1; }   // acerto do chumbo e da bala de canhão
   if (f.kind === 'surge') { const k = f.t/.5;   /* bicho chamado pelo assovio: um tufo de fumaça opaco e pequeno que se abre e encolhe */

@@ -50,18 +50,20 @@ const TorreFx = (() => {
     C.save(); C.translate(x, y); C.scale(PEQUENO, PEQUENO); T[tipo].voo([0, 0], { n:p.n, via:p.via }, ang, S.time*1.5); C.restore(); }
   // rajada do gaúcho: nasce na boca, cresce até o tamanho cheio e só então solta a cauda (nunca o jato inteiro de uma vez);
   // ao bater, a cauda corre atrás e apaga. Os três quadros do vento se revezam; a ponta do desenho fica à direita
-  function jato(ctx, s, x, y, ang, fica, alfa) { C = ctx; atual = 'gelo'; const g = TorreArte.peca('vento' + (Math.floor(S.time*14) % 3)); if (!g) return;
+  // o eixo da rajada é sempre a reta da boca até a ponta: a direção do tiro muda quando o monstro anda, e o desenho saía da boca e entortava
+  const eixo = (s, x, y) => Math.hypot(x - s.ox, y - s.oy) > 8 ? Math.atan2(y - s.oy, x - s.ox) : Math.atan2(s.vy, s.vx);
+  function jato(ctx, s, x, y, fica, alfa) { const ang = eixo(s, x, y); s.espelha ??= Math.cos(ang) < 0; C = ctx; atual = 'gelo'; const g = TorreArte.peca('vento' + (Math.floor(S.time*14) % 3)); if (!g) return;
     const ando = Math.hypot(x - s.ox, y - s.oy), cheio = (112 + s.n*16)*(s.via === 2 ? 1.2 : 1);
     // a ponta de trás nunca passa da boca (ando px atrás da frente): senão a rajada cobre o rosto
     const w = Math.max(18, Math.min(cheio, ando + 14))*fica, h = w/fica*g.height/g.width*(s.via === 1 ? 2.1 : 1.75);
-    C.save(); C.globalAlpha *= alfa; C.translate(x, y); C.rotate(ang); if (Math.cos(ang) < 0) C.scale(1, -1); C.drawImage(g, Math.max(14 - w, -ando), -h/2, w, h); C.restore(); }
-  function sopro(ctx, s) { const ang = Math.atan2(s.vy, s.vx), ando = Math.hypot(s.x - s.ox, s.y - s.oy); jato(ctx, s, s.x, s.y, ang, 1, 1);
-    for (let j = 1; j <= 3; j++) if (j*18 < ando) img(1, s.x - s.vx*j*18 + Math.sin(j*4 + S.time*20)*4, s.y - s.vy*j*18 + Math.cos(j*3 + S.time*16)*6, 13 - j*2, { a:1 - j/4, r:j*2 + S.time*5 }); }
+    C.save(); C.globalAlpha *= alfa; C.translate(x, y); C.rotate(ang); if (s.espelha) C.scale(1, -1); C.drawImage(g, Math.max(14 - w, -ando), -h/2, w, h); C.restore(); }
+  function sopro(ctx, s) { const ang = eixo(s, s.x, s.y), ux = Math.cos(ang), uy = Math.sin(ang), ando = Math.hypot(s.x - s.ox, s.y - s.oy); jato(ctx, s, s.x, s.y, 1, 1);
+    for (let j = 1; j <= 3; j++) if (j*18 < ando) img(1, s.x - ux*j*18 + Math.sin(j*4 + S.time*20)*4, s.y - uy*j*18 + Math.cos(j*3 + S.time*16)*6, 13 - j*2, { a:1 - j/4, r:j*2 + S.time*5 }); }
   // o resto da rajada depois de bater em (tx, ty)
   const resto = (s) => ({ kind:'impacto', tipo:'rajada', s, x:s.tx, y:s.ty, t:0, dur:.32 });
   // impacto: f = { kind:'impacto', tipo, x, y, r, n, via, t, dur }
   function novo(tipo, x, y, r, n, v) { return { kind:'impacto', tipo, x, y, r, n, via:v, t:0, dur:tipo === 'druida' ? 1.1 : T[tipo].fica }; }
-  function pinta(ctx, f, camada) { if (f.tipo === 'rajada') { const k = f.t/f.dur, s = f.s; if (camada === 'cima') jato(ctx, s, f.x, f.y, Math.atan2(s.vy, s.vx), 1 - .6*k, 1 - k*k); return; }
+  function pinta(ctx, f, camada) { if (f.tipo === 'rajada') { const k = f.t/f.dur, s = f.s; if (camada === 'cima') jato(ctx, s, f.x, f.y, 1 - .6*k, 1 - k*k); return; }
     C = ctx; atual = f.tipo; const k = Math.max(.55, f.r/(70 + f.n*14)); C.save(); C.translate(f.x, f.y); C.scale(k, k); T[f.tipo][camada]({ x:0, y:0, n:f.n, via:f.via }, f.t/f.dur, S.time); C.restore(); }
   const chao = ctx => { ctx.save(); ctx.setTransform(WT); for (const f of S.fx) if (f.kind === 'impacto' && f.t >= 0) pinta(ctx, f, 'chao'); ctx.restore(); };
   const cima = (ctx, f) => pinta(ctx, f, 'cima');
