@@ -37,15 +37,16 @@ function registra(jogo) { J = jogo; if (!ON) return; const { KIND, TIER, GATE, N
     if (F) { KIND[k] = { hp:F.hp, speed:F.speed, h, gold:F.gold, voa:F.voa }; TIER[k] = { hp:[1, 1.5, 2.2], speed:[1, .9, .8] }; GATE.golpe[k] = F.golpe; NOMES[k] = F.nome; PLURAL[k] = F.pl; ELEM[k] = F.el; INTRO[k] = F.intro; }
     else { KIND[k].h = h; if (k === 'sapo') Object.assign(TIER[k], { hp:[1, 1.5, 2.2], speed:[1, .95, .9] }); }
     TIER[k].size = R.map(r => (r[5] + voo)/h); }
-  if (MAPA === 'pantano') { KIND.corposeco.topo = 92; J.FICHAS.find(e => e.id === 'corposeco').forte = 'Cai e volta com metade da vida. Segure o dedo no corpo para enterrar.'; INTRO.corposeco = ['Corpo-seco!', 'Caiu? Segure o dedo no corpo para enterrar, ou ele volta. O fogo o vira em cinza.'];
+  if (MAPA === 'pantano') { KIND.corposeco.topo = 76; J.FICHAS.find(e => e.id === 'corposeco').forte = 'Cai e volta com metade da vida. Segure o dedo no corpo para enterrar.'; INTRO.corposeco = ['Corpo-seco!', 'Caiu? Segure o dedo no corpo para enterrar, ou ele volta. O fogo o vira em cinza.'];
     KIND.ipupiara = { hp:.8, speed:1.05, h:77, gold:.85 }; TIER.ipupiara = { hp:[1, 1.5, 2.2], speed:[1, .9, .8], size:[1, 1.25, 1.6] }; GATE.golpe.ipupiara = [6, 1.2]; NOMES.ipupiara = 'Ipupiara'; PLURAL.ipupiara = 'ipupiaras'; ELEM.ipupiara = { mago:1.6, alqui:.6 };
     INTRO.ipupiara = ['Ipupiara!', 'Mergulha na lagoa e sai do outro lado: as bolhas avisam onde. O raio do atirador o derruba.']; }
   if (MAPA === 'campo') { KIND.capelobo = { hp:1, speed:1, h:76, gold:1 }; TIER.capelobo = { hp:[1, 1.5, 2.2], speed:[1, .9, .8], size:[1, 1.25, 1.6] }; GATE.golpe.capelobo = [6, 1.3]; NOMES.capelobo = 'Capelobo'; PLURAL.capelobo = 'capelobos'; ELEM.capelobo = { druida:1.6, mira:.8 };
     INTRO.capelobo = ['Capelobo!', 'Cava e segue por baixo da terra. Ao sair, a barriga fica à mostra e leva dano dobrado.']; }
   if (MAPA === 'pantano') { NOMES.jabuti = 'Cágado'; PLURAL.jabuti = 'cágados'; INTRO.jabuti = ['Cágado do lodo!', INTRO.jabuti[1]]; } }
 function load(dir, MAPA) { if (!ON) return null;
-  const nome = { pantano:'Folclore', campo:'Capelobo' }[MAPA], arq = nome && nome.toLowerCase(), folc = nome && new Promise((ok, no) => { const s = document.createElement('script'); s.src = `${arq}.js?v=3`; s.onerror = () => no(s.src); s.onload = () => window[nome].load(dir.replace('bichos/', arq + '/'), J.jogo).then(() => { F = window[nome]; ok(); }, no); document.head.appendChild(s); });
-  return Promise.all([folc, ...LUGARES.filter(l => MAPA_DE[l] === MAPA).map(l => new Promise((ok, no) => { const i = new Image(); i.onerror = () => no(i.src); i.src = `${dir}${l}.webp?v=2`;
+  const nome = { pantano:'Folclore', campo:'Capelobo' }[MAPA], arq = nome && nome.toLowerCase(), folc = nome && new Promise((ok, no) => { const s = document.createElement('script'); s.src = `${arq}.js?v=4`; s.onerror = () => no(s.src); s.onload = () => window[nome].load(dir.replace('bichos/', arq + '/'), J.jogo).then(() => { F = window[nome]; ok(); }, no); document.head.appendChild(s); });
+  const lagarto = MAPA === 'campo' && new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'calango.js?v=1'; s.onerror = () => no(s.src); s.onload = () => Calango.load(dir.replace('bichos/', 'calango/'), dir.replace('bichos/', 'fx/')).then(() => { cal = true; ok(); }, no); document.head.appendChild(s); });
+  return Promise.all([folc, lagarto, ...LUGARES.filter(l => MAPA_DE[l] === MAPA).map(l => new Promise((ok, no) => { const i = new Image(); i.onerror = () => no(i.src); i.src = `${dir}${l}.webp?v=2`;
     i.onload = () => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); BRANCO[l] = c; IMG[l] = i; ok(); }; }))]); }
 
 // ---- fases ----
@@ -83,7 +84,27 @@ const LADO = { right:1, qfront_r:1, qback_r:1, left:-1, qfront_l:-1, qback_l:-1 
 function lado(o) { const q = LADO[o.view]; if (!o.ref) return q || 1; let z = GIROS.get(o.ref); if (!z) GIROS.set(o.ref, z = { m:q || 1, t:-9 }); if (q && q !== z.m) { z.m = q; z.t = o.tempo; }
   const f = cl((o.tempo - z.t)/VIRA); return z.m*(f < 1 ? Math.max(.12, Math.abs(1 - 2*f))*(f < .5 ? -1 : 1) : 1); }
 const larg = tr => tr.kind === 'capelobo' ? 68 : tem(tr.kind) ? REC[tr.kind][(tr.tier || 1) - 1][4] : 0;
-function draw(ctx, WT, o) { const k = o.kind, l = DE[k], t = (o.tier || 1) - 1, [ax, ay, aw, ah, w, h] = REC[k][t], jt = JEITO[k], e = REC[k][t][5]/REC[k][0][5], mir = lado(o), m = mir < 0 ? -1 : 1;
+// ---- calango animado (nível 1; chapéu e gibão ainda são o desenho parado) ----
+const CAL = { vida:.15, pressa:1.6, recuo:60, mordida:.42 };   // ao levar o golpe final solta o rabo e corre com este resto de vida; no portão para longe e bate com a língua
+let cal = false; const rabos = [];
+const animado = tr => cal && tr && tr.kind === 'calango' && (tr.tier || 1) === 1, AREA = new Set(['fogo', 'alqui', 'oleo', 'meteoro', 'area']);
+const solta = (tr, S, vira = 0) => { const [x, y] = tr.fora || J.jogo.at(tr.d); rabos.push({ x, y, ang:(tr.ang || 0) + vira, t0:S.time, S }); };   // vira: na morte de uma vez o rabo voa para o outro lado, senão o corpo o tapa
+// golpe final: true se ele só perdeu o rabo (segue vivo); em dano de área o rabo e a queda vêm juntos
+function golpeFinal(tr, src, S) { if (!animado(tr) || tr.semRabo) return false; tr.semRabo = true; const area = AREA.has(src); solta(tr, S, area ? Math.PI : 0); if (area) return false;
+  tr.hp = Math.max(1, Math.round(tr.max*CAL.vida)); tr.speed *= CAL.pressa; tr.stop += CAL.recuo;   /* sem a língua, chega até a porta */ tr.burn = 0; tr.venT = 0; tr.flash = .2; J.jogo.SFX.play('golpe_morte'); return true; }
+const dura = tr => animado(tr) ? Calango.morteDura() : null;
+const paraAntes = (kind, tier) => cal && kind === 'calango' && tier === 1 ? CAL.recuo : 0, mordida = tr => animado(tr) ? CAL.mordida : null;
+function chao(ctx, WT, S) { if (!cal) return; for (let i = rabos.length - 1; i >= 0; i--) { const r = rabos[i]; if (r.S !== S) { rabos.splice(i, 1); continue; } ctx.save(); ctx.setTransform(WT); const vivo = Calango.rabo(ctx, r.x, r.y, r.ang, S.time - r.t0); ctx.restore(); if (!vivo) rabos.splice(i, 1); } }
+const VISTAS = new WeakMap();
+function calango(ctx, o) { const tr = o.ref; let v = tr && VISTAS.get(tr); if (!v) { v = {}; if (tr) VISTAS.set(tr, v); }
+  if (!tr) return Calango.anda(ctx, 0, 0, Math.PI/4, 0, v, { parado:true });
+  const ang = tr.ang || 0, mir = GATE_X > o.x ? 1 : -1, claro = o.flash, foge = !!tr.semRabo;
+  if (o.die != null) { Calango.morre(ctx, o.x, o.y, Math.cos(ang) < 0 ? -1 : 1, tr.t); return; }
+  if (o.atk != null) { const t = o.atk*J.GATE.golpe.calango[1]; if (!foge) Calango.golpe(ctx, o.x, o.y, mir, t, GATE_X, GATE_Y, claro); else { const k = Math.sin(Math.PI*cl((t - .15)/.5)); Calango.anda(ctx, o.x + 14*k*mir, o.y, mir > 0 ? 0 : Math.PI, 14*k, v, { foge, claro }); } return; }
+  Calango.anda(ctx, o.x, o.y, ang, tr.d, v, { foge, claro }); }
+let GATE_X = 1162, GATE_Y = 362;   // onde a língua encosta: a porta
+function draw(ctx, WT, o) { const k = o.kind; if (k === 'calango' && cal && (o.tier || 1) === 1) { ctx.save(); ctx.setTransform(WT); ctx.globalAlpha = o.alpha ?? 1; if (!o.ref) ctx.translate(o.x, o.y); calango(ctx, o); ctx.restore(); return; }
+  const l = DE[k], t = (o.tier || 1) - 1, [ax, ay, aw, ah, w, h] = REC[k][t], jt = JEITO[k], e = REC[k][t][5]/REC[k][0][5], mir = lado(o), m = mir < 0 ? -1 : 1;
   let y = 0, x = 0, rot = 0, sx = 1, sy = 1, voo = (jt.voo || 0)*e;
   const inv = o.atk == null ? 0 : o.atk < .3 ? -Math.sin(Math.PI*.5*o.atk/.3) : o.atk < .42 ? -1 + 2*((o.atk - .3)/.12) : 1 - cl((o.atk - .45)/.5);   // golpe no portão: recua e investe
   if (o.die != null) { const q = cl(o.die/.22); rot = -.5*q*m; y = -5*Math.sin(Math.PI*q); if (voo) voo *= 1 - q*q; sy = 1 - .15*q; }   // tomba; a fumaça cobre
@@ -97,5 +118,5 @@ function draw(ctx, WT, o) { const k = o.kind, l = DE[k], t = (o.tier || 1) - 1, 
     if (o.flash) { ctx.globalAlpha *= .4; ctx.drawImage(BRANCO[l], ax, ay, aw, ah, -w/2, -h, w, h); } }
   if (o.die > .15) Chefoes.fumaca(ctx, WT, o.x, o.y + 4, (o.die - .15)/.85, Math.max(w*.8, 46), Math.max(h, 42));
   ctx.restore(); }
-return { ON, ultima, tem, get F() { return F; }, folc:kind => !!F && F.tem(kind), registra, load, troca, comeca, traco, onda, conta, estreia, poder, larg, draw };
+return { ON, ultima, tem, get F() { return F; }, folc:kind => !!F && F.tem(kind), registra, load, troca, comeca, traco, onda, conta, estreia, poder, larg, draw, golpeFinal, dura, paraAntes, mordida, chao };
 })();
