@@ -57,8 +57,8 @@ const TorreObra = (() => {
   // onde o defensor cai: no chão, ao lado da torre
   const caido = t => { const [x, y] = SPOTS[t.spot]; return [x + lado(t)*46, y + 24]; };
   // arqueiro e mago não têm desenho próprio de queda: usam a pose parada, deitada
-  function figuraCaida(ctx, t, px, py, x, r, esp) { const g = TorreArte.ELEM[t.type]; TorreArte.figura(ctx, t, px, py, g ? g + 'x' + x : TorreArte.BONECO[t.type] + 0, { r, esp }); }
-  function tonto(ctx, t, deitado) { const [ax, ay] = caido(t), g = TorreArte.ELEM[t.type], im = TorreArte.peca(g ? g + 'x6' : TorreArte.BONECO[t.type] + 0), alt = ((g ? im?.width : im?.height) || 200)*TorreArte.tamanho(t), e = TorreArte.peca('gelofx7');
+  function figuraCaida(ctx, t, px, py, x, r, esp) { const g = TorreArte.ELEM[t.type]; TorreArte.figura(ctx, t, px, py, g ? g + 'x' + x : TorreArte.bon(t) + 0, { r, esp }); }
+  function tonto(ctx, t, deitado) { const [ax, ay] = caido(t), g = TorreArte.ELEM[t.type], im = TorreArte.peca(g ? g + 'x6' : TorreArte.bon(t) + 0), alt = ((g ? im?.width : im?.height) || 200)*TorreArte.tamanho(t), e = TorreArte.peca('gelofx7');
     ctx.save(); ctx.setTransform(WT); ctx.fillStyle = 'rgba(20,14,30,.3)'; ctx.beginPath(); ctx.ellipse(ax, ay, alt*.5, alt*.16, 0, 0, 7); ctx.fill();
     if (g) figuraCaida(ctx, t, ax, ay, deitado ? 6 : 7, 0, lado(t)); else figuraCaida(ctx, t, ax - lado(t)*alt*.45, ay - alt*.22, 0, lado(t)*1.5, lado(t));
     if (e) { const lw = alt*.7; ctx.translate(ax - (deitado ? lado(t)*alt*.2 : 0), ay - alt*(deitado ? .8 : 1.15) + Math.sin(S.time*5)*1.5); ctx.scale(Math.cos(S.time*4) > 0 ? 1 : -1, 1); ctx.drawImage(e, -lw/2, -lw*e.height/e.width/2, lw, lw*e.height/e.width); }

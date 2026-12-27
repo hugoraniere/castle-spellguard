@@ -53,9 +53,9 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script src="tour.js?v=6"></script>
 <script src="campanha.js?v=4"></script>
 <script src="caixas.js?v=7"></script>
-<script src="torres_dados.js?v=3"></script>
-<script src="torres.js?v=8"></script>
-<script src="torres_obra.js?v=6"></script>
+<script src="torres_dados.js?v=9"></script>
+<script src="torres.js?v=13"></script>
+<script src="torres_obra.js?v=7"></script>
 <script src="torres_fx.js?v=6"></script>
 <script src="fim.js?v=1"></script>
 <script src="logo.js?v=2"></script>
@@ -260,7 +260,7 @@ const TT = {
 for (const k in TorreArte.ARTE) Object.assign(TT[k], { img:TorreArte.ARTE[k].slice(0, 3).map(TorreArte.chave), topo:TorreArte.ARTE[k].slice(3).map(TorreArte.chave) });
 const POCA = [1146, 402];   // onde o óleo cai, na frente do portão
 // cara de cada tipo: cor do brilho (centro, meio, borda) e cor dos menus
-const LOOK = { mago:{ glow:['190,250,255', '80,220,255', '40,160,255'], cor:'#7fd8ff', anel:'120,220,255', luz:'170,140,255' },
+const LOOK = { mago:{ glow:null,   /* atirador: sem brilho de magia; a boca da arma solta fumaça no tiro */ cor:'#7fd8ff', anel:'120,220,255', luz:'170,140,255' },
   fogo:{ glow:['255,240,180', '255,150,40', '255,60,0'], cor:'#ff8a2a', anel:'255,170,90', luz:'255,170,60' },
   gelo:{ glow:['240,255,255', '170,235,255', '90,190,255'], cor:'#bfeaff', anel:'200,240,255', luz:'200,240,255' },
   balista:{ cor:'#e8c07a', anel:'232,192,122', luz:'255,220,150' }, oleo:{ cor:'#ffab3a', anel:'255,171,58', luz:'255,190,90' },
@@ -343,7 +343,7 @@ const ASSETS = { torre:'assets/torres/mtorre2.png', titulo:'assets/titulo.jpg', 
   virote:'assets/torre/virote.png',
   proj_alqui:'assets/torre/proj_alqui.png', imp_alqui:'assets/torre/imp_alqui.png',
   proj_druida:'assets/torre/proj_druida.png', imp_druida:'assets/torre/imp_druida.png',
-  projetil:'assets/torre/projetil.png', impacto:'assets/torre/impacto.png',
+  projetil:'assets/torre/projetil.png', impacto:'assets/torre/impacto.png', bala_canhao:'assets/torre/bala_canhao.png', bala_chumbo:'assets/torre/bala_chumbo.png',
   ui_presente_vermelho:'assets/ui/ui_presente_vermelho.png', ui_relogio:'assets/ui/ui_relogio.png', ui_diamante:'assets/loja/diamante.png', essencia:'assets/loja/essencia.png', ui_missoes:'assets/ui/ui_missoes.png', ui_trofeu:'assets/ui/ui_trofeu.png', ui_ajuda:'assets/ui/ui_ajuda.png', ui_presente:'assets/ui/ui_presente.png', ui_lua:'assets/missoes/noite.png', ui_estrela:'assets/ui/ui_estrela.png', ui_estrela_vazia:'assets/ui/ui_estrela_vazia.png', ui_engrenagem:'assets/ui/ui_engrenagem.png', ui_som:'assets/ui/ui_som.png', ui_som_off:'assets/ui/ui_som_off.png', ui_tela_cheia:'assets/ui/ui_tela_cheia.png', ui_voltar:'assets/ui/ui_voltar.png', ui_tela_sair:'assets/ui/ui_tela_sair.png', ui_missoes_vazia:'assets/ui/ui_missoes_vazia.png', ui_som_0:'assets/ui/ui_som_0.png', ui_som_1:'assets/ui/ui_som_1.png', ui_diamante_brilho:'assets/ui/ui_diamante_brilho.png', ui_trofeu_brilho:'assets/ui/ui_trofeu_brilho.png',
   guia:'assets/tour/guia.png',   // o cangaceiro contador de histórias, guia do tour (tour.js)
   ui_neve:'assets/ui/ui_neve.png', ui_lua_hud:'assets/missoes/noite.png',   // floco (Gemini) e lua do HUD, no estilo e no contorno do coração e da moeda
@@ -851,7 +851,7 @@ function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // 
         else if (t.type === 'lanca') { const [ox, oy] = onde(tr), a = Math.atan2(oy - hgt(tr)*.45 - y, ox - x); t.ang = a; t.recuo = .3;
           S.shots.push({ reto:true, x, y, vx:Math.cos(a), vy:Math.sin(a), v:950, dist:0, max:rangeOf(t)*1.25, hit:new Set(), fura:Math.round(L.fura), dmg:L.dmg, life:0 }); SFX.play('balista'); }
         else if (t.type === 'gelo') { SFX.play('gelo'); S.shots.push({ kind:'gelo', n:TorreFx.nivel(t), via:TorreFx.via(t), x, y, target:tr, dmg:L.dmg, L:geloL(L), lvl:t.lvl, tx:0, ty:0, vx:0, vy:0, life:0 }); }
-        else { SFX.play('zap'); t.tiros = (t.tiros || 0) + 1; S.shots.push({ x, y, ox:x, oy:y, target:tr, dmg:L.dmg, lvl:t.lvl, tx:0, ty:0, vx:0, vy:0, life:0, runa:t.runa, trovao:t.runa === 'B' && t.tiros % 4 === 0 }); } }
+        else { SFX.play('zap'); t.tiros = (t.tiros || 0) + 1; const teto = TorreArte.teto(t); if (!teto) S.fx.push({ kind:'fumo', x, y, t:0, g: t.runa === 'B' ? 30 : 16 });   /* canhão virado para o fundo: a boca fica escondida, sem fumaça na frente */ S.shots.push({ x, y, ox:x, oy:y, target:tr, dmg:L.dmg, lvl:t.lvl, teto, tx:0, ty:0, vx:0, vy:0, life:0, runa:t.runa, trovao:t.runa === 'B' && t.tiros % 4 === 0 }); } }
       if (t.atk.t >= .66) t.atk = null; }
     if (!t.atk && t.cd <= 0 && !(t.stun > 0) && S.mode !== 'lost') {
       const [sx, sy] = SPOTS[t.spot]; let best = null;
@@ -859,6 +859,7 @@ function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // 
       if (best) { t.atk = { t:0, target:best, fired:false }; t.cd = L.cd; t.face = at(best.d)[0] < sx ? -1 : 1;
         if (LOOK[t.type].maquina) { const [bx, by] = at(best.d), [mx, my] = maquinaPos(t); t.ang = Math.atan2(by - hgt(best)*.45 - my, bx - mx); }
         const n = Math.round(L.flechas || L.alvos || 1); if (n > 1) { naMira.sort((a, b) => b.d - a.d); const A = naMira.slice(0, n); while (A.length < n) A.push(best); t.atk.alvos = A; } } }
+    TorreArte.gira(t, dt);
     const w = wizardArm(t); t.arm = w.arm; t.glow = w.glow; t.lift = w.lift; t.bob = t.atk ? -6*Math.sin(Math.PI*cl(t.atk.t/.66)) : 1.5*Math.sin(S.time*3 + t.spot);
   }
   // poças de óleo: queimam aos poucos (em fogo, o dobro) e deixam lento
@@ -885,7 +886,7 @@ function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // 
           const [ox, oy] = onde(o); hurt(o, (o === tr ? s.dmg : s.dmg*.5)*ARMOR[o.arm].mul, ox, oy - hgt(o)*.45, 'gelo'); } }
       else if (s.kind === 'druida') { if (tr && alive(tr) && !(tr.invis > 0) && !(tr.pulo > 0)) { const [ox, oy] = onde(tr); S.fx.push(TorreFx.novo('druida', ox, oy, 30, s.n, s.via)); hurt(tr, s.dmg*ARMOR[tr.arm].mul, s.tx, s.ty, 'druida');
           if (alive(tr) && !KIND[tr.kind].voa && tr.kind !== 'curupira' && Math.random() < s.L.prende*(KIND[tr.kind].chefe ? .35 : 1)) { tr.preso = s.L.prendeT*(KIND[tr.kind].chefe ? .5 : 1); S.fx.push({ kind:'raizes', tr, x:ox, y:oy, t:0, dur:tr.preso + .35 }); } else S.fx.push({ kind:'lasca', x:s.tx, y:s.ty, t:0, n:2 }); } }
-      else { S.fx.push({ kind: s.kind === 'mira' ? 'lasca' : 'boom', x:s.tx, y:s.ty, t:0, n:3 });
+      else { S.fx.push(s.kind === 'mira' ? { kind:'lasca', x:s.tx, y:s.ty, t:0, n:3 } : { kind:'tiro', x:s.tx, y:s.ty, t:0, g: s.runa === 'B' ? 1.7 : 1 });
         if (s.crit) S.fx.push({ kind:'crit', x:s.tx, y:s.ty - 20, t:0 });
         if (tr && tr.arm) SFX.play('armadura');   /* acerto só soa em armadura: um tlim baixo */ if (tr && alive(tr) && !(tr.invis > 0) && !(tr.pulo > 0)) hurt(tr, s.dmg*ARMOR[tr.arm].mul*(s.kind === 'mira' && tr.arm ? 1.15 : 1), s.tx, s.ty, s.kind || 'mago'); if (!s.kind && s.runa === 'A') cadeiaEm(tr, s.dmg, s.ox, s.oy); } if (!s.kind && s.trovao) trovaoEm(s.tx, s.ty, s.dmg); }
     else { s.x += s.vx*v; s.y += s.vy*v; } }
@@ -958,7 +959,7 @@ function meteoroDesafio() { const vivos = S.trolls.filter(alive), torres = S.tow
 // o jato anda no relógio do dragão (congelado, os dois param) e segue a boca; se o dragão morre ou para, o fogo que já saiu se solta e termina de voar
 function segueJato(f, dt) { const tr = f.tr, junto = alive(tr) && tr.state === f.estado && tr.mira && f.t < f.fim; if (!junto) { f.fim = Math.min(f.fim, f.t); return false; }
   if (tr.gelo > 0 || S.parado > 0) return true; const [x, y, dir] = Inimigos.dragaoBoca(dragaoO(tr)); f.x0 = x; f.y0 = y; f.dir = dir; if (tr.state === 'atk') f.t += dt*(velK(tr) - 1); return false; }
-const FXT = { jato:Fogo.DURA + Fogo.SOLTA, cadeia:.66, trovoada:.75, jogada:1.7, gelo:1.8, terremoto:5.2, onda:.9, reflexo:.5, estoura:.9, surge:.5, golpe:.05, raio:.45, bloqueio:.6, tempo:1.4, faisca:.25, queimado:1.6, cratera:2.2, pedras:.7, quebra:.55, apaga:1 };
+const FXT = { jato:Fogo.DURA + Fogo.SOLTA, cadeia:.66, trovoada:.75, jogada:1.7, gelo:1.8, terremoto:5.2, onda:.9, reflexo:.5, estoura:.9, surge:.5, fumo:.45, tiro:.3, golpe:.05, raio:.45, bloqueio:.6, tempo:1.4, faisca:.25, queimado:1.6, cratera:2.2, pedras:.7, quebra:.55, apaga:1 };
 const PRONTA_T = .8;
 const easeBack = x => { x = cl(x) - 1; return 1 + 2.7*x*x*x + 1.7*x*x; };
 function apagaEscudo(x, y, rx, ry) { S.fx.push({ kind:'apaga', x, y, rx, ry, t:0, seed:Math.random()*9 }); SFX.play('desliga'); }   // proteção pintada acabando: brilhos dourados sobem e somem
@@ -1550,14 +1551,12 @@ function drawBar(tr) { if (S.mode === 'lost') return; const [x, y] = posDes(tr);
     ctx.restore(); }
 }
 
-function drawShot(s) { ctx.save(); ctx.setTransform(WT); ctx.translate(s.x, s.y); ctx.rotate(Math.atan2(s.vy, s.vx));
+function drawShot(s) { if (s.teto && s.x > s.teto[0] && s.x < s.teto[2] && s.y > s.teto[1] && s.y < s.teto[3]) return; ctx.save(); ctx.setTransform(WT); ctx.translate(s.x, s.y); ctx.rotate(Math.atan2(s.vy, s.vx));
   if (s.reto) { const im = IM.lanca, w = 64, h = w*im.height/im.width; ctx.scale(-1, 1); ctx.drawImage(im, -w*.2, -h/2, w, h); ctx.restore(); return; }
   if (s.kind === 'druida' || s.kind === 'gelo') { ctx.restore(); ctx.save(); ctx.setTransform(WT); TorreFx.voo(ctx, s.kind, s.x, s.y, Math.atan2(s.vy, s.vx), s, j => [s.x - s.vx*j*11, s.y - s.vy*j*11]); ctx.restore(); return; }
   if (s.kind === 'mira') { const w = 46, h = w*IM.virote.height/IM.virote.width; ctx.drawImage(IM.virote, -w*.85, -h/2, w, h); ctx.restore(); return; }
   if (s.kind === 'druida') { const im = IM.proj_druida, w = 40 + 4*(s.lvl || 0), h = w*im.height/im.width; ctx.drawImage(im, -w*.8, -h/2, w, h); ctx.restore(); return; }
-  if (s.kind === 'gelo') ctx.filter = 'saturate(.35) brightness(1.6)';
-  if (s.lvl === 2) ctx.filter = 'hue-rotate(75deg) saturate(1.4)';
-  const w = 54 + 10*(s.lvl || 0), h = w*IM.projetil.height/IM.projetil.width; ctx.drawImage(IM.projetil, -w*.8, -h/2, w, h); ctx.restore(); }
+  const im = s.runa === 'B' ? IM.bala_canhao : IM.bala_chumbo, w = s.runa === 'B' ? 54 : 24 + 2*(s.lvl || 0), h = w*im.height/im.width; ctx.drawImage(im, -w*.9, -h/2, w, h); ctx.restore(); }   // atirador: chumbo do bacamarte; no caminho B, bala de canhão
 function fireAt(b) { const k = b.t/b.dur; return [lerp(b.x0, b.tx, k), lerp(b.y0, b.ty, k) - Math.sin(Math.PI*k)*(90 + Math.hypot(b.tx - b.x0, b.ty - b.y0)*.35)]; }
 function drawTrail() { ctx.save(); ctx.setTransform(WT);
   for (const p of S.trail) if (!p.ember) { const k = p.t/.55; ctx.globalAlpha = .4*(1 - k); ctx.fillStyle = '#4a403a'; ctx.beginPath(); ctx.arc(p.x, p.y, 4 + 10*k, 0, 7); ctx.fill(); }
@@ -1625,6 +1624,8 @@ function drawFx(f) { ctx.save(); ctx.setTransform(WT);
   if (f.kind === 'neve') { const k = f.t/.5; ctx.globalAlpha = 1 - k; ctx.fillStyle = 'rgba(210,245,255,.5)'; ctx.beginPath(); ctx.ellipse(f.x, f.y + 10, f.r*(.6 + .5*k), f.r*.45*(.6 + .5*k), 0, 0, 7); ctx.fill();
     ctx.strokeStyle = '#eaffff'; ctx.lineWidth = 2.5; for (let i = 0; i < 6; i++) { const a = i*Math.PI/3 + f.x, r = 6 + 26*k;
       ctx.beginPath(); ctx.moveTo(f.x + Math.cos(a)*r*.3, f.y + Math.sin(a)*r*.3); ctx.lineTo(f.x + Math.cos(a)*r, f.y + Math.sin(a)*r); ctx.stroke(); } ctx.globalAlpha = 1; }
+  if (f.kind === 'fumo' && IM.tufo0) { const k = f.t/.45; ctx.globalAlpha = k < .6 ? 1 : 1 - (k - .6)/.4; imgC('tufo0', f.x, f.y - 9*k, f.g*(.55 + .7*ease(k))); ctx.globalAlpha = 1; }   // fumaça de pólvora na boca da arma
+  if (f.kind === 'tiro' && IM.h_g_impacto) { const k = f.t/.3; ctx.globalAlpha = k < .5 ? 1 : 1 - (k - .5)/.5; imgC('h_g_impacto', f.x, f.y, f.g*(20 + 30*ease(k))); ctx.globalAlpha = 1; }   // acerto do chumbo e da bala de canhão
   if (f.kind === 'surge') { const k = f.t/.5;   /* bicho chamado pelo assovio: um tufo de fumaça opaco e pequeno que se abre e encolhe */
     if (k < .75) for (let i = 0; i < 5; i++) { const a = i*1.26, R = 8 + 14*k, r = 11, px = f.x + Math.cos(a)*R, py = f.y - 10 + Math.sin(a)*R*.5 - 10*k;
       ctx.fillStyle = '#7d736b'; ctx.beginPath(); ctx.arc(px, py, r + 2, 0, 7); ctx.fill(); ctx.fillStyle = '#d4cdc6'; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill(); } }

@@ -8,8 +8,9 @@ const TorreArte = (() => {
   const ARTE = { mago:cinco('mtorre'), fogo:cinco('fogot'), gelo:cinco('gelot'), alqui:cinco('alquimiat'), druida:cinco('druidat'),
     mira:['torre0', 'torre1', 'torre2', 'torre2', 'torre2'], lanca:['torre0', 'torre1', 'torre2', 'torre2', 'torre2'], bando:['torre0', 'torre1', 'torre2', 'arqt4', 'arqt5'] };
   const BONECO = { mago:'mago', fogo:'fogob', gelo:'gelob', alqui:'alquimiab', druida:'druidab', mira:'arq', lanca:'arq', bando:'arq' };
+  const bon = t => t.type === 'mago' && t.runa === 'B' ? 'artil' : BONECO[t.type];   // caminho B do atirador: quem opera o canhão é o artilheiro
   // altura do defensor em relação à arte da torre, por [nível 1, 2, 3, caminho]
-  const TAM = { arq:[.269, .254, .238, .208], mago:[.30, .308, .315, .308], fogob:[.354, .359, .365, .37], gelob:[.35, .355, .361, .366], alquimiab:[.373, .378, .384, .389], druidab:[.331, .336, .341, .347] };
+  const TAM = { arq:[.269, .254, .238, .208], mago:[.30, .27, .27, .25], artil:[.30, .30, .30, .30], fogob:[.354, .359, .365, .37], gelob:[.35, .355, .361, .366], alquimiab:[.373, .378, .384, .389], druidab:[.331, .336, .341, .347] };
   // chamas soltas sobre as chamas pintadas na torre de fogo: [x, base y, largura] na imagem
   const FOGOS = { fogot0:[[105,50,30]], fogot1:[[30,89,29],[116,46,30],[200,89,29]], fogot2:[[84,117,19],[164,291,27]], fogot4:[[150,99,22],[281,99,22],[176,208,22],[282,208,22]], fogot5:[[38,68,42]] };
   const chave = n => 'tn_' + n, ASSETS = {};
@@ -31,9 +32,9 @@ const TorreArte = (() => {
     const tr = t.fogo > 0 || t.tranco > 0 ? 1.1*(t.fogo || 0)*Math.sin(S.time*47) + 3.2*Math.max(0, t.tranco || 0)/.3*Math.sin(S.time*62) : 0;
     const e = ESC, ox = sx + tr - d.base[0]*e, oy = sy + 6 + .2*d.base[1]*e - im.height*e;
     return { n, d, im, e, ox, oy, p:([u, v]) => [ox + u*e, oy + v*e] }; }
-  const tamanho = t => TAM[BONECO[t.type]][Math.min(3, vaga(t))]*ESC*(t.type === 'bando' ? GRANDE_BANDO : GRANDE);
+  const tamanho = t => TAM[bon(t)][Math.min(3, vaga(t))]*ESC*(t.type === 'bando' ? GRANDE_BANDO : GRANDE);
   // pés de cada defensor no mundo; só o bando tem mais de um
-  function lugares(t) { const g = geo(t); return (t.type === 'bando' ? g.d.pes : [g.d.centro]).map(g.p).sort((a, b) => a[1] - b[1]); }
+  function lugares(t) { const g = geo(t); return (t.type === 'bando' || (t.type === 'mago' && t.runa === 'A') ? g.d.pes : [g.d.centro])   /* atirador, caminho A: três atiradores */.map(g.p).sort((a, b) => a[1] - b[1]); }
   // parado: de vez em quando pisca, olha para o lado ou sorri
   function extra(t, j) { const g = ELEM[t.type]; if (!g || t.atk) return -1; const T = 4.2, q = S.time + t.spot*1.37 + j*.9, u = q % T, c = Math.floor(q/T);
     return u > .5 && u < .66 ? 1 : u > 2 && u < 3 ? (c % 2 ? 0 : g === 'fogo' ? 0 : 2) : -1; }
@@ -42,19 +43,29 @@ const TorreArte = (() => {
   // desenha a pose e (ou e extra x0..x7) com os pés em (px, py)
   function figura(ctx, t, px, py, n, o = {}) { const im = peca(n); if (!im) return; const [ax, ay] = TORRES_DADOS.bonecos[n], g = ELEM[t.type], ex = g && n.startsWith(g + 'x'), s = tamanho(t)*(ex ? TORRES_DADOS.extraK[g] : 1);
     ctx.save(); ctx.translate(px, py); ctx.rotate(o.r || 0); ctx.scale((o.esp ?? (t.face || 1))*(o.sx ?? 1)*s, (o.sy ?? 1)*s); ctx.drawImage(im, -ax, -ay); ctx.restore(); }
-  function boneco(ctx, t, px, py, j) { const fase = j*.06, [k, u] = pose(t, fase), costas = t.atk && at(t.atk.target.d)[1] < SPOTS[t.spot][1] - 40 ? 4 : 0, g = ELEM[t.type];
+  function boneco(ctx, t, px, py, j) { const fase = j*.06, [k, u] = pose(t, fase), costas = (geo(t).d.canhao ? t.atk && Math.sin(t.cang ?? .7) < -.38 : t.atk && at(t.atk.target.d)[1] < SPOTS[t.spot][1] - 40) ? 4 : 0, g = ELEM[t.type];   // o artilheiro fica de costas só quando o canhão aponta para o fundo
     const kp = k === 2 && t.type === 'mago' ? 1 : k;   // o atirador não ergue a arma antes do tiro: segue apontando (a pose erguida fica para a comemoração)
-    let n = BONECO[t.type] + (kp + (k ? costas : 0)), sx = 1, sy = 1 + .015*Math.sin(S.time*4 + t.spot + j*2), ex = 0, dy = t.bob < -7 ? t.bob : 0;
+    let n = bon(t) + (kp + (k ? costas : 0)), sx = 1, sy = 1 + .015*Math.sin(S.time*4 + t.spot + j*2), ex = 0, dy = t.bob < -7 ? t.bob : 0;
     if (k === 1) sy = .95; else if (k === 2) sy = 1; else if (k === 3) { const q = 1 - cl((u - .34)/.21); ex = -t.face*2.5*q*q; sy = 1 + .06*q; sx = 1 - .04*q; }
     const e = extra(t, j); if (e >= 0) n = g + 'x' + e;
     // nível novo: agacha, pula de braços abertos, pousa e sorri
     const d = t.festa && t.lvlT ? .9 - t.lvlT - j*.04 : -1;
-    if (d >= 0) { sx = sy = 1; if (d < .14) { n = g ? g + 'x3' : BONECO[t.type] + 0; sy = .9; sx = 1.07; } else if (d < .66) { const q = (d - .14)/.52; n = g ? g + 'x4' : BONECO[t.type] + 2; dy = -Math.sin(q*Math.PI)*26; }
-      else if (d < .76) { n = BONECO[t.type] + 0; sy = .9; sx = 1.08; } else n = g ? g + 'x2' : BONECO[t.type] + 0; }
+    if (d >= 0) { sx = sy = 1; if (d < .14) { n = g ? g + 'x3' : bon(t) + 0; sy = .9; sx = 1.07; } else if (d < .66) { const q = (d - .14)/.52; n = g ? g + 'x4' : bon(t) + 2; dy = -Math.sin(q*Math.PI)*26; }
+      else if (d < .76) { n = bon(t) + 0; sy = .9; sx = 1.08; } else n = g ? g + 'x2' : bon(t) + 0; }
     figura(ctx, t, px + ex, py + dy, n, { sx, sy }); }
-  function bonecos(ctx, t) { const L = lugares(t), alt = (peca(BONECO[t.type] + 0)?.height || 0)*tamanho(t), lado = t.type === 'lanca' ? -11 : 0;
+  function bonecos(ctx, t) { const L = lugares(t), alt = (peca(bon(t) + 0)?.height || 0)*tamanho(t), lado = t.type === 'lanca' ? -11 : 0;
     for (const [px, py] of L) sombra(ctx, px + lado, py, alt*.24);
-    L.forEach(([px, py], j) => boneco(ctx, t, px + lado, py, j)); }
+    L.forEach(([px, py], j) => boneco(ctx, t, px + lado, py, j)); canhao(ctx, t); }
+  // canhão (caminho B do atirador): gira até o alvo trocando de desenho (5 direções; espelhadas dão 8), recua no tiro. Por oitavo de volta, a partir da direita, no sentido da tela: [desenho, espelho]
+  const DIRS = [[2, 1], [1, 1], [0, 1], [1, -1], [2, -1], [3, -1], [4, 1], [3, 1]], KC = .74, OITAVO = Math.PI/4;
+  // chamado a cada passo do jogo: vira o canhão para o alvo pelo caminho mais curto (meia volta em 0,26 s, antes de o tiro sair aos 0,32 s)
+  function gira(t, dt) { const g = geo(t); if (!g.d.canhao || !t.atk) return; const [cx, cy] = g.p(g.d.canhao), [mx, my] = at(t.atk.target.d), a = t.cang ?? .7;
+    let d = Math.atan2((my - cy)*1.4, mx - cx) - a; d = Math.atan2(Math.sin(d), Math.cos(d)); t.cang = a + Math.sign(d)*Math.min(Math.abs(d), 12*dt); }
+  const oitavo = a => ((Math.round(a/OITAVO) % 8) + 8) % 8;
+  function canhao(ctx, t) { const g = geo(t); if (!g.d.canhao) return; const k = oitavo(t.cang ?? .7), [n, f] = DIRS[k], im = peca('canhao' + n); if (!im) return;
+    const [px, py] = g.p(g.d.canhao), [ax, ay] = TORRES_DADOS.bonecos['canhao' + n], s = KC*g.e, u = t.atk ? t.atk.t - .32 : -1, rec = u >= 0 && u < .25 ? 5*(1 - u/.25) : 0;
+    ctx.save(); ctx.translate(px - Math.cos(k*OITAVO)*rec, py - Math.sin(k*OITAVO)*rec*.6); ctx.scale(f*s, s); ctx.drawImage(im, -ax, -ay); ctx.restore(); }
+  function boca(t) { const g = geo(t), [px, py] = g.p(g.d.canhao), a = oitavo(t.cang ?? .7)*OITAVO, L = 66*KC*g.e; return [px + Math.cos(a)*L, py + Math.sin(a)*L*.6 - 36*KC*g.e]; }
   const CAMADA = new WeakMap();   // a borda da frente, recortada uma vez por imagem
   function camada(im, poli) { let c = CAMADA.get(im); if (c) return c; c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d');
     x.beginPath(); for (const p of poli) { p.forEach(([u, v], k) => x[k ? 'lineTo' : 'moveTo'](u, v)); x.closePath(); } x.clip(); x.drawImage(im, 0, 0); CAMADA.set(im, c); return c; }
@@ -67,7 +78,9 @@ const TorreArte = (() => {
       uma(px + W*.08*Math.sin(q*1.3), py, W*.6, 1 + .22*Math.sin(q*2.6 + 1), -.09*Math.sin(q*1.4), 1);
       const v = (S.time*1.5 + j*.37) % 1; uma(px + W*.28*Math.sin(v*5 + j), py - W*(.75 + v*1.15), W*.26*(1 - v*.6), 1, .3*Math.sin(v*6), 1 - v); }); }
   // de onde sai o tiro do defensor j (mão da frente)
-  function mao(t, j = 0) { const L = lugares(t), [px, py] = L[j % L.length], im = peca(BONECO[t.type] + 0), s = tamanho(t); return [px + (t.face || 1)*(im?.width || 200)*s*.3, py - (im?.height || 300)*s*.5]; }
+  // caixa do telhado no mapa quando o canhão atira para o fundo: a bala passa por baixo dele e só aparece do outro lado
+  function teto(t) { const g = geo(t); if (!g.d.canhao || Math.sin(t.cang ?? .7) >= -.38) return null; const P = g.d.frente[0].map(g.p), X = P.map(q => q[0]), Y = P.map(q => q[1]); return [Math.min(...X), Math.min(...Y), Math.max(...X), g.p(g.d.canhao)[1] + 8]; }
+  function mao(t, j = 0) { if (geo(t).d.canhao) return boca(t); const L = lugares(t), [px, py] = L[j % L.length], im = peca(bon(t) + 0), s = tamanho(t); return [px + (t.face || 1)*(im?.width || 200)*s*.3, py - (im?.height || 300)*s*.5]; }
   const piso = t => geo(t).p(geo(t).d.centro);
-  return { ASSETS, BONECO, ARTE, chave, peca, ELEM, ESC, vaga, geo, bonecos, figura, lugares, tamanho, frente, chamas, mao, piso };
+  return { ASSETS, BONECO, bon, gira, teto, ARTE, chave, peca, ELEM, ESC, vaga, geo, bonecos, figura, lugares, tamanho, frente, chamas, mao, piso };
 })();
