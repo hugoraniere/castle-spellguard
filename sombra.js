@@ -11,5 +11,5 @@ const Sombra = (() => {
   function chao(ctx, rx, alt = 0, forca = 1, achata = .4) { if (calada || !(forca > 0) || !(rx > 0)) return;
     const k = grau(alt), c = mancha(Math.round(k*(N - 1))), e = rx*(1 + .7*k)/R;
     ctx.save(); ctx.globalAlpha = Math.min(1, forca)*(.42 - .22*k); ctx.scale(e, e*achata); ctx.drawImage(c, -c.m, -c.m); ctx.restore(); }
-  return { chao, mancha, muda: v => { const antes = calada; calada = v; return antes; } };   // muda(true): redesenhar o monstro sem repetir a sombra; devolve o estado anterior
+  return { chao, mancha, mudo: () => calada, muda: v => { const antes = calada; calada = v; return antes; } };   // muda(true): redesenhar o monstro sem repetir a sombra; devolve o estado anterior
 })();

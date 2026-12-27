@@ -25,12 +25,12 @@ const FICHA = {   // vida, passo, ouro e golpe no portão, comparados com o trol
 const ELENCO = {
   sertao:{ calango:{ v:[1, 5, 9], peso:1 }, aranha:{ v:[2, 7, 9], peso:.8 }, tatu:{ v:[4, 8, 10], peso:.35, max:5 }, carcara:{ v:[6, 9, 10], peso:.35, max:6 }, bode:{ v:[8, 9, 10], peso:.4, max:6 } },
   pantano:{ corposeco:{ v:[1], peso:1 }, sapo:{ v:[2, 7, 9], peso:.8 }, ipupiara:{ v:[3], peso:.5, max:6 }, cuia:{ v:[4], peso:.35, max:5 }, jacare:{ v:[6, 8, 10], peso:.35, max:5 }, jabuti:{ v:[8, 9, 10], peso:.25, max:3 }, rasga:{ v:[9, 9, 10], peso:.4, max:6 } },
-  floresta:{ troll:{ v:[1, 3, 7], peso:1 }, queixada:{ v:[2, 6, 9], peso:.8 }, saci:{ v:[4], peso:.4, max:6 }, dragao:{ v:[5], peso:.15, max:1 }, gnomo:{ v:[6, 8, 9], peso:.5, max:9 }, cura:{ v:[8], peso:.3, max:1 } } };
+  floresta:{ capelobo:{ v:[1], peso:1 }, queixada:{ v:[2, 6, 9], peso:.8 }, saci:{ v:[4], peso:.4, max:6 }, dragao:{ v:[5], peso:.15, max:1 }, gnomo:{ v:[6, 8, 9], peso:.5, max:9 }, cura:{ v:[8], peso:.3, max:1 } } };
 const BANDO = { sertao:'aranha', pantano:'sapo', floresta:'queixada' }, EMBANDO = new Set(['aranha', 'sapo', 'queixada', 'gnomo', 'saci']);
 const lugarDe = n => LUGARES[(Math.ceil(n/10) - 1) % 3], ultima = 30;
 const IMG = {}, BRANCO = {};
 const tem = kind => ON && !!IMG[DE[kind]];
-let J = null, F = null;   // J: tabelas do jogo, entregues por registra(); F: os monstros do folclore por peças (folclore.js), só no pântano
+let J = null, F = null;   // J: tabelas do jogo, entregues por registra(); F: os monstros do folclore deste mapa (folclore.js no pântano, capelobo.js no campo)
 
 function registra(jogo) { J = jogo; if (!ON) return; const { KIND, TIER, GATE, NOMES, PLURAL, ELEM, INTRO, MAPA } = J;
   for (const k in DE) { if (MAPA_DE[DE[k]] !== MAPA) continue; const F = FICHA[k], R = REC[k], voo = JEITO[k].voo || 0, h = R[0][5] + voo;
@@ -40,9 +40,11 @@ function registra(jogo) { J = jogo; if (!ON) return; const { KIND, TIER, GATE, N
   if (MAPA === 'pantano') { KIND.corposeco.topo = 92; J.FICHAS.find(e => e.id === 'corposeco').forte = 'Cai e volta com metade da vida. Segure o dedo no corpo para enterrar.'; INTRO.corposeco = ['Corpo-seco!', 'Caiu? Segure o dedo no corpo para enterrar, ou ele volta. O fogo o vira em cinza.'];
     KIND.ipupiara = { hp:.8, speed:1.05, h:77, gold:.85 }; TIER.ipupiara = { hp:[1, 1.5, 2.2], speed:[1, .9, .8], size:[1, 1.25, 1.6] }; GATE.golpe.ipupiara = [6, 1.2]; NOMES.ipupiara = 'Ipupiara'; PLURAL.ipupiara = 'ipupiaras'; ELEM.ipupiara = { mago:1.6, alqui:.6 };
     INTRO.ipupiara = ['Ipupiara!', 'Mergulha na lagoa e sai do outro lado: as bolhas avisam onde. O raio do atirador o derruba.']; }
+  if (MAPA === 'campo') { KIND.capelobo = { hp:1, speed:1, h:76, gold:1 }; TIER.capelobo = { hp:[1, 1.5, 2.2], speed:[1, .9, .8], size:[1, 1.25, 1.6] }; GATE.golpe.capelobo = [6, 1.3]; NOMES.capelobo = 'Capelobo'; PLURAL.capelobo = 'capelobos'; ELEM.capelobo = { druida:1.6, mira:.8 };
+    INTRO.capelobo = ['Capelobo!', 'Cava e segue por baixo da terra. Ao sair, a barriga fica à mostra e leva dano dobrado.']; }
   if (MAPA === 'pantano') { NOMES.jabuti = 'Cágado'; PLURAL.jabuti = 'cágados'; INTRO.jabuti = ['Cágado do lodo!', INTRO.jabuti[1]]; } }
 function load(dir, MAPA) { if (!ON) return null;
-  const folc = MAPA !== 'pantano' ? null : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'folclore.js?v=1'; s.onerror = () => no(s.src); s.onload = () => Folclore.load(dir.replace('bichos/', 'folclore/'), J.jogo).then(() => { F = Folclore; ok(); }, no); document.head.appendChild(s); });
+  const nome = { pantano:'Folclore', campo:'Capelobo' }[MAPA], arq = nome && nome.toLowerCase(), folc = nome && new Promise((ok, no) => { const s = document.createElement('script'); s.src = `${arq}.js?v=1`; s.onerror = () => no(s.src); s.onload = () => window[nome].load(dir.replace('bichos/', arq + '/'), J.jogo).then(() => { F = window[nome]; ok(); }, no); document.head.appendChild(s); });
   return Promise.all([folc, ...LUGARES.filter(l => MAPA_DE[l] === MAPA).map(l => new Promise((ok, no) => { const i = new Image(); i.onerror = () => no(i.src); i.src = `${dir}${l}.webp?v=2`;
     i.onload = () => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); BRANCO[l] = c; IMG[l] = i; ok(); }; }))]); }
 
@@ -53,8 +55,8 @@ function comeca(jogarFase, abrirFases) { const u = new URL(location.href), n = +
   u.searchParams.delete('fase'); history.replaceState(null, '', u); jogarFase(n); }
 const traco = (d, n) => !ON || d.id !== 'enxame' ? null : { sertao:{ nomeFase:'Ninho de aranhas', regra:'Só aranhas, e em dobro' }, pantano:{ nomeFase:'Ninho de sapos', regra:'Só sapos, e em dobro' }, floresta:{ nomeFase:'Estouro de queixadas', regra:'Só queixadas, e em dobro' } }[lugarDe(n)];
 // monta a onda com o elenco do lugar, gastando a mesma soma de vida da onda que o jogo faria (base): a dificuldade fica perto da de hoje
-function onda(i, base, f, vida, regra) { const { KIND, TIER, ARMOR } = J, l = lugarDe(f.fase), p = (f.fase - 1) % 10 + 1, E = ELENCO[l], fim = i/Math.max(1, f.ondas - 1), L = [], n = {};
-  const custo = (k, t) => KIND[k].hp*(k === 'troll' ? ARMOR[t - 1].hp/ARMOR[t - 1].mul : TIER[k].hp[t - 1])*vida(k), chefe = base.find(x => KIND[x.kind].chefe), gap = (base.find(x => !EMBANDO.has(x.kind)) || { gap:1 }).gap;
+function onda(i, base, f, vida, regra) { const { KIND, TIER } = J, l = lugarDe(f.fase), p = (f.fase - 1) % 10 + 1, E = ELENCO[l], fim = i/Math.max(1, f.ondas - 1), L = [], n = {};
+  const custo = (k, t) => KIND[k].hp*TIER[k].hp[t - 1]*vida(k), chefe = base.find(x => KIND[x.kind].chefe), gap = (base.find(x => !EMBANDO.has(x.kind)) || { gap:1 }).gap;
   let B = base.reduce((a, x) => a + (KIND[x.kind].chefe ? 0 : custo(x.kind, 1)), 0);
   const versao = k => { const V = E[k].v, u = Math.random(); return p >= V[2] && u < .1 + .25*fim ? 3 : p >= V[1] && u < .3 + .35*fim ? 2 : 1; };
   const poe = (k, t) => { n[k] = (n[k] || 0) + 1; B -= custo(k, t); L.push({ kind:k, tier:t, gap: EMBANDO.has(k) ? .5 : gap }); };
@@ -67,7 +69,7 @@ function onda(i, base, f, vida, regra) { const { KIND, TIER, ARMOR } = J, l = lu
   // ordem: bandos de três juntos, o resto espalhado
   const G = [], b = {}; for (const x of L) if (EMBANDO.has(x.kind)) { const g = b[x.kind]; if (g && g.length < 3) g.push(x); else G.push(b[x.kind] = [x]); } else G.push([x]);
   for (let j = G.length - 1; j > 0; j--) { const q = Math.floor(Math.random()*(j + 1)); [G[j], G[q]] = [G[q], G[j]]; } for (const g of G) g[g.length - 1].gap = Math.max(g[g.length - 1].gap, .9);
-  const R = G.flat(); if (chefe) { const guarda = l === 'sertao' ? ['bode', 3] : l === 'pantano' ? ['jacare', 3] : ['troll', 3]; R.splice(Math.floor(R.length*.6), 0, { kind:guarda[0], tier:guarda[1], gap:1.2 }, chefe); }
+  const R = G.flat(); if (chefe) { const guarda = l === 'sertao' ? ['bode', 3] : l === 'pantano' ? ['jacare', 3] : ['capelobo', 1]; R.splice(Math.floor(R.length*.6), 0, ...(l === 'floresta' ? [{ kind:'capelobo', tier:1, gap:1.2 }] : []), { kind:guarda[0], tier:guarda[1], gap:1.2 }, chefe); }
   return R; }
 function conta(L) { const { KIND, NOMES, PLURAL } = J, n = {}; for (const x of L) if (!KIND[x.kind].chefe) n[x.kind] = (n[x.kind] || 0) + 1;
   const p = Object.entries(n).sort((a, b) => b[1] - a[1]).map(([k, q]) => `${q} ${q > 1 ? PLURAL[k] : NOMES[k].toLowerCase()}`); return p.length > 1 ? p.slice(0, -1).join(', ') + ' e ' + p[p.length - 1] : p[0] || ''; }
@@ -80,7 +82,7 @@ function poder(tr, dt, poeira) { tr.corre = Math.max(0, (tr.corre || 0) - dt); i
 const LADO = { right:1, qfront_r:1, qback_r:1, left:-1, qfront_l:-1, qback_l:-1 }, VIRA = .16, GIROS = new WeakMap();
 function lado(o) { const q = LADO[o.view]; if (!o.ref) return q || 1; let z = GIROS.get(o.ref); if (!z) GIROS.set(o.ref, z = { m:q || 1, t:-9 }); if (q && q !== z.m) { z.m = q; z.t = o.tempo; }
   const f = cl((o.tempo - z.t)/VIRA); return z.m*(f < 1 ? Math.max(.12, Math.abs(1 - 2*f))*(f < .5 ? -1 : 1) : 1); }
-const larg = tr => tem(tr.kind) ? REC[tr.kind][(tr.tier || 1) - 1][4] : 0;
+const larg = tr => tr.kind === 'capelobo' ? 68 : tem(tr.kind) ? REC[tr.kind][(tr.tier || 1) - 1][4] : 0;
 function draw(ctx, WT, o) { const k = o.kind, l = DE[k], t = (o.tier || 1) - 1, [ax, ay, aw, ah, w, h] = REC[k][t], jt = JEITO[k], e = REC[k][t][5]/REC[k][0][5], mir = lado(o), m = mir < 0 ? -1 : 1;
   let y = 0, x = 0, rot = 0, sx = 1, sy = 1, voo = (jt.voo || 0)*e;
   const inv = o.atk == null ? 0 : o.atk < .3 ? -Math.sin(Math.PI*.5*o.atk/.3) : o.atk < .42 ? -1 + 2*((o.atk - .3)/.12) : 1 - cl((o.atk - .45)/.5);   // golpe no portão: recua e investe
