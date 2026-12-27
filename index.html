@@ -60,7 +60,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script src="vida.js?v=1"></script>
 <script src="fim.js?v=1"></script>
 <script src="logo.js?v=2"></script>
-<script src="sertao.js?v=10"></script>
+<script src="sertao.js?v=12"></script>
 <script src="acampamento.js?v=9"></script>
 <script>
 // o código fica no escopo global (sem função em volta) para que loja.js e outros arquivos enxerguem as mesmas constantes e funções
@@ -753,6 +753,8 @@ function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // 
     tr.eletro = Math.max(0, (tr.eletro || 0) - dt); tr.areia = Math.max(0, (tr.areia || 0) - dt); tr.preso = Math.max(0, (tr.preso || 0) - dt); tr.corroi = Math.max(0, (tr.corroi || 0) - dt);
     if (tr.kind === 'cuia') tr.mg = tr.invis > 0 ? Math.min(1, (tr.mg || 0) + dt*3) : Math.max(0, (tr.mg || 0) - dt*3);   // mergulho: afunda e sobe aos poucos
     if (tr.venT > 0 && alive(tr)) { tr.venT -= dt; if ((tr.venTick = (tr.venTick || 0) - dt) <= 0) { tr.venTick = .5; const [vx, vy] = onde(tr); hurt(tr, tr.ven*.5, vx, vy - hgt(tr)*.45, 'veneno'); } }   /* veneno: não olha a armadura */
+    if (tr.tontoImune > 0) tr.tontoImune -= dt;
+    if (tr.tonto > 0 && alive(tr)) { tr.tonto -= dt; continue; }   // atordoado pelo pote da Dona Zefa: fica parado
     if (tr.gelo > 0 && alive(tr)) { tr.gelo -= dt; continue; }   // congelado: não anda, não bate, não lança feitiço
     if (S.parado > 0 && alive(tr)) continue;   // ampulheta: o tempo dos monstros parou   // congelado: não anda, não bate, não lança feitiço
     if (KIND[tr.kind].chefe) tr.vivo = (tr.vivo || 0) + dt;   // relógio do fogo do chefão: congelado, o fogo também para
@@ -1463,7 +1465,7 @@ const saciP = tr => ((tr.walk*.55) % 1 + 1) % 1, PASSO = 202*TROLL_K;
 function deslSalto(tr) { if (!(tr.saltoK > 0)) return 0; if (tr.kind === 'saci') { const p = saciP(tr); return tr.saltoK*PASSO/.55*(Inimigos.saciAnda(p) - p); }
   const p = Pantano.sapoCiclo(tr.walk); return tr.saltoK*PASSO/.62*(Pantano.sapoAnda(p) - p + .28); }   // .28: centra o vaivém do sapo no ponto real
 const topoDes = tr => hgt(tr)*(KIND[tr.kind].topo || KIND[tr.kind].h)/KIND[tr.kind].h;   // até onde o desenho sobe (a chama da mula passa do corpo): barra de vida e gelo
-const posDes = tr => tr.fora || at(tr.d + deslSalto(tr));   // onde o corpo aparece (barra, escudo e efeitos presos nele)
+const posDes = tr => { const p = tr.fora || at(tr.d + deslSalto(tr)); return tr.tonto > 0 && alive(tr) ? [p[0] + 7*Math.sin(S.time*10), ...p.slice(1)] : p; };   // tonto balança   // onde o corpo aparece (barra, escudo e efeitos presos nele)
 function drawEnemy(tr, ghost) { if (tr.kind === 'troll') return drawTroll(tr, ghost);
   ghost = (ghost ?? 1)*sumir(tr); if (ghost <= 0) return;
   const [x, y0] = posDes(tr), salto = festa(tr), y = y0 - salto, o = { x, y, salto, tier: tr.tier, lt: S.mode === 'lost' && tr.state === 'walk' && S.gateFall < CENA.entra ? 0 : tr.walk, flash: tr.flash > 0 || (tr.choque > 0 && Estados.pisca(S.time)) };

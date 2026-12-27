@@ -233,7 +233,7 @@ const preso = tr => !!(tr.ice && tr.ice.u < GELO);
 const nadando = tr => tr.state === 'rio' && !tr.ice && !tr.viuGelo && tr.rio >= Rio.T.nada[0] + .2 && tr.rio < Rio.T.nada[1] - .2;   // só o gelo alcança quem nada, e uma vez por mergulho
 function congela(tr) { if (!nadando(tr)) return false; tr.viuGelo = true; tr.ice = { u:0, r:0, alvo:{ state:'walk', gelo:GELO } }; J.SFX.play('armadura'); return true; }
 const fora = tr => tr.state === 'corpo' || tr.state === 'ergue' || (tr.state === 'rio' && !preso(tr));   // no chão ou debaixo d'água: nenhuma torre mira e nada machuca
-const LIMPA = { gelo:0, lentoT:0, choque:0, venT:0, burn:0, preso:0, eletro:0, corroi:0, areia:0, vento:0, escudo:0, escudoT:0, flash:0 };
+const LIMPA = { gelo:0, lentoT:0, choque:0, venT:0, burn:0, preso:0, eletro:0, corroi:0, areia:0, vento:0, escudo:0, escudoT:0, flash:0, tonto:0 };
 // corpo-seco sem vida: devolve true se ficou no chão esperando; false se morre agora (tr.fim diz como)
 function cai(tr, fogo, S) { if (tr.fim) return false; const chao = S.trolls.filter(o => o.state === 'corpo').length; tr.angQ = tr.ang/G;
   if (fogo) { tr.fim = 'cinza'; return false; } if ((tr.voltas || 0) >= QUEDAS - 1 || chao >= NO_CHAO || S.mode === 'lost') { tr.fim = 'desfaz'; return false; }

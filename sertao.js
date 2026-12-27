@@ -18,26 +18,23 @@ const MAPA = { PATH, SPOTS, ARMA_SPOT:{ 13:'morador', 14:'morador', 15:'morador'
 // ---- os moradores do muro ----
 const QUEM = ['panela', 'frigideira', 'pilao', 'estilingue'];
 const TIPOS_MORADOR = {
-  panela:     { nome:'Panela',     voo:.45, arco:34, sai:36, lv:[{ cost:70, dmg:34, cd:1.6, range:270, area:42 }, { cost:60, dmg:60, cd:1.5, range:290, area:48 }, { cost:90, dmg:105, cd:1.4, range:310, area:54 }] },
-  frigideira: { nome:'Frigideira', voo:.42, arco:28, sai:36, lv:[{ cost:60, dmg:26, cd:1.1, range:260 }, { cost:50, dmg:46, cd:1.0, range:280 }, { cost:80, dmg:82, cd:.9, range:300 }] },
-  pilao:      { nome:'Pilão',      voo:.5,  arco:40, sai:36, lv:[{ cost:90, dmg:72, cd:2.6, range:260, area:50 }, { cost:80, dmg:130, cd:2.4, range:275, area:56 }, { cost:120, dmg:225, cd:2.2, range:290, area:64 }] },
-  estilingue: { nome:'Estilingue', voo:.3,  arco:8,  sai:24, lv:[{ cost:60, dmg:18, cd:.9, range:300 }, { cost:50, dmg:32, cd:.8, range:325 }, { cost:80, dmg:56, cd:.7, range:350 }] } };
-const ANCORA = {"panela0":[33,111],"panela1":[27,142],"panela2":[50.5,109],"oleo0":[46,117],"oleo1":[64.5,115],"oleo2":[90.5,121],"estilingue0":[47.5,108],"estilingue1":[67,107],"estilingue2":[93.5,108],"pilao0":[38,109],"pilao1":[41,119],"pilao2":[74.5,111],"frigideira0":[33.5,113],"frigideira1":[37.5,114],"frigideira2":[59,111]};
+  panela:     { nome:'Dona Zefa',  voo:.45, arco:34, sai:36, lv:[{ cost:70, dmg:34, cd:1.6, range:270, area:42, tonto:1.0 }, { cost:60, dmg:60, cd:1.5, range:290, area:48, tonto:1.2 }, { cost:90, dmg:105, cd:1.4, range:310, area:54, tonto:1.5 }] },
+  frigideira: { nome:'Tião',       voo:.42, arco:28, sai:36, lv:[{ cost:60, dmg:26, cd:1.1, range:260 }, { cost:50, dmg:46, cd:1.0, range:280 }, { cost:80, dmg:82, cd:.9, range:300 }] },
+  pilao:      { nome:'Seu Quincas', voo:.45, arco:0, sai:36, lv:[{ cost:90, dmg:72, cd:2.6, range:260, area:50 }, { cost:80, dmg:130, cd:2.4, range:275, area:56 }, { cost:120, dmg:225, cd:2.2, range:290, area:64 }] },
+  estilingue: { nome:'Rosinha',    voo:.3,  arco:8,  sai:24, lv:[{ cost:60, dmg:18, cd:.9, range:300 }, { cost:50, dmg:32, cd:.8, range:325 }, { cost:80, dmg:56, cd:.7, range:350 }] } };
+const ANCORA = {"zefa0":[32.0,116],"zefa1":[43.0,114],"zefa2":[46.0,119],"zefa3":[28.5,116],"zefa4":[26.5,106],"tiao0":[42.0,124],"tiao1":[61.0,125],"tiao2":[74.5,133],"tiao3":[29.0,122],"tiao4":[29.0,122],"quincas0":[42.0,120],"quincas1":[60.0,122],"quincas2":[52.5,153],"quincas3":[38.5,114],"quincas4":[42.0,120],"rosinha0":[31.0,108],"rosinha1":[28.5,108],"rosinha2":[38.5,107],"rosinha3":[28.5,108],"rosinha4":[31.0,108],"filo0":[35.5,116],"filo1":[35.5,117],"filo2":[28.5,116]};   // meio dos pés de cada quadro (gerado por frentes/padrao-ilustracao/personagens/exporta.py)
+const ART = { panela:'zefa', frigideira:'tiao', pilao:'quincas', estilingue:'rosinha', oleo:'filo' };
 const IMG = { pote:'pote', frigobj:'frigobj', escudoP:'escudoP' };
-for (const n in ANCORA) if (n !== 'oleo2' && n !== 'estilingue2') IMG[n] = n;
+for (const n of [...Object.keys(ANCORA), 'estrela', 'nuvem']) IMG[n] = n;
+for (let i = 0; i < 7; i++) IMG['caco' + i] = 'caco' + i;
+for (let i = 0; i < 4; i++) IMG['vapor' + i] = 'vapor' + i;
 for (let i = 0; i < 4; i++) { IMG['jorro' + i] = 'jorro' + i; IMG['splash' + i] = 'splash' + i; }
-const CONTORNO = {};   // morador com um contorno escuro por fora, para não sumir no fundo claro
-const G = 1.32;   // tamanho do morador (maior, para ler no celular)
-function contorno(n) { if (CONTORNO[n]) return CONTORNO[n];
-  const im = IM['s_' + n], b = 3, s = document.createElement('canvas'); s.width = im.width; s.height = im.height; { const g = s.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#2b170a'; g.fillRect(0, 0, s.width, s.height); }
-  const c = document.createElement('canvas'); c.width = im.width + 2*b; c.height = im.height + 2*b; const g = c.getContext('2d');
-  for (let a = 0; a < 12; a++) g.drawImage(s, b + Math.cos(a*Math.PI/6)*2.4, b + Math.sin(a*Math.PI/6)*2.4); g.drawImage(im, b, b); return CONTORNO[n] = c; }
-
+const G = 1.6;   // tamanho do morador (maior, para ler no celular)
 // tudo daqui para baixo desenha no quadro de 948 x 528
 function quadro948(f) { ctx.save(); ctx.setTransform(WT.scale(K)); f(ctx); ctx.restore(); }
 function sombra(x, y, rx, alt = 0, forca = 1) { ctx.save(); ctx.translate(x, y); Sombra.chao(ctx, rx, alt, forca); ctx.restore(); }
-function pose(n, x, y, dir, sx, sy, giro) { const im = contorno(n), [ax, ay] = ANCORA[n], b = 3;
-  ctx.save(); ctx.translate(x, y); ctx.rotate(giro*dir); ctx.scale(sx*dir*G, sy*G); ctx.drawImage(im, -(ax + b)/3, -(ay + b)/3, im.width/3, im.height/3); ctx.restore(); }
+function pose(n, x, y, dir, sx, sy, giro) { const im = IM['s_' + n], [ax, ay] = ANCORA[n];   // o desenho olha para a direita; dir 1 = olhar para a esquerda
+  ctx.save(); ctx.translate(x, y); ctx.rotate(giro*dir); ctx.scale(-sx*dir*G, sy*G); ctx.drawImage(im, -ax/3, -ay/3, im.width/3, im.height/3); ctx.restore(); }
 
 // quem arremessa: escolhe o monstro mais adiantado ao alcance, prepara e solta
 function morador(t, L, dt) {
@@ -45,8 +42,8 @@ function morador(t, L, dt) {
   t.cd -= dt*(S.parado > 0 && S.tempoRapido ? 2 : 1);
   if (t.arr) { const a = t.arr; a.t += dt;
     if (!a.saiu && a.t >= .5) { a.saiu = true;
-      const o = a.alvo, [x, y] = at(alive(o) ? o.d : a.d);
-      S.pedras.push({ q:t.type, x0:sx - (t.type === 'estilingue' ? 26 : 15)*a.dir, y0:sy - T.sai*K*G, x1:x, y1:y - hgt(o)*.4, t:0, dur:T.voo, arco:T.arco*K, alvo:o, dmg:L.dmg, area:L.area }); }
+      const o = a.alvo, [x, y] = at(alive(o) ? o.d : a.d), chao = t.type === 'pilao';   // a pancada do Seu Quincas corre pelo chão
+      S.pedras.push({ q:t.type, x0:sx - (t.type === 'estilingue' ? 26 : chao ? 52 : 15)*a.dir, y0:chao ? sy : sy - T.sai*K*G, x1:x, y1:chao ? y : y - hgt(o)*.4, pe:y, t:0, dur:T.voo, arco:T.arco*K, alvo:o, dmg:L.dmg, area:L.area, tonto:L.tonto }); }
     if (a.t > .95) t.arr = null; }
   if (t.arr || t.cd > 0 || t.stun > 0 || S.mode === 'lost') return;
   let alvo = null;
@@ -56,42 +53,65 @@ function morador(t, L, dt) {
   t.cd = L.cd; t.arr = { t:0, alvo, d:alvo.d, dir, mira:-Math.max(-.9, Math.min(.9, Math.atan2(y - sy, Math.abs(x - sx) + 1)))*.18 };
 }
 function pedras(dt) {
+  for (const c of S.cacos) c.t += dt;
+  S.cacos = S.cacos.filter(c => c.t < c.vida);
   for (const p of S.pedras || []) { p.t += dt; if (p.t < p.dur) continue; p.fim = true;
     const src = p.q === 'panela' ? 'oleo' : 'balista';
-    if (p.area) { for (const o of S.trolls) { if (!alive(o) || KIND[o.kind].voa) continue; const [x, y] = at(o.d); if (Math.hypot(x - p.x1, (y - hgt(o)*.4 - p.y1)*1.3) <= p.area) hurt(o, p.dmg, x, y - hgt(o)*.45, src); } }
+    if (p.area) { for (const o of S.trolls) { if (!alive(o) || KIND[o.kind].voa) continue; const [x, y] = at(o.d); if (Math.hypot(x - p.x1, (y - (p.q === 'pilao' ? 0 : hgt(o)*.4) - p.y1)*1.3) > p.area) continue;
+        if (p.tonto && !KIND[o.kind].chefe && !(o.invis > 0) && !(o.tontoImune > 0)) { o.tonto = p.tonto; o.tontoImune = p.tonto + 3; }   // o pote atordoa; depois o monstro fica 3 s resistente
+        hurt(o, p.dmg, x, y - hgt(o)*.45, src); } }
     else if (alive(p.alvo)) { const [x, y] = at(p.alvo.d); hurt(p.alvo, p.dmg, x, y - hgt(p.alvo)*.45, src); }
-    S.fx.push({ kind:'poeira', x:p.x1, y:p.y1 + 14, t:0 }); SFX.play(p.q === 'panela' ? 'madeira_pesada' : 'pancada', { gap:.1, vol:.4 }); }
+    estouro(p);
+    SFX.play(p.q === 'panela' ? 'madeira_pesada' : 'pancada', { gap:.1, vol:.4 }); }
   if (S.pedras) S.pedras = S.pedras.filter(p => !p.fim);
 }
 function projetil(p) {
   const u = p.t/p.dur, x = lerp(p.x0, p.x1, u)/K, y = (lerp(p.y0, p.y1, u) - Math.sin(Math.PI*u)*p.arco)/K;
   quadro948(() => {
     ctx.translate(x, y);
-    const obj = n => { const im = IM['s_' + n]; ctx.drawImage(im, -im.width/6, -im.height/6, im.width/3, im.height/3); };
-    if (p.q === 'panela') { ctx.rotate(u*7); obj('pote'); }
-    else if (p.q === 'frigideira') { ctx.rotate(-u*13); ctx.lineWidth = 1.8; ctx.strokeStyle = '#2b170a'; ctx.fillStyle = '#55555f'; ctx.beginPath(); ctx.roundRect(5, -2.5, 15, 5, 2.5); ctx.fill(); ctx.stroke(); obj('frigobj'); }
-    else if (p.q === 'pilao') { ctx.rotate(-u*12); ctx.lineWidth = 1.8; ctx.strokeStyle = '#2b170a'; ctx.fillStyle = '#9a6234'; ctx.beginPath(); ctx.roundRect(-15, -3.5, 30, 7, 3.5); ctx.fill(); ctx.stroke();
-      for (const s of [-1, 1]) { ctx.fillStyle = '#b97b45'; ctx.beginPath(); ctx.ellipse(s*13, 0, 4.5, 5, 0, 0, 7); ctx.fill(); ctx.stroke(); } }
-    else { ctx.fillStyle = '#9d988c'; ctx.strokeStyle = '#2b170a'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, 0, 4, 0, 7); ctx.fill(); ctx.stroke(); }
+    const obj = (n, k) => { const im = IM['s_' + n], w = im.width/3*k, h = im.height/3*k; ctx.drawImage(im, -w/2, -h/2, w, h); };
+    if (p.q === 'panela') { ctx.rotate(u*7); obj('pote', 1.7); }
+    else if (p.q === 'frigideira') { ctx.rotate(-u*13); obj('frigobj', 1.25); }
+    else if (p.q === 'pilao') { const n = IM.s_nuvem, lado = p.x1 < p.x0 ? 1 : -1; for (const [atras, w0, a] of [[34,14,.3], [18,20,.55], [0,28,.85]]) { const w = w0 + 12*u, h = w*n.height/n.width; ctx.globalAlpha = a; ctx.drawImage(n, -w/2 + atras*lado*Math.min(1, u*3), -h + 4, w, h); } }
+    else { const dx = (p.x1 - p.x0)/K, dy = (p.y1 - p.y0)/K, d = Math.hypot(dx, dy) || 1; ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-dx/d*20, -dy/d*20); ctx.stroke();
+      ctx.fillStyle = '#6f695e'; ctx.strokeStyle = '#2b170a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, 7); ctx.fill(); ctx.stroke(); }
   });
 }
 // vapor de coisa quente
-function vapor(x, y, n) { const im = IM.tufo0; if (!im) return;
-  for (let i = 0; i < n; i++) { const q = (S.time*.9 + i/n) % 1; ctx.save(); ctx.filter = 'brightness(1.6)'; ctx.globalAlpha = .6*(1 - q)*Math.min(1, q*5); const r = 2.5 + q*4.5; ctx.drawImage(im, x - r + Math.sin(q*6 + i*2)*3, y - r - q*16, r*2, r*2); ctx.restore(); } }
+function vapor(x, y, n) {
+  for (let i = 0; i < n; i++) { const q = (S.time*.7 + i/n) % 1, im = IM['s_vapor' + i % 4]; if (!im) return;
+    const h = 9 + 11*q, w = h*im.width/im.height*(.7 + .5*q); ctx.save(); ctx.globalAlpha = .75*Math.sin(Math.PI*q); ctx.drawImage(im, x - w/2 + Math.sin(q*5 + i*2)*3, y - h/2 - q*20, w, h); ctx.restore(); } }
+// o que sobra dos golpes: estalo no acerto, cacos do pote, a frigideira e a pedra quicando
+const CACOS = [[-90,-90], [-55,-150], [-18,-110], [22,-170], [58,-80], [88,-130], [-105,-30]];
+function solta(n, x, y, vx, vy, w, vida, chao, vg = 0) { S.cacos.push({ n, x, y, vx, vy, w, vida, chao, vg, t:0, a:vg*.3 }); }
+function estouro(p) { const chao = p.pe + 4, lado = p.x1 < p.x0 ? -1 : 1, larg = n => IM['s_' + n].width/3*K;
+  solta('estrela', p.x1, p.y1, 0, 0, p.q === 'estilingue' ? 34 : 52, .2);
+  if (p.q === 'panela') CACOS.forEach(([vx, vy], j) => solta('caco' + j, p.x1, p.y1, vx*1.3, vy, larg('caco' + j)*1.9, 1, chao + (j % 3)*5, j % 2 ? 9 : -11));
+  else if (p.q === 'frigideira') solta('frigobj', p.x1, p.y1, lado*90, -40, larg('frigobj')*1.25, .32, chao, lado*14);
+  else if (p.q === 'pilao') solta('nuvem', p.x1, p.y1 - 6, 0, -12, 56, .35);
+}
+function cacos() { for (const c of S.cacos || []) { const im = IM['s_' + c.n]; if (!im) continue;
+  const cai = c.chao == null ? 0 : (-c.vy + Math.sqrt(c.vy*c.vy + 1200*Math.max(0, c.chao - c.y)))/600, t = Math.min(c.t, cai), k = c.chao == null ? .7 + 1.5*Math.min(.3, c.t) : 1, w = c.w*k, h = w*im.height/im.width;
+  ctx.save(); ctx.setTransform(WT); ctx.globalAlpha = Math.min(1, (c.vida - c.t)/(c.vida*.4)); ctx.translate(c.x + c.vx*t, c.y + c.vy*t + 300*t*t); ctx.rotate(c.a + c.vg*t); ctx.drawImage(im, -w/2, -h/2, w, h); ctx.restore(); } }
+function tontos() { const im = IM.s_estrela;
+  for (const o of S.trolls) { if (!(o.tonto > 0) || !alive(o)) continue; const [x, y] = posDes(o), topo = y - topoDes(o)*.9;
+    for (let j = 0; j < 3; j++) { const g = S.time*6 + j*2.09, w = 22 + 5*Math.sin(g); ctx.save(); ctx.setTransform(WT); ctx.globalAlpha = Math.min(1, o.tonto*4);
+      ctx.drawImage(im, x + 20*Math.cos(g) - w/2, topo + 6*Math.sin(g) - w/2, w, w*im.height/im.width); ctx.restore(); } } }
 function desenhaMorador(t) {
-  const [wx, wy] = SPOTS[t.spot], x = wx/K, y = wy/K + 4, q = t.type === 'oleo' ? 'oleo' : t.type, a = t.arr, sobe = t.lvlT > 0 ? Math.abs(Math.sin(t.lvlT*9))*5 : 0;
+  const [wx, wy] = SPOTS[t.spot], x = wx/K, y = wy/K + 4, q = ART[t.type], a = t.arr, sobe = t.lvlT > 0 ? Math.abs(Math.sin(t.lvlT*9))*5 : 0;
   quadro948(() => {
     const resp = Math.sin(S.time*4.4 + wx)*.018; let n = q + '0', sx = 1 - resp, sy = 1 + resp, giro = 0, dx = 0, dir = a ? a.dir : 1;
-    if (q === 'oleo' && t.virar >= 0) { const u = t.virar; n = u < .28 ? 'oleo0' : 'oleo1'; if (u < .2) { sx = 1.07; sy = .92; } else if (u >= .4 && u <= 1) giro = -.2 + Math.sin(u*26)*.015; }
+    if (t.type === 'oleo' && t.virar >= 0) { const u = t.virar; n = q + (u < .15 ? 0 : u < .4 ? 1 : 2); if (u < .2) { sx = 1.07; sy = .92; } else if (u >= .4 && u <= 1) giro = -.2 + Math.sin(u*26)*.015; }
     else if (a) { const u = a.t;
-      if (u < .14) { sx = 1.09; sy = .9; }
-      else if (u < .5) { n = q + '1'; const v = (u - .14)/.36; giro = .1*v; dx = 4*v*dir; sy = 1.04; sx = .97; }
-      else if (u < .82) { n = q === 'estilingue' ? 'estilingue0' : q + '2'; const v = Math.max(0, 1 - (u - .5)/.22); giro = -.16*v; dx = -6*v*dir; sx = 1 + .09*v; sy = 1 - .05*v; }
-      if (u > .14 && u < .82) giro += a.mira; }
-    sombra(x + 3, y + 1, 18, 0, 1.4);
+      if (u < .12) { sx = 1.09; sy = .9; }
+      else if (u < .28) { n = q + '1'; sx = 1.03; sy = .97; }
+      else if (u < .5) { n = q + '2'; const v = (u - .28)/.22; giro = .08*v; dx = 4*v*dir; sx = 1.04; sy = .95; }
+      else if (u < .72) { n = q + '3'; const v = Math.max(0, 1 - (u - .5)/.22); giro = -.14*v; dx = -6*v*dir; sx = 1 + .08*v; sy = 1 - .05*v; }
+      else n = q + '4';
+      if (u > .28 && u < .72) giro += a.mira; }
+    sombra(x + 3, y + 1, 21, 0, 1.4);
     pose(n, x + dx, y - sobe, dir, sx, sy, giro);
-    if (q === 'panela' && (!a || a.t < .12)) vapor(x - 12*dir, y - 29, 3);
-    if (q === 'oleo' && !(t.virar > .5)) vapor(x - 17*dir, y - 29, 3);
+    if (t.type === 'oleo' && !(t.virar > .5)) vapor(x - 23*dir, y - 14, 2);
   });
   if (S.sel === t.spot) { ctx.save(); ctx.setTransform(WT); for (let i = 0; i <= t.lvl; i++) star(wx - (t.lvl*7) + i*14, wy + 16, 6); ctx.restore(); }
   if (t.obra > 0) { ctx.save(); ctx.setTransform(WT); const k = obraK(t), w = 46, bx = wx - w/2, by = wy - 74;
@@ -101,7 +121,7 @@ function desenhaMorador(t) {
 // o óleo desce em curva, com gotas; a poça no chão é a do jogo (S.pocas)
 function jorro(t) {
   if (!(t.virar >= .45 && t.virar <= 1.1)) return;
-  const [wx, wy] = SPOTS[t.spot], x0 = wx/K - 22, y0 = wy/K - 30, x1 = POCA[0]/K, y1 = POCA[1]/K, u = cl((t.virar - .45)/.18), ini = cl((t.virar - .92)/.18), im = IM['s_jorro' + (Math.floor(S.time*12) % 4)];
+  const [wx, wy] = SPOTS[t.spot], x0 = wx/K - 24, y0 = wy/K - 13, x1 = POCA[0]/K, y1 = POCA[1]/K, u = cl((t.virar - .45)/.18), ini = cl((t.virar - .92)/.18), im = IM['s_jorro' + (Math.floor(S.time*12) % 4)];
   quadro948(() => {
     const cx = x0 - 46, cy = y0 - 14, curva = k => [(1 - k)*(1 - k)*x0 + 2*k*(1 - k)*cx + k*k*x1, (1 - k)*(1 - k)*y0 + 2*k*(1 - k)*cy + k*k*y1], N = 18, util = im.height*.62, fatia = util/11;
     for (let i = 0; i < N; i++) { const k0 = ini + (u - ini)*i/N, k1 = ini + (u - ini)*(i + 1)/N; if (k1 - k0 <= 0) continue;
@@ -252,18 +272,18 @@ function liga() {
   GATE_AT.splice(0, 2, 962, 428); GATE_BOX.splice(0, 4, 938, 310, 48, 150); ARQUEIROS.splice(0, 2, [1046, 262], [1150, 420]);   // as flechas que defendem o portão saem de dentro da vila
   for (const k of QUEM) { const T = TIPOS_MORADOR[k]; TT[k] = { nome:T.nome, arma:true, morador:true, voo:T.voo, arco:T.arco, sai:T.sai, img:['ic_' + k, 'ic_' + k, 'ic_' + k], lv:T.lv };
     LOOK[k] = { cor:'#ffd27a', anel:'255,200,110', luz:'255,220,150' }; ICONE[k] = 'ic_' + k; ASSETS['ic_' + k] = DIR + 'ic_' + k + '.png'; }
-  TT.oleo.nome = 'Óleo quente'; ICONE.oleo = 'ic_oleo_vila'; ASSETS.ic_oleo_vila = DIR + 'ic_oleo.png';
+  TT.oleo.nome = 'Dona Filó'; ICONE.oleo = 'ic_oleo_vila'; ASSETS.ic_oleo_vila = DIR + 'ic_oleo.png';
   for (const n in IMG) ASSETS['s_' + n] = DIR + IMG[n] + '.png';
   const armaDeCastelo = armaUpdate;
   armaUpdate = (t, L, dt) => TT[t.type].morador ? morador(t, L, dt) : armaDeCastelo(t, L, dt);
   drawArma = desenhaMorador; drawGate = portao; drawPocas = pocas;
   drawCupulaPortao = drawFumaca = drawBandeiraBranca = () => {};
   drawArqueiros = () => {};
-  const atualiza = update; update = dt => { atualiza(dt); if (!S.paused) { S.pedras = S.pedras || []; pedras(dt); } };
+  const atualiza = update; update = dt => { atualiza(dt); if (!S.paused) { S.pedras = S.pedras || []; S.cacos = S.cacos || []; pedras(dt); } };
 }
 // o que voa e o óleo caindo vão por cima de torres e monstros
 function porCima() { if (!S) return;
-  arte(); selo();
+  arte(); selo(); cacos(); tontos();
   const i = S.sel; if (typeof i === 'number' && MAPA.ARMA_SPOT[i] === 'morador' && !S.towers[i]) { const [x, y] = SPOTS[i], q = .5 + .5*Math.sin(S.time*5);
     ctx.save(); ctx.setTransform(WT); ctx.beginPath(); ctx.ellipse(x, y + 2, 33 + 3*q, 20 + 2*q, 0, 0, 7); ctx.lineWidth = 8; ctx.strokeStyle = '#4a2a08'; ctx.stroke(); ctx.lineWidth = 4; ctx.strokeStyle = '#ffe25a'; ctx.stroke(); ctx.restore(); } for (const t of S.towers) if (t && t.type === 'oleo') jorro(t); for (const p of S.pedras || []) projetil(p); }
 return { MAPA, liga, menu, porCima, tem, melhora, melhoraBtn, aplica, _vento:{ matos, rajadas, secos, pos } };
