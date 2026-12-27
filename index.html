@@ -56,7 +56,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script src="torres_dados.js?v=25"></script>
 <script src="torres.js?v=23"></script>
 <script src="torres_obra.js?v=7"></script>
-<script src="torres_fx.js?v=13"></script>
+<script src="torres_fx.js?v=14"></script>
 <script src="vida.js?v=1"></script>
 <script src="fim.js?v=1"></script>
 <script src="logo.js?v=2"></script>
@@ -344,6 +344,11 @@ const ASSETS = { torre:'assets/torres/mtorre2.png', titulo:'assets/titulo.jpg', 
   ic_terremoto:'assets/hud/ic_terremoto.png', ic_vendaval:'assets/hud/ic_vendaval.png', ic_desconto:'assets/hud/ic_desconto.png', ic_reparo:'assets/hud/ic_reparo.png', ic_bencao:'assets/hud/ic_bencao.png', ic_mago:'assets/hud/ic_mago.png', ic_fogo:'assets/hud/ic_fogo.png', ic_gelo:'assets/hud/ic_gelo.png', ic_mira:'assets/hud/ic_mira.png', ic_mira_cartao:'assets/hud/ic_mira_cartao.png', ic_mira_arqueiro:'assets/hud/ic_mira_arqueiro.png', ic_obra:'assets/hud/ic_obra.png', ic_raio:'assets/hud/ic_raio.png', ic_meteoro:'assets/hud/ic_meteoro.png', ic_tempo:'assets/hud/ic_tempo.png', ic_escudo:'assets/hud/ic_escudo.png', pac0:'assets/loja/pac0.png', pac2:'assets/loja/pac2.png', pac3:'assets/loja/pac3.png', pac4:'assets/loja/pac4.png', pac5:'assets/loja/pac5.png', diamante:'assets/loja/diamante.png', presente:'assets/ui/ui_presente.png', obra1:'assets/obra/obra1.png', obra2:'assets/obra/obra2.png', obra3:'assets/obra/obra3.png', andaime:'assets/obra/andaime.png', ruina:'assets/torre/ruina.png', ic_alqui:'assets/hud/ic_alqui.png', ic_druida:'assets/hud/ic_druida.png', ic_bando:'assets/hud/ic_bando.png', ic_lanca:'assets/hud/ic_lanca.png', ic_chefe:'assets/hud/ic_chefe.png',
   
   virote:'assets/torre/virote.png',
+  rastro_flecha:'assets/torre/rastro_flecha.png',
+  rastro_chumbo:'assets/torre/rastro_chumbo.png',
+  rastro_canhao:'assets/torre/rastro_canhao.png',
+  rastro_frasco:'assets/torre/rastro_frasco.png',
+  rastro_fogo:'assets/torre/rastro_fogo.png',
   proj_alqui:'assets/torre/proj_alqui.png', imp_alqui:'assets/torre/imp_alqui.png',
   proj_druida:'assets/torre/proj_druida.png', imp_druida:'assets/torre/imp_druida.png',
   projetil:'assets/torre/projetil.png', impacto:'assets/torre/impacto.png', bala_canhao:'assets/torre/bala_canhao.png', bala_chumbo:'assets/torre/bala_chumbo.png',
@@ -1565,13 +1570,16 @@ function drawAtras(spot) { ctx.save(); for (const s of S.shots) if (s.atras === 
 // o tiro nasce pequeno na mão e cresce no caminho: inteiro já na saída, ele tapava o rosto do defensor
 function cresce(x, y, ox, oy) { const k = cl(.3 + Math.hypot(x - ox, y - oy)/90); ctx.translate(x, y); ctx.scale(k, k); ctx.translate(-x, -y); }
 function drawShot(s) { if (s.teto && s.x > s.teto[0] && s.x < s.teto[2] && s.y > s.teto[1] && s.y < s.teto[3]) return; ctx.save(); ctx.setTransform(WT); ctx.translate(s.x, s.y); ctx.rotate(Math.atan2(s.vy, s.vx));
-  if (s.reto) { const im = IM.lanca, w = 64, h = w*im.height/im.width; ctx.scale(-1, 1); ctx.drawImage(im, -w*.2, -h/2, w, h); ctx.restore(); return; }
+  if (s.reto) { const im = IM.lanca, w = 64, h = w*im.height/im.width, pinta = () => { ctx.save(); ctx.translate(-w*.3, 0); ctx.rotate(-.35); ctx.scale(-1, 1); ctx.drawImage(im, -w/2, -h/2, w, h); ctx.restore(); };   /* o desenho é inclinado 20°: endireita para voar alinhado com o rastro */
+    ctx.save(); ctx.translate(-w*.7, 0); TorreFx.cauda(ctx, 'flecha', 80, 1.6); ctx.restore(); TorreFx.borrao(ctx, 0, w*.2, pinta); pinta(); ctx.restore(); return; }
   if (s.kind === 'gelo') { ctx.restore(); ctx.save(); ctx.setTransform(WT); TorreFx.sopro(ctx, s); ctx.restore(); return; }
   s.ox ??= s.x; s.oy ??= s.y;
   if (s.kind === 'druida') { ctx.restore(); ctx.save(); ctx.setTransform(WT); cresce(s.x, s.y, s.ox, s.oy); TorreFx.voo(ctx, s.kind, s.x, s.y, Math.atan2(s.vy, s.vx), s, j => [s.x - s.vx*j*11, s.y - s.vy*j*11]); ctx.restore(); return; }
-  if (s.kind === 'mira') { const k = cl(.7 + Math.hypot(s.x - s.ox, s.y - s.oy)/90), w = 46*k,   /* a flecha é fina: menor que isso ela some */ h = w*IM.virote.height/IM.virote.width; ctx.drawImage(IM.virote, -w*.85, -h/2, w, h); ctx.restore(); return; }
+  if (s.kind === 'mira') { const k = cl(.7 + Math.hypot(s.x - s.ox, s.y - s.oy)/90), w = 46*k,   /* a flecha é fina: menor que isso ela some */ h = w*IM.virote.height/IM.virote.width, pinta = () => ctx.drawImage(IM.virote, -w*.85, -h/2, w, h);
+    ctx.save(); ctx.translate(-16*k, 0); TorreFx.cauda(ctx, 'flecha', Math.max(34, Math.min(96, Math.hypot(s.x - s.ox, s.y - s.oy)*.9)), 3); ctx.restore(); TorreFx.borrao(ctx, 0, w*.15, pinta); pinta(); ctx.restore(); return; }
   if (s.kind === 'druida') { const im = IM.proj_druida, w = 40 + 4*(s.lvl || 0), h = w*im.height/im.width; ctx.drawImage(im, -w*.8, -h/2, w, h); ctx.restore(); return; }
-  if (s.runa !== 'B' && Math.hypot(s.x - s.ox, s.y - s.oy) < 22) { ctx.restore(); return; }   /* o chumbo só aparece depois de sair do clarão da boca */ const im = s.runa === 'B' ? IM.bala_canhao : IM.bala_chumbo, w = s.runa === 'B' ? 54 : 15 + 1.5*(s.lvl || 0), h = w*im.height/im.width; ctx.drawImage(im, -w*.9, -h/2, w, h); ctx.restore(); }   // atirador: chumbo do bacamarte; no caminho B, bala de canhão
+  if (s.runa !== 'B' && Math.hypot(s.x - s.ox, s.y - s.oy) < 22) { ctx.restore(); return; }   /* o chumbo só aparece depois de sair do clarão da boca */ /* só a bola da imagem (a ponta direita): a fumaça é a do rastro desenhado */ const gr = s.runa === 'B', im = gr ? IM.bala_canhao : IM.bala_chumbo, d = gr ? 22 : 8 + (s.lvl || 0), lado = im.height, pinta = () => ctx.drawImage(im, im.width - lado, 0, lado, lado, -d/2, -d/2, d, d);
+  TorreFx.cauda(ctx, gr ? 'canhao' : 'chumbo', Math.min(gr ? 110 : 64, Math.hypot(s.x - s.ox, s.y - s.oy)*.9), gr ? 1.6 : 2.3); TorreFx.borrao(ctx, 0, d/2, pinta); pinta(); ctx.restore(); }   // atirador: chumbo do bacamarte; no caminho B, bala de canhão
 function fireAt(b) { const k = b.t/b.dur; return [lerp(b.x0, b.tx, k), lerp(b.y0, b.ty, k) - Math.sin(Math.PI*k)*(90 + Math.hypot(b.tx - b.x0, b.ty - b.y0)*.35)]; }
 function drawTrail() { ctx.save(); ctx.setTransform(WT);
   for (const p of S.trail) if (!p.ember) { const k = p.t/.55; ctx.globalAlpha = .4*(1 - k); ctx.fillStyle = '#4a403a'; ctx.beginPath(); ctx.arc(p.x, p.y, 4 + 10*k, 0, 7); ctx.fill(); }

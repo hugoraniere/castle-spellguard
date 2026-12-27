@@ -43,11 +43,19 @@ const TorreFx = (() => {
   const via = t => t.runa === 'A' ? 1 : t.runa === 'B' ? 2 : 0;
   const nivel = t => t.runa ? 3 : t.lvl;
   const PEQUENO = .75;   // tamanho do projétil no mundo, a partir das medidas do desenho
-  const RASTRO = { fogo:[1, 6, 18, -22], alqui:[5, 6, 12, 60], druida:[1, 1, 13, 45] };   // peças, largura e queda
+  const RASTRO = { druida:[1, 1, 13, 45] };   // peças, largura e queda
+  const BORRAO = { fogo:[64, .7], alqui:[40, .6], druida:[46, 1] };   /* [meia largura da figura, força]: com menos que a meia largura, a cópia vazava na frente */
+  const CAUDA = { fogo:['fogo', 80], alqui:['frasco', 70] };   // rastro desenhado (rastro_*.png) e o comprimento cheio
+  // a ponta do rastro fica em (0,0) e ele corre para a esquerda
+  function cauda(ctx, nome, comp, gordo = 1.4) { const g = IM['rastro_' + nome]; if (!g || comp < 6) return; const h = comp*g.height/g.width*gordo;   /* mais grosso que o desenho: no celular o fio sumia */ ctx.drawImage(g, -comp*.94, -h/2, comp, h); }
+  // borrão: a própria figura esticada para trás, fraca; `frente` é quanto ela passa do ponto (0,0) na direção do voo
+  function borrao(ctx, ang, frente, pinta, forca = 1) { for (const [k, a] of [[2.4, .16], [1.7, .28]]) { ctx.save(); ctx.globalAlpha *= a*forca; ctx.rotate(ang); ctx.translate(frente, 0); ctx.scale(k, .82); ctx.translate(-frente, 0); ctx.rotate(-ang); pinta(); ctx.restore(); } }
   // tiro em (x, y) indo no ângulo ang; atras(j) devolve onde ele estava há j passos (para o rastro)
   function voo(ctx, tipo, x, y, ang, p, atras) { C = ctx; atual = tipo; const R = RASTRO[tipo];
-    for (let j = 4; j >= 1; j--) { const [px, py] = atras(j), q = j/5; img(j % 2 ? R[0] : R[1], px + Math.sin(j*4 + S.time*20)*2, py + R[3]*q*q*PEQUENO*.5, R[2]*(1 - q*.5)*PEQUENO*1.3, { a:1 - q, r:j*2 + S.time*4 }); }
-    C.save(); C.translate(x, y); C.scale(PEQUENO, PEQUENO); T[tipo].voo([0, 0], { n:p.n, via:p.via }, ang, S.time*1.5); C.restore(); }
+    if (CAUDA[tipo]) { const [nome, L] = CAUDA[tipo]; ctx.save(); ctx.translate(x, y); ctx.rotate(ang); cauda(ctx, nome, Math.min(L, Math.hypot(x - (p.x0 ?? x), y - (p.y0 ?? y))*.9)); ctx.restore(); }
+    if (R) for (let j = 4; j >= 1; j--) { const [px, py] = atras(j), q = j/5; img(j % 2 ? R[0] : R[1], px + Math.sin(j*4 + S.time*20)*2, py + R[3]*q*q*PEQUENO*.5, R[2]*(1 - q*.5)*PEQUENO*1.3, { a:1 - q, r:j*2 + S.time*4 }); }
+    const figura = () => T[tipo].voo([0, 0], { n:p.n, via:p.via }, ang, S.time*1.5);
+    C.save(); C.translate(x, y); C.scale(PEQUENO, PEQUENO); borrao(C, ang, BORRAO[tipo][0], figura, BORRAO[tipo][1]); figura(); C.restore(); }
   // rajada do gaúcho: nasce na boca, cresce até o tamanho cheio e só então solta a cauda (nunca o jato inteiro de uma vez);
   // ao bater, a cauda corre atrás e apaga. Os três quadros do vento se revezam; a ponta do desenho fica à direita
   // o eixo da rajada é sempre a reta da boca até a ponta: a direção do tiro muda quando o monstro anda, e o desenho saía da boca e entortava
@@ -67,5 +75,5 @@ const TorreFx = (() => {
     C = ctx; atual = f.tipo; const k = Math.max(.55, f.r/(70 + f.n*14)); C.save(); C.translate(f.x, f.y); C.scale(k, k); T[f.tipo][camada]({ x:0, y:0, n:f.n, via:f.via }, f.t/f.dur, S.time); C.restore(); }
   const chao = ctx => { ctx.save(); ctx.setTransform(WT); for (const f of S.fx) if (f.kind === 'impacto' && f.t >= 0) pinta(ctx, f, 'chao'); ctx.restore(); };
   const cima = (ctx, f) => pinta(ctx, f, 'cima');
-  return { voo, sopro, resto, novo, chao, cima, via, nivel };
+  return { cauda, borrao, voo, sopro, resto, novo, chao, cima, via, nivel };
 })();
