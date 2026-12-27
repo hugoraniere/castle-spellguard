@@ -1,8 +1,8 @@
 // Torres novas: uma imagem por nível (e uma por caminho do nível 4), o defensor no centro do piso, sombra nos pés e a borda da
 // frente da própria torre desenhada por cima dele. Só desenho: preço, dano e alcance continuam na tabela TT do index.html.
 const TorreArte = (() => {
-  const ESC = .34;   // unidades do mundo por pixel da arte
-  const GRANDE = 1.3, GRANDE_BANDO = 1.18;   // pedido do Hugo: defensor maior dentro da torre (o bando tem até 6, cresce menos)
+  const ESC = .425;   // unidades do mundo por pixel da arte
+  const GRANDE = 1.3, GRANDE_BANDO = 1.18;   // pedido do Hugo: defensor maior dentro da torre (o bando tem até 6, cresce menos). Proporção B (27/12): ESC 25% maior
   const cinco = g => [0, 1, 2, 4, 5].map(i => g + i);
   // por tipo: níveis 1 a 3 e os dois caminhos (A, B)
   const ARTE = { mago:cinco('mtorre'), fogo:cinco('fogot'), gelo:cinco('gelot'), alqui:cinco('alquimiat'), druida:cinco('druidat'),
@@ -111,7 +111,7 @@ const TorreArte = (() => {
   function frente(ctx, t, im) { const g = geo(t); if (g.d.frente.length) ctx.drawImage(camada(im, g.d.frente), g.ox, g.oy, im.width*g.e, im.height*g.e); }
   function chamas(ctx, t) { const g = geo(t), f = peca('fogofx1'); if (!FOGOS[g.n] || !f) return;
     const uma = (px, py, w, sy, r, a) => { const h = w*f.height/f.width; ctx.save(); ctx.globalAlpha = a; ctx.translate(px, py); ctx.rotate(r); ctx.scale(1, sy); ctx.drawImage(f, -w/2, -h*.93, w, h); ctx.restore(); };
-    FOGOS[g.n].forEach(([cx, cy, w], j) => { const [px, py] = g.p([cx, cy]), W = w*g.e, q = S.time*7 + j*2.3 + t.spot;
+    FOGOS[g.n].forEach(([cx, cy, w], j) => { const E = g.d.estica, [px, py] = g.p([cx, E && cy >= E[1] ? cy + E[2] : cy]), W = w*g.e, q = S.time*7 + j*2.3 + t.spot;
       uma(px, py, W, 1 + .16*Math.sin(q*1.7) + .09*Math.sin(q*3.9), .07*Math.sin(q), 1);
       uma(px + W*.08*Math.sin(q*1.3), py, W*.6, 1 + .22*Math.sin(q*2.6 + 1), -.09*Math.sin(q*1.4), 1);
       const v = (S.time*1.5 + j*.37) % 1; uma(px + W*.28*Math.sin(v*5 + j), py - W*(.75 + v*1.15), W*.26*(1 - v*.6), 1, .3*Math.sin(v*6), 1 - v); }); }

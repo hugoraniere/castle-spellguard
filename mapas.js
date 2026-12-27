@@ -7,7 +7,7 @@
 // Recorde, placar e marco são guardados por mapa (KM no index.html): o campo segue nas chaves antigas, os outros em 'chave:id'.
 // Trocar de mapa recarrega a página (o caminho e os caches do mapa são calculados uma vez na carga) e volta direto ao saguão.
 const MAPAS = {
-  campo: { id:'campo', nome:'Campo', mini:'assets/pantano/mini_campo.jpg?v=1', libera:null, habSpot:6, MAPX_Y:-833.6, SAFE_Y:648,
+  campo: { id:'campo', nome:'Campo', mini:'assets/pantano/mini_campo.jpg?v=1', libera:null, habX:612, MAPX_Y:-833.6, SAFE_Y:648,
     inimigos:'Os trolls não param de vir!', estreias:{}, onda:null, geo:null, img:null,
     amb:{ dir:'assets/mapa/', CHAMINE:[1193, 247], BANDEIRA:[1210, 236, 24, 16],
       FLORES:[[212,97],[505,82],[848,62],[968,82],[312,303],[674,402],[838,462],[945,628],[1195,472],[288,652],[247,637],[1083,648],[660,410]],

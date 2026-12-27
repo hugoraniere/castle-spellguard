@@ -44,19 +44,19 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script src="fogo.js?v=1"></script>
 <script src="ambiente.js?v=7"></script>
 <script src="som.js?v=6"></script>
-<script src="progresso.js?v=18"></script>
+<script src="progresso.js?v=19"></script>
 <script src="pantano.js?v=9"></script>
-<script src="bichos.js?v=11"></script>
-<script src="mapas.js?v=25"></script>
-<script src="loja.js?v=5"></script>
+<script src="bichos.js?v=13"></script>
+<script src="mapas.js?v=27"></script>
+<script src="loja.js?v=6"></script>
 <script src="modos.js?v=8"></script>
 <script src="tour.js?v=8"></script>
 <script src="campanha.js?v=4"></script>
 <script src="caixas.js?v=7"></script>
-<script src="torres_dados.js?v=25"></script>
-<script src="torres.js?v=23"></script>
+<script src="torres_dados.js?v=26"></script>
+<script src="torres.js?v=24"></script>
 <script src="torres_obra.js?v=7"></script>
-<script src="torres_fx.js?v=14"></script>
+<script src="torres_fx.js?v=15"></script>
 <script src="vida.js?v=1"></script>
 <script src="fim.js?v=1"></script>
 <script src="logo.js?v=2"></script>
@@ -66,7 +66,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 // o código fica no escopo global (sem função em volta) para que loja.js e outros arquivos enxerguem as mesmas constantes e funções
 const W = 1268, H = 712;                     // mundo = pixels do mapa do Gemini
 const PATH = [[-40.0,339.9],[18.3,339.9],[28.4,347.3],[44.3,354.9],[62.5,358.3],[82.1,357.3],[101.8,354.9],[121.4,351.6],[140.6,347.2],[158.8,340.1],[175.6,329.7],[191.1,317.5],[205.0,303.3],[216.9,287.7],[226.1,270.3],[232.8,251.8],[238.6,232.8],[245.4,214.3],[254.9,197.2],[267.2,181.9],[282.0,168.9],[298.4,158.2],[316.4,150.1],[335.4,144.3],[354.8,140.6],[374.5,139.8],[394.2,141.5],[413.4,146.3],[431.7,153.6],[449.1,163.2],[463.9,175.8],[475.8,190.9],[484.3,208.4],[488.5,227.5],[488.4,246.8],[483.8,265.5],[474.9,282.8],[463.4,298.9],[449.6,312.9],[434.4,325.5],[418.0,336.7],[400.7,346.5],[383.2,356.1],[365.6,365.5],[348.5,375.8],[332.6,387.6],[317.3,400.4],[303.4,414.6],[291.4,430.1],[282.1,447.3],[276.0,466.1],[273.5,485.5],[274.3,505.0],[279.9,523.4],[289.4,540.3],[302.0,555.3],[316.9,568.0],[333.9,577.3],[352.3,584.3],[371.7,588.4],[391.4,590.7],[411.0,590.7],[430.5,587.3],[449.5,581.8],[467.4,573.5],[484.4,563.6],[499.9,551.3],[513.4,537.0],[524.3,520.8],[532.0,502.8],[537.4,483.7],[542.4,464.4],[548.1,445.4],[556.6,427.6],[567.5,411.2],[580.6,396.3],[595.2,382.8],[611.1,370.8],[627.5,359.5],[644.1,348.4],[660.1,336.5],[674.9,323.3],[688.0,308.6],[698.2,291.9],[705.3,273.5],[710.1,254.3],[714.6,234.9],[720.4,216.1],[729.5,198.9],[741.3,183.2],[755.9,170.1],[772.4,159.3],[790.3,151.0],[809.3,145.3],[828.8,141.9],[848.5,141.4],[868.1,143.9],[887.2,149.0],[905.5,156.7],[922.2,166.9],[937.0,179.7],[948.8,195.2],[957.7,212.7],[962.5,231.4],[962.9,250.8],[959.6,270.1],[952.8,288.7],[943.2,305.7],[931.6,321.7],[917.8,336.0],[903.3,349.5],[887.4,361.4],[870.9,372.5],[853.6,382.4],[836.0,391.9],[818.2,400.9],[800.3,409.6],[782.4,418.6],[764.7,427.8],[747.7,438.1],[731.1,449.2],[716.0,461.9],[702.9,476.6],[692.4,493.2],[685.8,511.5],[684.1,530.5],[687.0,549.5],[694.9,567.1],[706.7,582.3],[721.8,594.3],[739.5,602.8],[758.3,608.7],[777.9,611.3],[797.7,612.1],[817.5,610.7],[837.0,607.1],[855.9,601.3],[873.8,593.0],[889.6,581.6],[902.7,567.6],[912.5,550.7],[921.5,533.1],[931.9,516.8],[945.6,504.0],[962.6,495.3],[981.3,489.3],[1000.3,483.4],[1017.3,474.7],[1031.4,462.0],[1043.7,447.0],[1055.8,431.6],[1070.2,418.6],[1086.8,408.0],[1104.7,399.1],[1123.2,392.4],[1142.2,388.7],[1161.7,388.3],[1177.3,389.8]];
-const SPOTS = [[117,268],[172,428],[212,590],[365,232],[408,447],[588,278],[612,95],[583,617],[840,232],[1055,168],[945,453],[797,520],[997,527],[1138,500],   // plataformas de pedra
+const SPOTS = [[228,384],[384,522],[90,456],[336,322],[192,522],[588,322],[600,552],[450,420],[756,354],[840,300],[936,432],[774,522],[1164,504],[990,332],   // plataformas de pedra
   [1113,242],[1178,318],[1237,371]];   // lugares no castelo: torrinha da esquerda (balista), muralha em cima do portão (óleo), torrinha da direita (2ª balista)
 const ARMA_SPOT = { 14:'balista', 15:'oleo', 16:'balista' };
 const ARQUEIROS = [[1140,296], [1202,349]];   // dois besteiros fixos na muralha: deles saem as flechas do castelo
@@ -278,7 +278,7 @@ const TIPOS = ['mago', 'fogo', 'gelo', 'mira', 'alqui', 'druida'];
 const ICONE = { mago:'ic_mago', fogo:'ic_fogo', gelo:'ic_gelo', mira:'ic_mira', balista:'lanca', oleo:'ic_oleo', alqui:'ic_alqui', druida:'ic_druida', lanca:'ic_lanca', bando:'ic_bando' };   // ícone de cada tipo nos botões
 // runa (nível 4): a torre de nível 3 escolhe um de dois jeitos de ficar mais forte. Só muda os números da torre (m = multiplicadores)
 const RUNA = {
-  mago: { A:{ nome:'Cadeia', d:'o raio pula para mais 2 monstros (60% do dano)', m:{ dmg:1.1 } }, B:{ nome:'Trovão', d:'a cada 4º tiro, um trovão em área atordoa 0,8 s', m:{ cd:.9 } } },
+  mago: { A:{ nome:'Ricochete', d:'o chumbo ricocheteia em mais 2 monstros (60% do dano)', m:{ dmg:1.1 } }, B:{ nome:'Trovão', d:'a cada 4º tiro, uma bomba de pólvora atordoa 0,8 s', m:{ cd:.9 } } },
   fogo: { A:{ nome:'Labareda', d:'explosão bem maior', m:{ area:1.4, dmg:1.15 } }, B:{ nome:'Bola pesada', d:'dano ×1,8 numa área menor', m:{ dmg:1.8, area:.85 } } },
   gelo: { A:{ nome:'Nevasca', d:'congela mais vezes e mais longe', m:{ congela:2.4, lentoT:1.4, area:1.25 } }, B:{ nome:'Cortante', d:'dano ×2', m:{ dmg:2 } } },
   mira: { A:{ nome:'Águia', d:'acerta em cheio 2× mais e enxerga longe', m:{ crit:2, range:1.15 } }, B:{ nome:'Besta dupla', d:'atira quase 2× mais rápido', m:{ cd:.55 } } },
@@ -339,7 +339,7 @@ function at(d) { d = Math.max(0, Math.min(TOTAL, d)); let i = 1; while (i < CUM.
 // ---- imagens ----
 const IM = {};
 const load = (k, src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => { IM[k] = i; res(); }; i.onerror = () => rej(src); i.src = src; });
-const ASSETS = { torre:'assets/torres/mtorre2.png', titulo:'assets/titulo.jpg', fundo_patio:'assets/fundo_vila.jpg', portao1:'assets/mapa/portao1.png?v=2', portao2:'assets/mapa/portao2.png?v=2', obst0:'assets/mapa/obst0.png', obst1:'assets/mapa/obst1.png', obst2:'assets/mapa/obst2.png', mapa:'assets/mapa.jpg?v=4', mapa_ext:'assets/mapa_ext.jpg?v=5', abertura:'assets/fundo_vila.jpg', 
+const ASSETS = { torre:'assets/torres/mtorre2.png', titulo:'assets/titulo.jpg', fundo_patio:'assets/fundo_vila.jpg', portao1:'assets/mapa/portao1.png?v=2', portao2:'assets/mapa/portao2.png?v=2', obst0:'assets/mapa/obst0.png', obst1:'assets/mapa/obst1.png', obst2:'assets/mapa/obst2.png', mapa:'assets/mapa.jpg?v=11', mapa_ext:'assets/mapa_ext.jpg?v=5', abertura:'assets/fundo_vila.jpg', 
   bal_base:'assets/castelo/bal_base.png', bal_corpo:'assets/castelo/bal_corpo.png', lanca:'assets/castelo/lanca.png', arco_gigante:'assets/torre/arco_gigante.png', oleo_caldeirao:'assets/castelo/oleo_caldeirao.png', oleo_cavalete:'assets/castelo/oleo_cavalete.png', oleo_fogo:'assets/castelo/oleo_fogo.png', ic_balista:'assets/castelo/ic_balista.png', ic_oleo:'assets/castelo/ic_oleo.png',
   ic_terremoto:'assets/hud/ic_terremoto.png', ic_vendaval:'assets/hud/ic_vendaval.png', ic_desconto:'assets/hud/ic_desconto.png', ic_reparo:'assets/hud/ic_reparo.png', ic_bencao:'assets/hud/ic_bencao.png', ic_mago:'assets/hud/ic_mago.png', ic_fogo:'assets/hud/ic_fogo.png', ic_gelo:'assets/hud/ic_gelo.png', ic_mira:'assets/hud/ic_mira.png', ic_mira_cartao:'assets/hud/ic_mira_cartao.png', ic_mira_arqueiro:'assets/hud/ic_mira_arqueiro.png', ic_obra:'assets/hud/ic_obra.png', ic_raio:'assets/hud/ic_raio.png', ic_meteoro:'assets/hud/ic_meteoro.png', ic_tempo:'assets/hud/ic_tempo.png', ic_escudo:'assets/hud/ic_escudo.png', pac0:'assets/loja/pac0.png', pac2:'assets/loja/pac2.png', pac3:'assets/loja/pac3.png', pac4:'assets/loja/pac4.png', pac5:'assets/loja/pac5.png', diamante:'assets/loja/diamante.png', presente:'assets/ui/ui_presente.png', obra1:'assets/obra/obra1.png', obra2:'assets/obra/obra2.png', obra3:'assets/obra/obra3.png', andaime:'assets/obra/andaime.png', ruina:'assets/torre/ruina.png', ic_alqui:'assets/hud/ic_alqui.png', ic_druida:'assets/hud/ic_druida.png', ic_bando:'assets/hud/ic_bando.png', ic_lanca:'assets/hud/ic_lanca.png', ic_chefe:'assets/hud/ic_chefe.png',
   
@@ -359,15 +359,16 @@ const ASSETS = { torre:'assets/torres/mtorre2.png', titulo:'assets/titulo.jpg', 
   m_drag0:'assets/inimigos/dragao34_right_0.png', m_drag1:'assets/inimigos/dragao34_right_1.png', m_drag2:'assets/inimigos/dragao34_right_2.png', m_drag3:'assets/inimigos/dragao34_right_3.png' };   // dragão que voa no céu do saguão
 // quadros de fogo (bola voando, explosão, chama, jato do dragão), estragos da torre queimada e tufos de fumaça (fogo.js)
 for (const id of MAPA_ORDEM) ASSETS['mini_' + id] = MAPAS[id].mini;   // cartão do mapa no saguão e aviso de mapa novo
-ASSETS.estrada_inv = PANT ? 'assets/pantano/estrada_inverno.png?v=1' : 'assets/mapa/estrada_inverno.png?v=1';   // a terra do mapa em tom de inverno (ferramentas/estrada_inverno.py)
+ASSETS.estrada_inv = PANT ? 'assets/pantano/estrada_inverno.png?v=1' : 'assets/mapa/estrada_inverno.png?v=2';   // a terra do mapa em tom de inverno (ferramentas/estrada_inverno.py)
 if (MP.img) Object.assign(ASSETS, MP.img);   // fundo do mapa da vez
 if (MP.sertao) Sertao.liga();   // a vila: portão, muro e moradores no lugar do castelo
 for (const [n, q] of [['bola', 4], ['expl', 5], ['chama', 4], ['jato', 4]]) for (let i = 0; i < q; i++) ASSETS[n + i] = `assets/fx/${n}${i}.png`;
 for (const n of ['fuligem0', 'fuligem1', 'buraco', 'tabuas', 'racha0', 'racha1']) ASSETS['dano_' + n] = `assets/fx/dano_${n}.png`;
 for (const i of [0, 2, 4]) ASSETS['tufo' + i] = `assets/fx/tufo${i}.png?v=3`;
 // peças pintadas das magias do jogador (Gemini): assets/fx/hab/
-for (const n of ['nuvem', 'raio0', 'raio1', 'raio2', 'faisca', 'queimado', 'rocha', 'cratera', 'lasca0', 'lasca1', 'lasca2', 'lasca3', 'lasca4', 'lasca5', 'cupula_torre', 'cupula_portao', 'caco0', 'caco1', 'caco2', 'caco3', 'caco4', 'caco5', 'brilho']) ASSETS['h_' + n] = `assets/fx/hab/${n}.png`;
-for (const n of ['arco', 'areia', 'aura', 'brasas', 'buraco', 'cacos', 'choque', 'impacto', 'muralha', 'poeira', 'rachadura', 'tornado', 'estrelaO', 'estrelaA', 'caco0', 'caco1', 'caco2', 'caco3', 'caco4', 'caco5']) ASSETS['h_g_' + n] = `assets/fx/hab2/${n}.png`;   /* etapa 1 da evolução: peças pintadas dos níveis 2 e 3 (Gemini) */
+for (const n of ['nuvem', 'raio0', 'raio1', 'raio2', 'faisca', 'queimado', 'cratera', 'lasca0', 'lasca1', 'lasca2', 'lasca3', 'lasca4', 'lasca5', 'cupula_torre', 'cupula_portao', 'caco0', 'caco1', 'caco2', 'caco3', 'caco4', 'caco5', 'brilho']) ASSETS['h_' + n] = `assets/fx/hab/${n}.png`;
+for (const n of ['arco', 'areia', 'aura', 'brasas', 'buraco', 'cacos', 'choque', 'impacto', 'muralha', 'poeira', 'rachadura', 'tornado', 'estrelaO', 'estrelaA', 'caco0', 'caco1', 'caco2', 'caco3', 'caco4', 'caco5']) ASSETS['h_g_' + n] = `assets/fx/hab2/${n}.png`;
+for (const n of ['rojao', 'cobra', 'peneira', 'fita0', 'fita1', 'fita2', 'fita3', 'nota']) ASSETS['h_b_' + n] = `assets/fx/br/${n}.png`;   /* poderes brasileiros */   /* etapa 1 da evolução: peças pintadas dos níveis 2 e 3 (Gemini) */
 
 // ---- tela ----
 const cv = document.getElementById('c'), MAIN = cv.getContext('2d');
@@ -480,20 +481,20 @@ const vidaPortao = () => GATE.hp + 20*lojaLv('portao');
 // (e o portão) do fogo do dragão e do feitiço do gnomo, e conserta um pouco delas.
 // dano = múltiplo da vida do troll da onda, para continuar valendo nas ondas sem fim
 const HAB = {
-  raio:    { nome:'Raio', cd:20, mira:90, dano:1.6, pulo:.6, pulos:2, puloR:120, puloDano:.5, ouro:[[20, 2], [25, 2], [30, 3]],
+  raio:    { nome:'Corisco', cd:20, mira:90, dano:1.6, pulo:.6, pulos:2, puloR:120, puloDano:.5, ouro:[[20, 2], [25, 2], [30, 3]],
     niv:[{}, { pulos:4, pulo:1, puloDano:.7, eletro:2.5 }, { pulos:4, pulo:1, puloDano:.7, eletro:2.5, tempestade:4, tempDano:.5, tempR:170 }] },   // N2: cadeia + eletrizados (+20% de dano); N3: tempestade de 4 s
-  meteoro: { nome:'Chuva de fogo', cd:40, area:110, n:3, r:70, dano:.55, espera:.7, ouro:[[40, 3], [50, 4], [60, 4]],
+  meteoro: { nome:'Foguetório', cd:40, area:110, n:3, r:70, dano:.55, espera:.7, ouro:[[40, 3], [50, 4], [60, 4]],
     niv:[{}, { n:5, r:62, brasas:.1 }, { gigante:true, n:1, r:125, dano:2.2, espera:1.1, brasas:.12, choque:1.2 }] },   // N2: 5 rochas e brasas no chão; N3: meteoro gigante com onda de choque
-  tempo:   { nome:'Ampulheta', cd:60, dur:4, extra:.25, extraT:2, ouro:[[50, 4], [60, 5], [70, 5]],
+  tempo:   { nome:'Uirapuru', cd:60, dur:4, extra:.25, extraT:2, ouro:[[50, 4], [60, 5], [70, 5]],
     niv:[{}, { lentoDepois:3 }, { lentoDepois:3, rapido:true }] },   // N2: depois da parada, 3 s lentos; N3: torres atiram 2× durante a parada
   escudo:  { nome:'Escudo', cd:45, area:170, dur:12, cura:.3, portao:8, ouro:[[30, 2], [35, 3], [45, 3]],
     niv:[{}, { reflete:.9 }, { reflete:.9, estoura:{ r:170, stun:1.6, dano:.5 } }] },
   // etapa 4: poderes novos (cada nível muda o que acontece, como nos 4 primeiros)
-  terremoto: { nome:'Terremoto', cd:50, area:125, dano:.5, stun:1.2, ouro:[[45, 3], [55, 4], [65, 4]],
+  terremoto: { nome:'Cobra Grande', cd:50, area:125, dano:.5, stun:1.2, ouro:[[45, 3], [55, 4], [65, 4]],
     niv:[{}, { rachadura:4, lento:.5, dano:.7 }, { rachadura:4, lento:.5, dano:.7, buraco:{ r:58, dano:3 } }] },   // N2: chão rachado deixa lento; N3: buraco no meio engole o dano grande
-  vendaval:  { nome:'Vendaval', cd:45, area:115, dur:2.5, empurra:140, dano:0, ouro:[[40, 3], [50, 4], [60, 4]],
+  vendaval:  { nome:'Redemoinho', cd:45, area:115, dur:2.5, empurra:140, dano:0, ouro:[[40, 3], [50, 4], [60, 4]],
     niv:[{}, { dur:4, empurra:170, dano:.12 }, { dur:4, empurra:170, dano:.12, joga:{ d:220, dano:1 } }] },   // N2: dura mais e machuca; N3: o primeiro golpe joga os monstros para trás
-  bencao:    { nome:'Bênção da sorte', cd:90, dur:15, mult:1.5, ouro:[[50, 4], [60, 5], [70, 5]],
+  bencao:    { nome:'Fita do Bonfim', cd:90, dur:15, mult:1.5, ouro:[[50, 4], [60, 5], [70, 5]],
     niv:[{}, { dur:20, mult:2 }, { dur:25, mult:2.5 }] } };   // ouro dos monstros sobe por um tempo
 const HAB_ORDEM = ['raio', 'meteoro', 'tempo', 'escudo', 'terremoto', 'vendaval', 'bencao'];
 const HAB_SEMMIRA = ['tempo', 'bencao'];   // valem para o mapa todo: não precisam mirar
@@ -507,7 +508,7 @@ const ESC_RECUO = 88;   // quanto o escudo do portão segura os monstros longe d
 const CUP_PORTAO = [GATE_BOX[0] + GATE_BOX[2]/2 + 20, GATE_BOX[1] + GATE_BOX[3]*.45, 71, 70];   // cúpula do portão: x, y, rx, ry
 const anelTempo = t => 40 + 900*ease(cl(t/1.4));   // raio da onda da ampulheta; o relógio de cada monstro surge quando ela passa   // quanto tempo o aviso de habilidade fica na tela
 const HAB_INICIO = .33;   // a partida começa com 1/3 da recarga (como no Bloons): não dá para usar tudo no primeiro segundo
-const HAB_DICA = { raio:'Toque num monstro', meteoro:'Toque onde o fogo vai cair', escudo:'Escolha torre ou portão', terremoto:'Toque onde o chão vai tremer', vendaval:'Toque onde o vento vai soprar' };
+const HAB_DICA = { raio:'Toque num monstro', meteoro:'Toque onde os rojões vão cair', escudo:'Escolha torre ou portão', terremoto:'Toque onde a cobra vai sair', vendaval:'Toque onde o vento vai girar' };
 const HAB_ERRO = { raio:'Nenhum monstro aí', meteoro:'', escudo:'Nenhuma torre aí', terremoto:'Nenhum monstro aí', vendaval:'Nenhum monstro aí' };
 const habDano = k => WAVE(S.wave).hp*k;
 // proteção pintada: cada torre (e o portão) tem uma variação com o escudo já na arte (runas e aura dourada, Gemini);
@@ -916,6 +917,7 @@ function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // 
   S.fire = S.fire.filter(b => !b.done);
   // chuva de fogo: cada meteoro desce do céu e explode no chão (pega também quem voa)
   for (const m of S.met) { m.t += dt; if (m.t < m.dur) continue; m.done = true; SFX.play('meteoro_cai'); S.shake = Math.max(S.shake, .22); S.fx.push({ kind:'fogo', x:m.x, y:m.y, t:FOGO_T*.1, r:m.r }, { kind:'cratera', x:m.x, y:m.y, r:m.r, t:0, seed:Math.random()*9 }, { kind:'pedras', x:m.x, y:m.y, r:m.r, t:0, seed:Math.random()*9 });   // começa já no quadro grande da explosão: o fogo aparece no mesmo quadro do dano
+    arranca(m.x, m.y, m.r + 10);
     for (const o of S.trolls) { if (!alive(o)) continue; const [x, y] = onde(o); if (Math.hypot(x - m.x, (y - m.y)*1.3) <= m.r + 10) { o.burn = 1; S.golpeDe = 'meteoro'; hurt(o, m.dmg, x, y - hgt(o)*.45); S.golpeDe = null; } }
     if (m.brasa) S.pocas.push({ x:m.x, y:m.y, r:m.r*.95, t:0, dur:5, dps:m.brasa, fogo:true, brasa:true });
     if (m.gigante) { S.fx.push({ kind:'cratera', x:m.x, y:m.y, r:m.r*1.25, t:0, seed:Math.random()*9 }); S.shake = .55; S.fx.push({ kind:'onda', x:m.x, y:m.y, r:m.r, t:0 }); for (const o of S.trolls) { if (!alive(o) || KIND[o.kind].voa || KIND[o.kind].chefe) continue; const [ox, oy] = onde(o); if (Math.hypot(ox - m.x, (oy - m.y)*1.3) <= m.r*1.9) o.preso = Math.max(o.preso || 0, m.choque); } }
@@ -1009,27 +1011,29 @@ function lancar(k, x, y) { if (!habPronta(k)) return false; const H = habL(k); b
       n++; if (!t.ruina && !(t.obra > 0) && (t.hp ?? TORRE_HP) < TORRE_HP*.4) { PROG.ev('escudoSalva'); jogada('magia', sx, sy - 90); } t.escudo = H.dur; t.stun = 0; if (!t.ruina && !(t.obra > 0)) t.hp = Math.min(TORRE_HP, (t.hp ?? TORRE_HP) + TORRE_HP*H.cura); }
     if (Math.hypot(GATE_AT[0] - x, (GATE_AT[1] - 30 - y)*1.15) <= H.area) { S.escPortao = H.portao; n++; }
     if (!n) return false; SFX.play('escudo_hab'); }
-  else if (k === 'terremoto') { const [dentro] = [S.trolls.filter(o => { if (!alive(o)) return false; const [ox, oy] = onde(o); return Math.hypot(ox - x, (oy - y)*1.15) <= H.area; })]; if (!dentro.length) return false;
+  else if (k === 'terremoto') { arranca(x, y, H.area); const [dentro] = [S.trolls.filter(o => { if (!alive(o)) return false; const [ox, oy] = onde(o); return Math.hypot(ox - x, (oy - y)*1.15) <= H.area; })]; if (!dentro.length) return false;
     for (const o of dentro) { const [ox, oy] = onde(o); if (!KIND[o.kind].voa && !KIND[o.kind].chefe) o.preso = Math.max(o.preso || 0, H.stun); if (H.lento) { o.lento = H.lento; o.lentoT = Math.max(o.lentoT || 0, H.rachadura); } (S.area = true, hurt(o, habDano(H.dano), ox, oy - hgt(o)*.45, 'raio'), S.area = false); }
     if (H.buraco) for (const o of dentro) { const [ox, oy] = onde(o); if (alive(o) && Math.hypot(ox - x, (oy - y)*1.15) <= H.buraco.r) (S.area = true, hurt(o, habDano(H.buraco.dano), ox, oy - hgt(o)*.45, 'raio'), S.area = false); }
     S.fx.push({ kind:'terremoto', x, y, r:H.area, t:0, rach:H.rachadura || 0, buraco:H.buraco ? H.buraco.r : 0 }); S.shake = Math.max(S.shake, .45); SFX.play('meteoro'); }
-  else if (k === 'vendaval') { const dentro = S.trolls.filter(o => { if (!alive(o)) return false; const [ox, oy] = onde(o); return Math.hypot(ox - x, (oy - y)*1.15) <= H.area; }); if (!dentro.length) return false;
+  else if (k === 'vendaval') { arranca(x, y, H.area); const dentro = S.trolls.filter(o => { if (!alive(o)) return false; const [ox, oy] = onde(o); return Math.hypot(ox - x, (oy - y)*1.15) <= H.area; }); if (!dentro.length) return false;
     S.vento = S.vento || []; S.vento.push({ lv:habNivel('vendaval'), x, y, r:H.area, t:0, dur:H.dur, empurra:H.empurra, dano:H.dano ? habDano(H.dano) : 0, next:.5 });
     if (H.joga) for (const o of dentro) { if (KIND[o.kind].chefe) continue; const [ox, oy] = onde(o); if (!firme(o)) o.d = Math.max(0, o.d - H.joga.d); (S.area = true, hurt(o, habDano(H.joga.dano), ox, oy - hgt(o)*.45, 'raio'), S.area = false); }
     SFX.play('ampulheta'); }
   else if (k === 'bencao') { if (S.sorte && S.sorte.t > 0) return false; S.sorte = { t:H.dur, dur:H.dur, mult:H.mult }; SFX.play('moedas'); }
   S.gold -= habOuro(k); S.coinBump = .3; S.hab[k].cd = H.cd*(PROG.regra('magia') ? .5 : 1); S.magias++; PROG.ev('magias'); S.usouMagia = true; S.mira = null; S.miraPos = null; return true; }
+// poderes em área (meteoro, terremoto, vendaval) arrancam o Capelobo de baixo da terra (frentes/campanha-fases/BICHOS.md)
+function arranca(x, y, r) { const F = Bichos.F; if (!F || !F.desenterra) return; for (const o of S.trolls) { if (o.state !== 'terra') continue; const [ox, oy] = onde(o); if (Math.hypot(ox - x, (oy - y)*1.15) <= r) F.desenterra(o, S); } }
 // escudo N2: o golpe barrado volta em cacos para quem atacou; N3: no fim a cúpula estoura e atordoa quem está perto
 function refleteEm(tr, qx, qy) { const H = habL('escudo'); if (!H.reflete || !alive(tr)) return; const [x, y] = onde(tr); hurt(tr, habDano(H.reflete), x, y - hgt(tr)*.45, 'raio'); S.fx.push({ kind:'reflexo', x0:qx, y0:qy, x1:x, y1:y - hgt(tr)*.5, t:0 }); }
 function estouraEm(t) { const H = habL('escudo').estoura; if (!H || t.ruina) return; const [sx, sy] = SPOTS[t.spot]; S.fx.push({ kind:'estoura', x:sx, y:sy - 30, r:H.r, t:0 }); S.shake = Math.max(S.shake, .3); SFX.play('vidro_quebra');
   for (const o of S.trolls) { if (!alive(o)) continue; const [ox, oy] = onde(o); if (Math.hypot(ox - sx, (oy - sy)*1.15) > H.r) continue; if (!KIND[o.kind].voa && !KIND[o.kind].chefe) { o.preso = Math.max(o.preso || 0, H.stun); S.fx.push({ kind:'gelo', o, t:0 }); } (S.area = true, hurt(o, habDano(H.dano), ox, oy - hgt(o)*.45, 'raio'), S.area = false); } }
-// mago nível 4: A = Cadeia (o raio pula para mais 2 monstros a 60%), B = Trovão (a cada 4º tiro, área que atordoa)
+// mago nível 4: A = Ricochete (o chumbo quica em mais 2 monstros a 60%), B = Trovão (a cada 4º tiro, bomba em área que atordoa)
 function cadeiaEm(tr, dmg, ox0, oy0) { let [fx, fy] = onde(tr); fy -= hgt(tr)*.45; const usados = new Set([tr]), pts = [[ox0, oy0], [fx, fy]];
-  for (let j = 0; j < 2; j++) { let best = null, bd = 340; for (const o of S.trolls) { if (!alive(o) || usados.has(o) || o.invis > 0) continue; const [ox, oy] = onde(o), d0 = Math.hypot(ox - fx, (oy - hgt(o)*.45 - fy)*1.15); if (d0 > 140) continue; const dO = Math.hypot(ox - ox0, oy - hgt(o)*.45 - oy0), dF = Math.hypot(fx - ox0, fy - oy0), d = (d0 < 52 ? d0 + 200 : d0) + (dO < dF ? 400 : 0);   /* sempre para frente: a cadeia não volta sobre si mesma */ if (d < bd) { bd = d; best = o; } }   /* prefere quem está a uma distância que dê para ver o raio pular */
+  for (let j = 0; j < 2; j++) { let best = null, bd = 340; for (const o of S.trolls) { if (!alive(o) || usados.has(o) || o.invis > 0) continue; const [ox, oy] = onde(o), d0 = Math.hypot(ox - fx, (oy - hgt(o)*.45 - fy)*1.15); if (d0 > 140) continue; const dO = Math.hypot(ox - ox0, oy - hgt(o)*.45 - oy0), dF = Math.hypot(fx - ox0, fy - oy0), d = (d0 < 52 ? d0 + 200 : d0) + (dO < dF ? 400 : 0);   /* sempre para frente: o ricochete não volta sobre si mesmo */ if (d < bd) { bd = d; best = o; } }   /* prefere quem está a uma distância que dê para ver o chumbo quicar */
     if (!best) break; usados.add(best); const [ox, oy] = at(best.d), ty = oy - hgt(best)*.45; pts.push([ox, ty]); hurt(best, dmg*.6*ARMOR[best.arm].mul, ox, ty, 'mago'); fx = ox; fy = ty; }
   if (pts.length > 2) S.fx.push({ kind:'cadeia', pts, t:0, seed:Math.random()*99 }); }
-function trovaoEm(x, y, dmg) { S.fx.push({ kind:'raio', x0:x, y0:y - 260, x1:x, y1:y, t:0, seed:Math.random()*99, ceu:true, larg:1.5 }, { kind:'trovoada', x, y, t:0 }); S.shake = Math.max(S.shake, .15); SFX.play('trovao');
-  for (const o of S.trolls) { if (!alive(o)) continue; const [ox, oy] = onde(o); if (Math.hypot(ox - x, (oy - y)*1.15) > 78) continue; hurt(o, dmg*.7*ARMOR[o.arm].mul, ox, oy - hgt(o)*.45, 'mago'); if (alive(o) && !KIND[o.kind].voa && !KIND[o.kind].chefe) { o.preso = Math.max(o.preso || 0, .8); S.fx.push({ kind:'gelo', o, t:0 }); } } }
+function trovaoEm(x, y, dmg) { S.fx.push({ kind:'trovoada', x, y, t:0 }); S.shake = Math.max(S.shake, .15); SFX.play('explosao');
+  for (const o of S.trolls) { if (!alive(o)) continue; const [ox, oy] = onde(o); if (Math.hypot(ox - x, (oy - y)*1.15) > 78) continue; hurt(o, dmg*.7*ARMOR[o.arm].mul, ox, oy - hgt(o)*.45, 'mago'); if (alive(o) && !KIND[o.kind].voa && !KIND[o.kind].chefe) { o.preso = Math.max(o.preso || 0, .8); S.fx.push({ kind:'gelo', o, t:0, ouro:true }); } } }
 function avisoHab(k, s) { S.aviso = { k, s, t:0 }; }   // um aviso por vez: o novo substitui o anterior e esconde a dica de mira enquanto aparece
 function tocarHab(k) { if (S.end || S.mode === 'lost' || S.mode === 'won') return; S.hab[k].aperto = .18;
   if (!HAB_LIBERADAS.includes(k)) { S.mira = null; S.miraPos = null; SFX.play('nega'); avisoHab(k, habPosse().includes(k) ? 'Fora das 3 vagas' : 'Compre na loja'); return; }
@@ -1175,14 +1179,14 @@ function drawTorreCorpo(t) {
   if (LK.maquina) { const [mx, my] = maquinaPos(t), b = IM.arco_gigante, bw = 56 + 3*t.lvl, bh = bw*b.height/b.width, a = t.ang ?? Math.PI*.85, flip = Math.cos(a) > 0, rc = 7*Math.sin(Math.PI*cl((t.recuo || 0)/.3));
     ctx.save(); ctx.setTransform(WT); ctx.translate(mx, my); ctx.rotate(flip ? a : a - Math.PI); if (flip) ctx.scale(-1, 1); ctx.drawImage(b, -bw/2 + rc, -bh/2, bw, bh); ctx.restore(); }   /* a arte aponta para a esquerda */
   // brilho do cristal (a besta não brilha)
-  if (!LK.glow) { lvlStars(t); lvlFlash(t); if (t.obra > 0) drawObra(t); return; }
+  if (!LK.glow) { lvlFlash(t); if (t.obra > 0) drawObra(t); return; }
   const [x, y] = tipOf(t), g = .25 + t.glow*.6 + .06*Math.sin(S.time*5 + t.spot);
   ctx.save(); ctx.setTransform(WT); ctx.globalCompositeOperation = 'lighter';
   const r = 7 + 10*t.glow, gr = ctx.createRadialGradient(x, y, 0, x, y, r); const C = LK.glow;
   gr.addColorStop(0, `rgba(${C[0]},${.9*g})`); gr.addColorStop(.4, `rgba(${C[1]},${.5*g})`); gr.addColorStop(1, `rgba(${C[2]},0)`);
   ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
   ctx.restore();
-  lvlStars(t); lvlFlash(t); if (t.obra > 0) drawObra(t);
+  lvlFlash(t); if (t.obra > 0) drawObra(t);
 }
 function star(x, y, r, vazia, cor) { if (IM.ui_estrela && !cor) { icUI(vazia ? 'estrela_vazia' : 'estrela', x, y + r*.05, r*2.15); return; } ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + i*Math.PI/5, rr = i % 2 ? r*.45 : r; ctx.lineTo(x + Math.cos(a)*rr, y + Math.sin(a)*rr); } ctx.closePath();
   ctx.fillStyle = vazia ? '#7d7468' : cor || '#ffd23f'; ctx.strokeStyle = vazia ? '#1b1030' : '#5a3a10'; ctx.lineWidth = vazia ? 2.6 : 2.2; ctx.fill(); ctx.stroke(); }   /* vazia: buraco escuro sólido, nunca transparente */
@@ -1616,16 +1620,22 @@ function drawFx(f) { ctx.save(); ctx.setTransform(WT);
     if (f.rach || f.buraco) { ctx.globalAlpha = fade*cl(k/.12); hSpr('g_rachadura', f.x, f.y, f.r*1.3, .5, .5); if (f.buraco) { ctx.globalAlpha = fade*cl((k - .1)/.3); hSpr('g_buraco', f.x, f.y, f.buraco*1.8, .5, .5); } }
     else { ctx.globalAlpha = (1 - cl(k/1.2))*cl(k/.1); hSpr('g_rachadura', f.x, f.y, f.r*1.25, .5, .5); }
     ctx.globalAlpha = (1 - pk)*.9; hSpr('g_poeira', f.x, f.y, f.r*(1.4 + 1.6*pk), .5, .6); ctx.globalAlpha = (1 - pk)*.8; ctx.strokeStyle = '#6a4a2a'; ctx.lineWidth = 6*(1 - pk) + 1; ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r*(.3 + .9*ease(pk)), f.r*(.3 + .9*ease(pk))*.55, 0, 0, 7); ctx.stroke(); }
-  if (f.kind === 'cadeia') { const P = f.pts, n = P.length - 1, k = f.t/.66, ap = f.t/.07, ws = k < .8 ? 1 : .8; ctx.save(); ctx.globalAlpha = k > .9 ? 0 : 1;   /* some inteira, sem fade: transparência suja o contorno escuro */ ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    const trilha = () => { ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]); for (let a = 0; a < n; a++) { const u0 = cl(ap - a); if (u0 <= 0) break; const [x0, y0] = P[a], [x1, y1] = P[a + 1], LL = Math.hypot(x1 - x0, y1 - y0), m = Math.max(5, Math.round(LL/20)); for (let q = 1; q <= m; q++) { const u = q/m*u0, jj = q < m ? (q % 2 ? 1 : -1)*Math.min(10, 4 + LL/50) : 0; ctx.lineTo(x0 + (x1 - x0)*u + jj*(y1 - y0)/(Math.hypot(x1 - x0, y1 - y0) || 1), y0 + (y1 - y0)*u - jj*(x1 - x0)/(Math.hypot(x1 - x0, y1 - y0) || 1)); } } };
-    trilha(); ctx.strokeStyle = '#1b1030'; ctx.lineWidth = 12*ws; ctx.stroke(); trilha(); ctx.strokeStyle = '#ffb21a'; ctx.lineWidth = 7*ws; ctx.stroke(); trilha(); ctx.strokeStyle = '#fffbe0'; ctx.lineWidth = 2.4*ws; ctx.stroke();
-    for (let a = 1; a <= n; a++) if (ap > a) { const [x, y] = P[a]; ctx.fillStyle = '#fffbe0'; ctx.strokeStyle = '#1b1030'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, (11 + 3*Math.sin(f.t*30 + a))*ws, 0, 7); ctx.fill(); ctx.stroke(); }
-    ctx.restore(); ctx.globalAlpha = 1; }
-  if (f.kind === 'trovoada') { const k = f.t/.75, R = 82*ease(Math.min(1, k*2.2)); ctx.globalAlpha = Math.min(1, 2.2*(1 - k)); ctx.fillStyle = 'rgba(255,214,90,.28)'; ctx.beginPath(); ctx.ellipse(f.x, f.y + 4, R, R*.5, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#1b1030'; ctx.lineWidth = 15; ctx.stroke(); ctx.strokeStyle = '#ffc93a'; ctx.lineWidth = 8; ctx.stroke(); ctx.strokeStyle = '#fff7c8'; ctx.lineWidth = 2.5; ctx.stroke(); if (k < .3) { ctx.globalAlpha = 1 - k/.3; hSpr('g_impacto', f.x, f.y - 6, 70); } }
+  if (f.kind === 'cadeia' && IM.bala_chumbo) { const P = f.pts, D = .13;   // ricochete (caminho A): o mesmo chumbo quica de um monstro para o outro
+    for (let a = 1; a < P.length - 1; a++) { const t = f.t - (a - 1)*D; if (t < 0) break; const [x0, y0] = P[a], [x1, y1] = P[a + 1], u = cl(t/D), salto = q => [x0 + (x1 - x0)*q, y0 + (y1 - y0)*q - 22*Math.sin(Math.PI*q)];
+      for (let i = 1; i <= 8; i++) { const q = i/9 + .03*Math.sin(i*7 + a), idade = t - q*D; if (idade > 0 && idade < .28) { const [x, y] = salto(q), v = idade/.28; ctx.save(); ctx.translate(x + 4*Math.sin(i*13 + a), y + 5*Math.cos(i*5) - 9*v); ctx.rotate(i*2.1 + v); imgC('tufo' + [0, 4, 2][i % 3], 0, 0, (17 + 9*((i*5) % 3)/2)*(1 - .75*v*v)); ctx.restore(); } }   // baforadas desiguais que sobem e se desfazem
+      if (t < .14) hSpr('faisca', x0, y0, 44*(1 - t/.14));
+      if (u < 1) { const [x, y] = salto(u), [x2, y2] = salto(u + .05), im = IM.bala_chumbo, w = 46, h = w*im.height/im.width; ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(y2 - y, x2 - x)); ctx.drawImage(im, -w*.88, -h/2, w, h); ctx.restore(); }
+      else if (t - D < .16) hSpr('faisca', x1, y1, 50*(1 - (t - D)/.16)); } }
+  if (f.kind === 'trovoada') { const k = f.t/.75, fr = [.1, .22, .45, .7, 1].findIndex(v => k < v), im = IM['expl' + fr];   // bomba de pólvora (caminho B): estoura no chão, levanta terra e pedra
+    ctx.globalAlpha = cl(2.4*(1 - k)); hSpr('g_poeira', f.x, f.y + 4, 196*(.45 + .55*ease(Math.min(1, k*2.5))), .5, .5); ctx.globalAlpha = 1;
+    const poe = (i, a) => { const m = IM['expl' + i], w = m.width*.5, h = m.height*.5; ctx.globalAlpha = a; ctx.drawImage(m, f.x - w/2, f.y + 40 - h, w, h); ctx.globalAlpha = 1; };   // a base assenta no chão, nos pés de quem foi pego
+    if (im) { if (k > .34 && k < .56) { poe(3, cl((k - .34)/.1)); poe(2, cl((.56 - k)/.2)); } else poe(fr, fr >= 3 ? cl((1 - k)/.4) : 1); }
+    for (let i = 0; i < 6 && k < .6; i++) { const q = k/.6, an = i*1.047 + .5, x = f.x + Math.cos(an)*82*q, y = f.y + Math.sin(an)*36*q - (38 + 9*(i % 3))*Math.sin(Math.PI*q); ctx.save(); ctx.translate(x, y); ctx.rotate(i + q*6); hSpr('lasca' + i, 0, 0, 14, .5, .5); ctx.restore(); } }
   if (f.kind === 'onda') { const k = f.t/.9, R = f.r*(.5 + 2.4*ease(k)); ctx.globalAlpha = 1 - k; hSpr('g_impacto', f.x, f.y, f.r*2.6*(1 - k*.5)); ctx.globalAlpha = (1 - k)*.9; ctx.strokeStyle = '#3a2208'; ctx.lineWidth = 9*(1 - k) + 2; ctx.beginPath(); ctx.ellipse(f.x, f.y, R, R*.5, 0, 0, 7); ctx.stroke(); ctx.strokeStyle = '#ffd98a'; ctx.lineWidth = 5*(1 - k) + 1; ctx.stroke(); ctx.globalAlpha = .8*(1 - k); hSpr('g_poeira', f.x, f.y, f.r*3.2*(.4 + k*.6)); }
   if (f.kind === 'reflexo') { const k = f.t/.5; ctx.globalAlpha = 1 - k*k; for (let i = 0; i < 4; i++) { const u = cl(k*1.2 - i*.06), px = f.x0 + (f.x1 - f.x0)*u, py = f.y0 + (f.y1 - f.y0)*u - 14*Math.sin(u*3.14) + (i - 1.5)*6; hSpr('caco' + (i % 4), px, py, 20, .5, .5); } hSpr('g_choque', f.x1, f.y1, 54*cl(k*3)); }
   if (f.kind === 'estoura') { const k = f.t/.9; ctx.globalAlpha = Math.min(1, (1 - k)*1.6); for (let i = 0; i < 12; i++) { const an = i*.5236 + .3, di = (30 + f.r*1.05)*ease(Math.min(1, k*1.6))*(i % 2 ? .75 : 1), cx = f.x + Math.cos(an)*di, cy = f.y + 22 + Math.sin(an)*di*.55 - 26*Math.sin(Math.PI*Math.min(1, k*1.4)); ctx.save(); ctx.translate(cx, cy); ctx.rotate(an + k*3*(i % 2 ? 1 : -1)); hSpr('g_caco' + (i % 6), 0, 0, 34 + (i % 3)*7); ctx.restore(); } ctx.globalAlpha = 1 - k; ctx.globalAlpha = 1 - k*k*k; const er = f.r*(.45 + .55*ease(k)); ctx.strokeStyle = '#1b1030'; ctx.lineWidth = 9*(1 - k) + 4; ctx.beginPath(); ctx.ellipse(f.x, f.y + 34, er, er*.5, 0, 0, 7); ctx.stroke(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4*(1 - k) + 1.5; ctx.stroke(); }
-  if (f.kind === 'gelo' && f.o && alive(f.o)) { const o = f.o, [gx, gy] = onde(o), k = f.t/1.8; ctx.globalAlpha = Math.min(1, 3*(1 - k)); for (let i = 0; i < 2; i++) { const a = S.time*3 + i*3.14; hSpr('g_estrelaA', gx + Math.cos(a)*14, gy - hgt(o) - 8 + Math.sin(a)*3, 22); } }
+  if (f.kind === 'gelo' && f.o && alive(f.o)) { const o = f.o, [gx, gy] = onde(o), k = f.t/1.8; ctx.globalAlpha = Math.min(1, 3*(1 - k)); if (f.ouro) for (let i = 0; i < (f.t > .3 ? 3 : 0); i++) { const a = S.time*6 + i*2.094; icUI('estrela', gx + Math.cos(a)*21, gy - hgt(o) + 11 + Math.sin(a)*7, 17); }   // tonto: estrelas girando em volta da cabeça, abaixo da barra de vida
+    else for (let i = 0; i < 2; i++) { const a = S.time*3 + i*3.14; hSpr('g_estrelaA', gx + Math.cos(a)*14, gy - hgt(o) - 8 + Math.sin(a)*3, 22); } }
   if (f.kind === 'fogo') { const k = f.t/FOGO_T, T = [.07, .18, .42, .7, 1], fr = T.findIndex(v => k < v), sc = f.r*1.55/282;
     ctx.globalAlpha = .3*cl(1 - k); ctx.fillStyle = 'rgb(40,22,12)'; ctx.beginPath(); ctx.ellipse(f.x, f.y + 6, f.r*.6, f.r*.26, 0, 0, 7); ctx.fill();   // chão queimado
     const im = IM['expl' + fr], w = im.width*sc, h = im.height*sc;
@@ -1649,7 +1659,7 @@ function drawFx(f) { ctx.save(); ctx.setTransform(WT);
       ctx.beginPath(); ctx.moveTo(f.x + Math.cos(a)*r*.3, f.y + Math.sin(a)*r*.3); ctx.lineTo(f.x + Math.cos(a)*r, f.y + Math.sin(a)*r); ctx.stroke(); } ctx.globalAlpha = 1; }
   if (f.kind === 'clarao' && IM.expl0) { const w = 19, h = w*IM.expl0.height/IM.expl0.width; ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.r); ctx.drawImage(IM.expl0, -w/2, -h*.66, w, h); ctx.restore(); }
   if (f.kind === 'fumo' && f.t >= 0 && IM.tufo0) { const k = f.t/.45; ctx.globalAlpha = k < .6 ? 1 : 1 - (k - .6)/.4; imgC('tufo0', f.x, f.y - 9*k, f.g*(.55 + .7*ease(k))); ctx.globalAlpha = 1; }   // fumaça de pólvora na boca da arma
-  if (f.kind === 'tiro' && IM.h_g_impacto) { const k = f.t/.3; ctx.globalAlpha = k < .5 ? 1 : 1 - (k - .5)/.5; imgC('h_g_impacto', f.x, f.y, f.g*(20 + 30*ease(k))); ctx.globalAlpha = 1; }   // acerto do chumbo e da bala de canhão
+  if (f.kind === 'tiro' && IM.tufo0) { const k = f.t/.3; ctx.globalAlpha = 1 - k*k; for (let i = 0; i < 3; i++) { const a = i*2.1 + (f.x % 3), d = f.g*(3 + 11*ease(k)); imgC('tufo' + [0, 2, 4][i], f.x + Math.cos(a)*d, f.y + Math.sin(a)*d*.6 - 4*k, f.g*(9 + 7*ease(k))); } ctx.globalAlpha = 1; if (k < .5) hSpr('faisca', f.x, f.y, f.g*30*(1 - k)); }   // acerto do chumbo e da bala de canhão
   if (f.kind === 'surge') { const k = f.t/.5;   /* bicho chamado pelo assovio: um tufo de fumaça opaco e pequeno que se abre e encolhe */
     if (k < .75) for (let i = 0; i < 5; i++) { const a = i*1.26, R = 8 + 14*k, r = 11, px = f.x + Math.cos(a)*R, py = f.y - 10 + Math.sin(a)*R*.5 - 10*k;
       ctx.fillStyle = '#7d736b'; ctx.beginPath(); ctx.arc(px, py, r + 2, 0, 7); ctx.fill(); ctx.fillStyle = '#d4cdc6'; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill(); } }
@@ -1709,7 +1719,7 @@ function drawFx(f) { ctx.save(); ctx.setTransform(WT);
   if (f.kind === 'tempo') { const k = f.t/1.4, R = anelTempo(f.t), lw = 18*(1 - k) + 4;   // onda que congela o tempo: borda azul-escura, faixa azul translúcida e miolo claro, como o raio
     ctx.beginPath(); ctx.arc(f.x, f.y, R, 0, 7); ctx.globalAlpha = .55*(1 - k*k); ctx.strokeStyle = '#1a2a6a'; ctx.lineWidth = lw + 5; ctx.stroke();
     ctx.globalAlpha = .6*(1 - k*k); ctx.strokeStyle = '#6a9cff'; ctx.lineWidth = lw; ctx.stroke(); ctx.globalAlpha = .85*(1 - k*k); ctx.strokeStyle = '#e6f2ff'; ctx.lineWidth = lw*.25; ctx.stroke();
-    if (f.t < 1.1) { ctx.globalAlpha = 1 - cl((f.t - .75)/.35); ctx.save(); ctx.translate(f.x, f.y - 20); ctx.rotate(Math.PI*ease(cl((f.t - .25)/.4))); const e = easeBack(f.t/.28)*(1 + .25*cl((f.t - .75)/.35)); ctx.scale(e, e); habIcon('tempo', 96); ctx.restore(); } }
+  }
   if (f.kind === 'boom') { const k = f.t/.32; ctx.globalAlpha = 1 - k*k; ctx.translate(f.x, f.y); ctx.rotate(k*.6); imgC('impacto', 0, 0, 22 + 46*ease(k)); }
   if ((f.kind === 'dano' || f.kind === 'gold' || f.kind === 'jogada') && f.x < HUD.x + (PAINEL.w + 90)*HUD.s) f = { ...f, y: Math.max(f.y, HUD.y + (PAINEL.h + 44)*HUD.s) };   // perto do painel: nasce abaixo dele, nunca atrás
   if (f.kind === 'dano') { const k = f.t/.8, hs = HUD.s, forte = f.k > 1.01, fraco = f.k < .99, sz = Math.max((forte ? 26 : fraco ? 20 : 22)*hs, (forte ? 21 : 18)*DPR/SC);   // número de dano: laranja quando o golpe é forte contra ele, cinza quando ele resiste
@@ -1859,10 +1869,10 @@ const segue = (r, y) => TORTO*(y - (r.y + r.h/2)), naPlaca = (r, dx, y, w, h) =>
 // XP escrito na letra do jogo, no lugar de um ícone
 const xpMarca = (cx, cy, box, size = 22) => txtV('XP', cx, cy + 1, size, { align:'center', ol:true, olw:.22, box });
 // barra de missão: curta e fina, com a borda do fim sempre à vista e a contagem ao lado. k = quanto já encheu na entrada
-function barraMissao(x, y, w, m, b, k = 1) { const q = R(x, y, w, 12), f = m.n/m.max*k;
+function barraMissao(x, y, w, m, b, k = 1) { w -= 30; const q = R(x, y, w, 12), f = m.n/m.max*k;   /* o número tem sempre o lugar de "500/500": barras iguais entre si, letra sem encolher e longe do XP */
   torto(q, () => { ctx.save(); ctx.beginPath(); ctx.roundRect(q.x, q.y, q.w, q.h, 3); ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fill(); if (f > 0) { ctx.fillStyle = m.n >= m.max ? '#3fbf4f' : '#ffc928'; ctx.fillRect(q.x, q.y, q.w*Math.min(1, f), q.h); }
     ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.stroke(); ctx.restore(); });
-  dlabel(`${m.n}/${m.max}`, R(x + w + SP.xs, y - 8, 60, 28), 22, { align:'left', box:b }); }
+  dlabel(`${m.n}/${m.max}`, R(x + w + SP.xs, y - 8, 76, 28), 22, { align:'left', box:b }); }
 // arte da missão: retrato do monstro com o ícone do efeito no canto, ou só o ícone
 function artMissao(m, cx, cy, s, semDisco) { const ret = m.mon && bestRetrato(m.mon);
   if (!semDisco) { ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, s*.68, 0, 7); ctx.fillStyle = 'rgba(233,220,192,.30)'; ctx.fill(); ctx.restore(); }   /* disco claro: arte escura (aranha) não some no cartão escuro */
@@ -1896,7 +1906,7 @@ function missaoAviso(z) { const a = S.banner; if (!z || !a || a.tipo !== 'missao
 // ---- habilidades: desenho ----
 // ícones desenhados no próprio canvas (sem imagem nova), em unidades de um botão de raio 30
 const HAB_ICONE = { raio:'ic_raio', meteoro:'ic_meteoro', tempo:'ic_tempo', escudo:'ic_escudo', terremoto:'ic_terremoto', vendaval:'ic_vendaval', bencao:'ic_bencao' };   // ícones pintados (Gemini), mesma família dos ic_* das torres
-const HAB_ESC = { raio:.88, meteoro:.86, tempo:.8, vendaval:.88, escudo:.88, terremoto:.82, bencao:.82 };   // peso visual parecido entre os 8 ícones
+const HAB_ESC = { raio:.88, meteoro:1.1, tempo:.8, vendaval:.88, escudo:.88, terremoto:.82, bencao:.82 };   // peso visual parecido entre os 8 ícones
 /* ícone pintado (240 px) encolhido: sem a redução 'high' ele serrilha */
 function desIcone(im, x, y, w, h) { const a = ctx.imageSmoothingQuality; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, x, y, w, h); ctx.imageSmoothingQuality = a; }
 function habIcon(k, s = 39) { s *= HAB_ESC[k] || 1; const im = IM[HAB_ICONE[k]]; if (!im) return; const q = s/Math.max(im.width, im.height), w = im.width*q, h = im.height*q; desIcone(im, -w/2, -h/2, w, h); }
@@ -1906,11 +1916,12 @@ function cadeado(x, y) { ctx.lineWidth = 4; ctx.strokeStyle = '#1b1030'; ctx.beg
 // para não cobrir estrada, plataforma nem os outros botões. Em tela alta vão na 2ª linha da faixa de cima, à direita (na 1ª encostavam em som/1x/pausa).
 function habLista() { const car = HAB_ORDEM.filter(k => HAB_LIBERADAS.includes(k)), tem = habPosse(), l = car.slice(0, 4);   // os levados; sobrando vaga, aparecem os bloqueados (o que ainda não tem)
   for (const k of HAB_ORDEM) if (l.length < VAGAS && !tem.includes(k) && !l.includes(k)) l.push(k); return l; }
+const habX = () => MP.habX ?? SPOTS[MP.habSpot][0];   // centro da fileira dos poderes: o meio do alto do mapa (no Campo não há mais base lá)
 function habBtns() { const hs = HUD.s, y = BTN.pause.y, L = habLista(); let r = 33*hs;
-  if (!BAR.on) r = Math.max(30*hs, Math.min(r, (SPOTS[MP.habSpot][0] - 70 - 12*hs - HUD.x - PAINEL.w*hs)/4 - .5));   /* deitada: o 4º botão à esquerda não pode encostar no painel (cresce até 33 só onde cabe) */
+  if (!BAR.on) r = Math.max(30*hs, Math.min(r, (habX() - 70 - 12*hs - HUD.x - PAINEL.w*hs)/4 - .5));   /* deitada: o 4º botão à esquerda não pode encostar no painel (cresce até 33 só onde cabe) */
   const step = 2*r + 12*hs; let xs;
   if (BAR.on) { const xN = BTN.pause.x + BTN.pause.r - r, n = L.length; xs = L.map((_, i) => xN - (n - 1 - i)*step); return L.map((id, i) => ({ id, x:xs[i], y:BTN.pause.y + 78*hs, r })); }
-  else { const sx = SPOTS[MP.habSpot][0], a = sx - 70 - r, b = sx + 70 + r; xs = habLivre([a - step, a, b, b + step].slice(0, L.length), y, r, step); }   /* procura lugar só para os botões que aparecem */
+  else { const sx = habX(), a = sx - 70 - r, b = sx + 70 + r; xs = habLivre([a - step, a, b, b + step].slice(0, L.length), y, r, step); }   /* procura lugar só para os botões que aparecem */
   return L.map((id, i) => ({ id, x:xs[i].x ?? xs[i], y:xs[i].y ?? y, r })); }
 // mapa com mais de uma plataforma lá no alto (pântano): se algum botão cair em cima de plataforma, procura na fileira de cima
 // o trecho livre mais perto, entre o painel do canto e os botões de pausa/velocidade/som; se não couber (tela pequena),
@@ -1966,24 +1977,29 @@ function cupula(x, y, rx, ry, rest, nasce = 1, tipo = 'torre') {   // escudo: c�
     ctx.save(); ctx.translate(sx, sy); ctx.rotate(ph*2); ctx.filter = 'saturate(0) brightness(1.6)'; hSpr('brilho', 0, 0, 16*Math.sin(Math.PI*ph)); ctx.filter = 'none'; ctx.restore(); }   /* cintilação branca de vidro (dourado = prêmio) */
   if (nasce < .5) { ctx.globalAlpha = 1 - nasce/.5; ctx.filter = 'saturate(0) brightness(1.6)'; hSpr('brilho', g.x, g.b - H*.8, 40*(.5 + nasce)); ctx.filter = 'none'; }
   ctx.globalAlpha = 1; }
+const FITA_X = [-62, 62, -30, 30], PAPEL_UV = [[.3, .56], [.42, .46], [.22, .66], [.5, .4]];   /* fita do Bonfim na torre e retalhos do rojão */
+function papel(i, z) { const im = IM.h_b_rojao; if (!im) return; const [u, v] = PAPEL_UV[i % 4]; ctx.drawImage(im, im.width*u, im.height*v, im.width*.16, im.height*.11, -z/2, -z*.35, z, z*.7); }   /* retalho do papel do próprio rojão */
 function drawChaoHab() { ctx.save(); ctx.setTransform(WT);
   if (S.vento) for (const v of S.vento) { const a = Math.min(1, v.t/.3, (v.dur - v.t)/.4); ctx.save(); ctx.globalAlpha = a*.35; ctx.strokeStyle = '#dff1ff'; ctx.lineWidth = 3; ctx.setLineDash([12, 9]); ctx.beginPath(); ctx.ellipse(v.x, v.y, v.r, v.r/1.15, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = a; ctx.shadowColor = 'rgba(27,16,48,.95)'; ctx.shadowBlur = 5; hSpr('g_tornado', v.x + 6*Math.sin(S.time*5), v.y + 22, v.r*[1, 1.4, 1.9, 2.7][v.lv || 1], .5, .92); ctx.shadowBlur = 0; hSpr('g_tornado', v.x + 6*Math.sin(S.time*5), v.y + 22, v.r*[1, 1.4, 1.9, 2.7][v.lv || 1], .5, .92); ctx.restore(); }
   if (S.sorte && S.sorte.t > 0) { const lv = S.sorte.mult >= 2.5 ? 3 : S.sorte.mult >= 2 ? 2 : 1, ea = Math.min(1, S.sorte.t/.5, (S.sorte.dur - S.sorte.t)/.3), a = ea*(.7 + .3*Math.sin(S.time*5)); ctx.save(); ctx.globalAlpha = ea*.55; ctx.lineWidth = 12 + 3*lv; ctx.strokeStyle = '#1b1030'; for (const t of S.towers) if (t && !t.ruina && !TT[t.type].arma) { const [x, y] = SPOTS[t.spot]; ctx.beginPath(); ctx.ellipse(x, y + 8, 60, 24, 0, 0, 7); ctx.stroke(); if (lv >= 3) { ctx.beginPath(); ctx.ellipse(x, y + 8, 76, 31, 0, 0, 7); ctx.stroke(); } }
     ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a; ctx.lineWidth = 5 + 2*lv; ctx.strokeStyle = '#ffb81f';   // nível: anel mais grosso (N3 anel duplo) e mais moedas subindo em volta
     for (const t of S.towers) if (t && !t.ruina && !TT[t.type].arma) { const [x, y] = SPOTS[t.spot]; ctx.beginPath(); ctx.ellipse(x, y + 8, 60, 24, 0, 0, 7); ctx.stroke(); if (lv >= 3) { ctx.beginPath(); ctx.ellipse(x, y + 8, 76, 31, 0, 0, 7); ctx.stroke(); } hSpr('g_choque', x + Math.cos(S.time*2 + x)*40, y - 10 - 26*((S.time*.8 + x*.01) % 1), 22, .5, .5); }
-    ctx.globalCompositeOperation = 'source-over'; for (const t of S.towers) if (t && !t.ruina && !TT[t.type].arma) { const [x, y] = SPOTS[t.spot]; for (let i = 0; i < 2 + 2*lv; i++) { const ph = (S.time*.55 + i/(2 + 2*lv) + x*.013) % 1, ang = i*2.4 + x; ctx.globalAlpha = ea*Math.min(1, 2.2*Math.sin(Math.PI*ph)); imgC('moeda', x + Math.cos(ang)*(52 + 10*(i % 2)), y + 14 - 78*ph, 24 + 4*lv); } }
+    ctx.globalCompositeOperation = 'source-over'; for (const t of S.towers) if (t && !t.ruina && !TT[t.type].arma) { const [x, y] = SPOTS[t.spot]; for (let i = 0; i < 2 + 2*lv; i++) { const ph = (S.time*.55 + i/(2 + 2*lv) + x*.013) % 1, ang = i*2.4 + x; ctx.globalAlpha = ea*Math.min(1, 2.2*Math.sin(Math.PI*ph)); imgC('moeda', x + Math.cos(ang)*(52 + 10*(i % 2)), y + 14 - 78*ph, 19 + 3*lv); }
+      for (let i = 0; i < 4; i++) { const ph = (S.time*.3 + i*.27 + x*.007) % 1, im = IM['h_b_fita' + i]; if (!im) continue; ctx.save(); ctx.globalAlpha = ea*Math.min(1, 2.5*Math.sin(Math.PI*ph)); ctx.translate(x + FITA_X[i] + 6*Math.sin(S.time*3 + i), y - 6 - 105*ph); ctx.rotate(.35*Math.sin(S.time*4 + i*3 + x)); ctx.drawImage(im, -27*im.width/im.height, -27, 54*im.width/im.height, 54); ctx.restore(); } }
     ctx.restore(); }
   if (habNivel('escudo') >= 2) for (const t of S.towers) if (t && t.escudo > 0 && !t.ruina) { const [x, y] = SPOTS[t.spot], a = Math.min(1, t.escudo/.5)*(.75 + .25*Math.sin(S.time*7)); const n3 = habNivel('escudo') >= 3; ctx.save(); ctx.globalAlpha = a*.7; ctx.lineWidth = 26; ctx.strokeStyle = '#1b1030'; ctx.beginPath(); ctx.ellipse(x, y - 40, 50, 74, 0, 0, 7); ctx.stroke(); if (n3) { ctx.lineWidth = 12; ctx.beginPath(); ctx.ellipse(x, y - 40, 62, 90, 0, 0, 7); ctx.stroke(); }   /* contorno escuro: o anel lê sobre a grama */
     ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a; if (n3) { ctx.lineWidth = 6; ctx.strokeStyle = '#ffd34a'; ctx.beginPath(); ctx.ellipse(x, y - 40, 62, 90, 0, 0, 7); ctx.stroke(); } ctx.lineWidth = 18; ctx.strokeStyle = n3 ? '#d9a93a' : '#6f9cc4'; ctx.beginPath(); ctx.ellipse(x, y - 40, 50, 74, 0, 0, 7); ctx.stroke(); ctx.lineWidth = 11; ctx.strokeStyle = '#cfefff'; ctx.stroke(); ctx.lineWidth = 3; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.save(); ctx.beginPath(); ctx.ellipse(x, y - 40, 48, 72, 0, 0, 7); ctx.clip(); ctx.fillStyle = 'rgba(225,242,255,.6)'; for (let b = 0; b < 3; b++) { const bx = x - 90 + ((S.time*70 + b*70) % 210); ctx.beginPath(); ctx.moveTo(bx, y - 120); ctx.lineTo(bx + 26, y - 120); ctx.lineTo(bx - 34, y + 40); ctx.lineTo(bx - 60, y + 40); ctx.closePath(); ctx.fill(); } ctx.restore(); for (let i = 0; i < 6; i++) { const q = S.time*1.6 + i*1.05; hSpr('g_choque', x + Math.cos(q)*50, y - 40 + Math.sin(q)*74 - 20*Math.abs(Math.sin(q*.5)), 52, .5, .5); } ctx.restore(); }   /* N2 e N3: reflexos de espelho girando em volta da torre protegida */
   if (S.parado > 0 && S.tempoRapido) { const a = Math.min(1, S.parado/.4, (S.paradoMax - S.parado)/.3); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a*(.9 + .1*Math.sin(S.time*8)); for (const t of S.towers) if (t && !TT[t.type].arma) { const [x, y] = SPOTS[t.spot]; hSpr('g_aura', x, y + 12, 170); hSpr('g_aura', x, y - 20, 120); } ctx.restore(); }   // N3 da ampulheta: aura dourada nas torres que atiram em dobro
   // marcas no chão: queimado do raio e cratera da chuva de fogo, com brasas que apagam
   for (const f of S.fx) { if (f.t < 0) continue;
-    if (f.kind === 'queimado') { const k = f.t/1.6; ctx.globalAlpha = 1 - cl((k - .55)/.45); hSpr('queimado', f.x, f.y + 3, 54); }   // marca queimada pintada
+    if (f.kind === 'terremoto') { const k = f.t, im = IM.h_b_cobra, v = ease(cl((k - .05)/.55))*(1 - ease(cl((k - 1.7)/.45)));   /* a cobra sai do buraco atrás dos monstros */
+      if (im && v > .02) { const w = f.r*(f.buraco ? 1.6 : 1.45), h = w*im.height/im.width; ctx.globalAlpha = 1; ctx.save(); ctx.shadowColor = 'rgba(16,10,24,.95)'; ctx.shadowBlur = 9; ctx.drawImage(im, 0, 0, im.width, im.height*v, f.x - w/2 + 3*Math.sin(k*9), f.y - w*.06 - h*v, w, h*v); ctx.restore(); } }
+    if (f.kind === 'queimado') { const k = f.t/1.6; ctx.globalAlpha = 1 - cl((k - .55)/.45); hSpr('queimado', f.x, f.y + 3, 54); if (f.t > .12 && IM.ic_raio) { const e = easeBack(cl((f.t - .12)/.25)), w = 80*e, im = IM.ic_raio, h = w*im.height/im.width; hSpr('g_rachadura', f.x + 34, f.y + 12, 90*e); desIcone(im, f.x + 34 - w/2, f.y + 14 - h, w, h); } }   // marca queimada e o corisco cravado na pedra
     if (f.kind === 'cratera') { const k = f.t/2.2; ctx.globalAlpha = 1 - cl((k - .8)/.2); hSpr('cratera', f.x, f.y, f.r*1.35); }
     if (f.kind === 'pedras') { const k = f.t/.7; ctx.globalAlpha = 1;
-    // lascas de rocha pintadas (com brasa) saem da borda da explosão, sobem, caem e encolhem no fim
+    // tiras de papel do rojão saem da borda da explosão, sobem, caem e encolhem no fim
     for (let i = 0; i < 4; i++) { const a = f.seed + i*1.6, v = 120 + 40*(i % 3), d = f.r*.5 + v*f.t, x = f.x + Math.cos(a)*d, y = f.y - 10 + Math.sin(a)*d*.5 + (-150 - 30*(i % 2))*f.t + 420*f.t*f.t, z = (22 + (i % 3)*5)*(1 - ease(cl((k - .4)/.45)));
-      if (z < 1) continue; ctx.save(); ctx.translate(x, y); ctx.rotate(i*1.7 + f.t*8); hSpr('lasca' + ((i + Math.floor(f.seed)) % 6), 0, 0, z); ctx.restore(); } } }   /* lascas por baixo dos monstros: não cobrem as barras de vida */   // cratera pintada
+      if (z < 1) continue; ctx.save(); ctx.translate(x, y); ctx.rotate(i*1.7 + f.t*8); papel(i, z*.55); ctx.restore(); } } }   /* lascas por baixo dos monstros: não cobrem as barras de vida */   // cratera pintada
   // mirando: quem pode ser alvo pisca no chão (no celular não existe 'passar o mouse')
   if (S.mira === 'raio' || S.mira === 'escudo') { const p = .5 + .5*Math.sin(S.time*6); ctx.globalAlpha = .55 + .35*p; ctx.setLineDash([8, 6]); ctx.lineDashOffset = -S.time*20; ctx.lineWidth = 3;
     const alvos = S.mira === 'raio' ? S.trolls.filter(alive).map(o => { const [x, y] = onde(o); return [x, y, 30, 12]; })
@@ -2008,9 +2024,10 @@ function drawHabMundo() { ctx.save(); ctx.setTransform(WT);
   for (const t of S.towers) if (t && t.escudo > 0 && !protImg(t)) cupula(...cupulaDe(t), t.escudo, HAB.escudo.dur - t.escudo);
   for (const f of S.fx) if (f.kind === 'jato' && f.barra && Fogo.forca(f) > 0) { ctx.globalAlpha = 1; respingo(f);
     if (f.prot && f.t < 1) { f.prot.pulso = Math.max(f.prot.pulso || 0, .3); ctx.save(); ctx.translate(f.x1, f.y1); ctx.rotate(-f.t*2); hSpr('brilho', 0, 0, 52 + 8*Math.sin(f.t*30)); ctx.restore(); } }   /* proteção pintada: estrela dourada grande na frente do fogo e a torre pulsa enquanto segura */   /* por cima do vidro: o fogo para na face de fora */
+  if (S.vento) for (const v of S.vento) { const a1 = S.time*5; ctx.save(); ctx.globalAlpha = Math.min(1, v.t/.3, (v.dur - v.t)/.4); ctx.translate(v.x + v.r*.8*Math.cos(a1), v.y - v.r*.35 + v.r*.3*Math.sin(a1)); ctx.rotate(.45*Math.sin(S.time*4)); ctx.shadowColor = 'rgba(27,16,48,.9)'; ctx.shadowBlur = 6; hSpr('b_peneira', 0, 0, v.r*.62); ctx.restore(); }
   // chuva de fogo: a rocha em brasa do ícone desce na diagonal, com rastro de fogo (a área e a sombra ficam no chão, em drawChaoHab)
   for (const m of S.met) { if (m.t < 0) continue; const k = cl(m.t/m.dur), py0 = Math.max(m.y - 300, VR[1] + 150), px = m.x + 80*(1 - k)*(m.y - py0)/300, py = m.y - (m.y - py0)*(1 - k), entra = cl((k - .15)/.2);   // a rocha nasce pequena e cresce (sem ficar transparente)   // aparece aos poucos, já abaixo dos botões
-    if (entra <= 0) continue; ctx.globalAlpha = 1; hSpr('rocha', px, py, 64*m.esc*(.35 + .65*entra)*(m.gigante ? .55 + .45*k : 1), .42, .74); }   // rocha em brasa pintada; o rastro de fogo dela aponta para cima e para a direita, de onde ela vem
+    if (entra <= 0) continue; ctx.globalAlpha = 1; hSpr('b_rojao', px, py, 58*m.esc*(.35 + .65*entra)*(m.gigante ? .55 + .45*k : 1), .2, .82); }   // rojão pintado, de bico para baixo; o rastro aponta para cima e para a direita, de onde ele vem
   if (S.temp) { const T = S.temp, a = Math.min(1, T.t/.3, (T.dur - T.t)/.4); ctx.globalAlpha = a; hSpr('nuvem', T.x - 55, T.y - 108, 120, .5, .5); hSpr('nuvem', T.x + 25, T.y - 122, 170 + 8*Math.sin(S.time*3), .5, .5); ctx.globalAlpha = 1; }
   for (const o of S.trolls) if (o.eletro > 0 && alive(o)) { const [x, y] = onde(o); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .3 + .15*Math.sin(S.time*22 + o.d); hSpr('g_choque', x, y - hgt(o)*.5, 28, .5, .5); ctx.translate(x, y - hgt(o)*.5); ctx.save(); ctx.rotate(S.time*7 + o.d); hSpr('g_arco', 0, 0, 84, .5, .5); ctx.restore(); ctx.rotate(-S.time*5); hSpr('g_arco', 0, 0, 64, .5, .5); ctx.restore(); }   /* raio N2/N3: eletrizados soltam faíscas até o efeito acabar */
   for (const o of S.trolls) if (o.areia > 0 && alive(o)) { const [x, y] = onde(o); ctx.globalAlpha = Math.min(1, o.areia/.5)*.6; hSpr('g_areia', x, y - hgt(o)*.45, 44, .5, .5); ctx.globalAlpha = 1; }   /* ampulheta N2: areia dourada nos monstros que ficam lentos depois da parada */
@@ -2018,8 +2035,9 @@ function drawHabMundo() { ctx.save(); ctx.setTransform(WT);
   if (S.parado > 0) { const a = Math.min(1, S.parado/.5, (S.paradoMax - S.parado)/.45);   // entra e sai em fade
     const tA = S.paradoMax - S.parado, R = anelTempo(tA), [mx, my] = [(VR[0] + VR[2])/2, (VR[1] + VR[3])/2];
     ctx.save(); ctx.beginPath(); ctx.arc(mx, my, R, 0, 7); ctx.clip(); ctx.globalCompositeOperation = 'color'; ctx.globalAlpha = .45*a; ctx.fillStyle = '#3a6cff'; ctx.fillRect(VR[0], VR[1], VR[2] - VR[0], VR[3] - VR[1]); ctx.restore();   // o mundo azula só onde a onda já passou
+    for (const f of S.fx) if (f.kind === 'tempo' && f.t >= 0 && f.t < 1.3) { ctx.save(); ctx.globalAlpha = 1 - cl((f.t - .95)/.35); ctx.translate(f.x, f.y - 20); ctx.rotate(.09*Math.sin(f.t*14)); const e = easeBack(f.t/.28); ctx.scale(e, e); habIcon('tempo', 96); ctx.restore(); }   /* o uirapuru canta por cima do véu */
     ctx.globalAlpha = a; const postos = []; for (const o of S.trolls) if (alive(o)) { let [x, y] = onde(o), cy = y - topoDes(o) - 2; const d = Math.hypot(x - mx, y - my);   // um relógio acima da cabeça de cada monstro; amontoados ficam lado a lado
-      if (d > R) continue; const p = Math.min(1, (R - d)/120), sc = p < .5 ? p*2.4 : 1.2 - .2*(p - .5)*2; ctx.save(); ctx.translate(x, cy); ctx.rotate(.14*Math.sin(S.time*3 + x*.05)); ctx.scale(sc, sc); habIcon('tempo', 30); ctx.restore(); } }
+      if (d > R) continue; const p = Math.min(1, (R - d)/120), sc = p < .5 ? p*2.4 : 1.2 - .2*(p - .5)*2; ctx.save(); ctx.translate(x + 4*Math.sin(S.time*3 + x), cy - 5 - 6*Math.sin(S.time*5 + x*.05)); ctx.rotate(.3*Math.sin(S.time*4 + x*.05)); ctx.scale(sc, sc); hSpr('b_nota', 0, 0, 24); ctx.restore(); } }
   ctx.restore(); }
 // barra do chefão: no meio, logo abaixo dos botões de magia; ícone da coroa, nome e a vida em vermelho (o número é a vida que falta)
 function drawChefeBar() { const ch = S.trolls.find(o => KIND[o.kind].chefe && alive(o)); if (!ch || S.mode === 'lost') return;
@@ -2472,9 +2490,9 @@ const MB = { aba:'T', troca:null, compra:null, msg:null, pulo:null };
 const MBD = {   /* nome curto, frase do cartão, degradê do centro para a borda */
   mago:['Atirador', 'Acerta até quem voa', '#c9a2ff', '#6a38d6'], fogo:['Fogo', 'Queima o grupo todo', '#ffb03a', '#d8361a'], gelo:['Gelo', 'Deixa todos lentos', '#a5f0ff', '#1f8fc4'],
   mira:['Mira', 'Tiro forte de longe', '#c2ea6a', '#4a8a26'], alqui:['Alquimista', 'Veneno fura armadura', '#ff9be8', '#a32aa8'], druida:['Druida', 'Prende com raízes', '#ffdf6b', '#b8741a'],
-  raio:['Raio', 'Salta de um para outro', '#ffe96b', '#d98a10'], meteoro:['Chuva de fogo', 'Rochas em brasa', '#ff9a4a', '#b8281c'], tempo:['Ampulheta', 'Congela todos', '#f2cf9a', '#96592c'], escudo:['Escudo', 'Protege as torres', '#ff8f8f', '#a81f3c'],
-  terremoto:['Terremoto', 'Prende no chão', '#e8b48a', '#7a4630'], vendaval:['Vendaval', 'Sopra todos para trás', '#b5f5ec', '#1f8f94'], bencao:['Bênção da sorte', 'Mais ouro por monstro', '#d6f07a', '#3f8a3a'] };
-const VL = { mago:'Tiro certeiro, que alcança até quem voa', fogo:'A bola de fogo explode e queima o grupo todo', gelo:'O frio deixa os monstros bem mais lentos', mira:'Um tiro forte, que acerta de muito longe', alqui:'O veneno passa por qualquer armadura', druida:'As raízes seguram os monstros no lugar', raio:'Cai em um monstro e salta para os outros', meteoro:'Três rochas em brasa caem onde você tocar', tempo:'Todos os monstros congelam por 4 segundos', escudo:'Protege as torres e o portão dos ataques', terremoto:'O chão treme e segura os monstros', vendaval:'O vento sopra os monstros para trás', bencao:'Por um tempo, cada monstro dá mais ouro' };   /* a frase inteira, no rodapé da compra */
+  raio:['Corisco', 'Salta de um para outro', '#ffe96b', '#d98a10'], meteoro:['Foguetório', 'Rojões do céu', '#ff9a4a', '#b8281c'], tempo:['Uirapuru', 'Todos param', '#f2cf9a', '#96592c'], escudo:['Escudo', 'Protege as torres', '#ff8f8f', '#a81f3c'],
+  terremoto:['Cobra Grande', 'Prende no chão', '#e8b48a', '#7a4630'], vendaval:['Redemoinho', 'Sopra todos para trás', '#b5f5ec', '#1f8f94'], bencao:['Fita do Bonfim', 'Mais ouro por monstro', '#d6f07a', '#3f8a3a'] };
+const VL = { mago:'Tiro certeiro, que alcança até quem voa', fogo:'A bola de fogo explode e queima o grupo todo', gelo:'O frio deixa os monstros bem mais lentos', mira:'Um tiro forte, que acerta de muito longe', alqui:'O veneno passa por qualquer armadura', druida:'As raízes seguram os monstros no lugar', raio:'O corisco cai num monstro e salta para os outros', meteoro:'Três rojões caem onde você tocar', tempo:'O canto para todos os monstros por 4 segundos', escudo:'Protege as torres e o portão dos ataques', terremoto:'A cobra treme o chão e segura os monstros', vendaval:'O vento sopra os monstros para trás', bencao:'Por um tempo, cada monstro dá mais ouro' };   /* a frase inteira, no rodapé da compra */
 const MBT = { T:{ todos:TIPOS, tem:() => torrePosse(), esc:() => torreMontagem(), n:VAGAS_T, nome:'Torres', ch:'montagemTorres', um:'torre', loja:0 }, P:{ todos:HAB_ORDEM, tem:() => habPosse(), esc:() => habMontagem(), n:VAGAS, nome:'Poderes', ch:'montagem', um:'poder', loja:3 } };
 const mbTipo = k => TIPOS.includes(k) ? 'T' : 'P';
 const mbSalva = (t, L) => { SAVE.set(MBT[t].ch, L); MB.troca = null; };
@@ -2608,7 +2626,7 @@ function drawMissoes(b) { topo(b, 'Missões');
   const inc = y => ws ? segue(R(x0, top, ws, h), y) : 0;
   dlabel('Diárias', R(lx + SP.md + inc(top + 15), top, 200, 30), 30, { align:'left', box:b });
   dlabel(horasFim() > 1 ? `Novas em ${horasFim()} horas` : 'Novas em 1 hora', R(lx + lw - 320 + inc(top + 15), top + 2, 320, 28), 22, { align:'right', fill:'#dfe2e8', box:b });
-  L.forEach((m, i) => { if (m.semana) return; entrada(i + 1, k => { const y = top + cab + i*(rh + SP.sm), r = R(lx + inc(y + rh/2), y, lw, rh), cy = y + rh/2, tx = 108, tw = lw - tx - 276;
+  L.forEach((m, i) => { if (m.semana) return; entrada(i + 1, k => { const y = top + cab + i*(rh + SP.sm), r = R(lx + inc(y + rh/2), y, lw, rh), cy = y + rh/2, tx = 108, tw = lw - tx - 288;
     painel(r);
     arteMissaoTela(m, i, r.x + 60 + segue(r, cy), cy, 64, b);
     const TL = lines(m.txt, 22, tw, 700).slice(0, 2), alt = TL.length*26 + 22, y0 = cy - alt/2;
@@ -3213,6 +3231,7 @@ function draw() { UIB = []; AUD = []; SUPS = []; EIXO = null; C = UI.screen === 
   // trolls e torres por profundidade (y)
   const list = [...[...S.fechada].map(i => ({ y: SPOTS[i][1] + 10, f: () => drawObst(i) })), ...S.trolls.filter(t => !KIND[t.kind].voa).map(t => ({ y: onde(t)[1], f: () => { luar(t); drawEscudo(t); estadoAtras(t); inimigoNeve(t); drawFrio(t); estadoFrente(t); } })), ...S.towers.filter(Boolean).map(t => ({ y: SPOTS[t.spot][1] + 10, f: () => { drawAtras(t.spot); drawTower(t); if (t.stun > 0) drawStun(t); } }))];
   list.sort((a, b) => a.y - b.y).forEach(o => o.f());
+  S.towers.forEach(x => { if (x && !TT[x.type].arma && !x.ruina && !(x.obra > 0 && !TorreObra.emPe(x))) lvlStars(x); });   // estrelas por cima de tudo: a torre da frente não esconde o nível da de trás
   if (MP.sertao) Sertao.porCima();
   drawBandeiraBranca();   // por cima da balista
   for (const t of S.towers) if (t) { drawTorreFogo(t); drawTorreVida(t); }
@@ -3383,7 +3402,7 @@ function gameAudit() { const k = SC/DPR, out = [], hs = HUD.s, ins = (x, y, r) =
   for (const b of habBtns()) { touch('habilidade', 2*b.r); if (!ins(b.x, b.y, b.r)) out.push('habilidade sai da tela');
     for (const o of [BTN.pause, BTN.speed, BTN.sound]) if (Math.hypot(o.x - b.x, o.y - b.y) < o.r + b.r + 8*hs) out.push('habilidade encosta nos botões');
     if (b.x - b.r < HUD.x + PAINEL.w*hs && b.y - b.r < HUD.y + PAINEL.h*hs) out.push('habilidade cobre o painel');
-    if (!BAR.on && b.y < H/2 && Math.abs(b.x - SPOTS[MP.habSpot][0]) < 62 + b.r) out.push('habilidade cobre a plataforma do alto'); }
+    if (!BAR.on && b.y < H/2 && Math.abs(b.x - habX()) < 62 + b.r) out.push('habilidade cobre a plataforma do alto'); }
   font('recarga da habilidade', 20*hs); font('dica da habilidade', 22*hs);
   font('painel', 28*hs); font('rótulo da onda', (BAR.on ? 28 : 24)*hs); font('botão 1x', 28*hs);
   touch('plataforma', 2*Math.max(42, 26*hs)); touch('ícone de debuff', 50*hs); font('balão do debuff', 22*hs);
@@ -3440,13 +3459,13 @@ const BEST_TORRES = [
   { id:'t_bando', tipo:'bando', ic:'ic_bando', frase:'Dois arqueiros no lugar de um, depois três.', forte:'Muitas flechas por vez.', fraco:'Cada flecha é fraca.' } ];
 // poder do jogador (HAB) e arma do castelo (TT com arma:true)
 const BEST_PODERES = [
-  { id:'h_raio', hab:'raio', ic:'ic_raio', nome:'Raio', frase:'Cai num monstro e pula para outros.', uso:'Toque no botão e depois num monstro.' },
-  { id:'h_meteoro', hab:'meteoro', ic:'ic_meteoro', nome:'Chuva de fogo', frase:'Três rochas em brasa numa área.', uso:'Toque onde o fogo vai cair.' },
+  { id:'h_raio', hab:'raio', ic:'ic_raio', nome:'Corisco', frase:'Cai num monstro e pula para outros.', uso:'Toque no botão e depois num monstro.' },
+  { id:'h_meteoro', hab:'meteoro', ic:'ic_meteoro', nome:'Foguetório', frase:'Três rojões de São João numa área.', uso:'Toque onde os rojões vão cair.' },
   { id:'h_escudo', hab:'escudo', ic:'ic_escudo', nome:'Escudo', frase:'Protege torres e o portão.', uso:'Escolha uma torre ou o portão.' },
-  { id:'h_terremoto', hab:'terremoto', ic:'ic_terremoto', nome:'Terremoto', frase:'O chão treme e prende os monstros.', uso:'Toque onde o chão vai tremer.' },
-  { id:'h_vendaval', hab:'vendaval', ic:'ic_vendaval', nome:'Vendaval', frase:'Um vento forte empurra os monstros para trás.', uso:'Toque onde o vento vai soprar.' },
-  { id:'h_bencao', hab:'bencao', ic:'ic_bencao', nome:'Bênção da sorte', frase:'Os monstros dão mais ouro por um tempo.', uso:'Toque no botão: vale para o mapa todo.' },
-  { id:'h_tempo', hab:'tempo', ic:'ic_tempo', nome:'Ampulheta', frase:'Congela os monstros por 4 segundos.', uso:'Toque no botão: vale para todos.' },
+  { id:'h_terremoto', hab:'terremoto', ic:'ic_terremoto', nome:'Cobra Grande', frase:'A cobra treme o chão e prende os monstros.', uso:'Toque onde a cobra vai sair.' },
+  { id:'h_vendaval', hab:'vendaval', ic:'ic_vendaval', nome:'Redemoinho', frase:'O redemoinho empurra os monstros para trás.', uso:'Toque onde o vento vai girar.' },
+  { id:'h_bencao', hab:'bencao', ic:'ic_bencao', nome:'Fita do Bonfim', frase:'Os monstros dão mais ouro por um tempo.', uso:'Toque no botão: vale para o mapa todo.' },
+  { id:'h_tempo', hab:'tempo', ic:'ic_tempo', nome:'Uirapuru', frase:'Os monstros param 4 segundos para ouvir.', uso:'Toque no botão: vale para todos.' },
   { id:'a_balista', tipo:'balista', ic:'ic_balista', nome:'Lançador', frase:'Lança grande que atravessa vários.', uso:'Fica na muralha, num lugar fixo.' },
   { id:'a_oleo', tipo:'oleo', ic:'ic_oleo', nome:'Óleo fervendo', frase:'Poça quente na frente do portão.', uso:'Fica na muralha. Queima e deixa lento.' } ];
 const BEST_ABAS = [['Monstros', 'monstros', BEST_MONSTROS], ['Torres', 'torres', BEST_TORRES], ['Poderes', 'poderes', BEST_PODERES]];

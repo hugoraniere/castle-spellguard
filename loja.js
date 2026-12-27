@@ -27,13 +27,13 @@ const LOJA = [
   { id:'desconto', aba:1, nome:'Desconto',        desc:'Torres 10% mais baratas',     preco:[600, 1500],     ic:'ic_desconto' },
   { id:'nivel3',   aba:2, nome:'Níveis das torres',  desc:'Mais um nível de melhoria',  preco:[800, 2000, 4000],          ic:'torre', selo:'3' },
   { id:'obra',     aba:2, nome:'Obra rápida',     desc:'Obras 25% mais rápidas',      preco:[600],          ic:'ic_obra' },
-  { id:'hab_raio',    aba:3, nome:'Raio',          desc:'Cai num monstro e pula para outros', preco:[400, 1200, 2800],  ic:'ic_raio',    hab:'raio' },
-  { id:'hab_meteoro', aba:3, nome:'Chuva de fogo', desc:'Três rochas em brasa numa área',     preco:[400, 1200, 2800],  ic:'ic_meteoro', hab:'meteoro' },
+  { id:'hab_raio',    aba:3, nome:'Corisco',       desc:'Cai num monstro e pula para outros', preco:[400, 1200, 2800],  ic:'ic_raio',    hab:'raio' },
+  { id:'hab_meteoro', aba:3, nome:'Foguetório',    desc:'Três rojões numa área',     preco:[400, 1200, 2800],  ic:'ic_meteoro', hab:'meteoro' },
   { id:'hab_escudo',  aba:3, nome:'Escudo',        desc:'Protege torres e o portão',          preco:[400, 1200, 2800],  ic:'ic_escudo',  hab:'escudo' },
-  { id:'hab_tempo',   aba:3, nome:'Ampulheta',     desc:'Congela tudo por 4 segundos',    preco:[400, 1200, 2800], ic:'ic_tempo',   hab:'tempo' },
-  { id:'hab_terremoto', aba:3, nome:'Terremoto', desc:'Chão treme e prende os monstros', preco:[400, 1200, 2800], ic:'ic_terremoto', hab:'terremoto' },
-  { id:'hab_vendaval',  aba:3, nome:'Vendaval',  desc:'Vento empurra os monstros para trás', preco:[400, 1200, 2800], ic:'ic_vendaval', hab:'vendaval' },
-  { id:'hab_bencao',    aba:3, nome:'Bênção da sorte', desc:'Monstros dão mais ouro por um tempo', preco:[400, 1200, 2800], ic:'ic_bencao', hab:'bencao' } ];
+  { id:'hab_tempo',   aba:3, nome:'Uirapuru',      desc:'Todos param por 4 segundos',    preco:[400, 1200, 2800], ic:'ic_tempo',   hab:'tempo' },
+  { id:'hab_terremoto', aba:3, nome:'Cobra Grande', desc:'Chão treme e prende os monstros', preco:[400, 1200, 2800], ic:'ic_terremoto', hab:'terremoto' },
+  { id:'hab_vendaval',  aba:3, nome:'Redemoinho', desc:'Vento empurra os monstros para trás', preco:[400, 1200, 2800], ic:'ic_vendaval', hab:'vendaval' },
+  { id:'hab_bencao',    aba:3, nome:'Fita do Bonfim', desc:'Monstros dão mais ouro por um tempo', preco:[400, 1200, 2800], ic:'ic_bencao', hab:'bencao' } ];
 const ABAS = ['Torres', 'Bônus', 'Vila', 'Poderes', 'Armas'];   // Armas: caminhos do arqueiro e armas do castelo
 // habilidades que o jogador já liberou na loja (a frente das habilidades lê esta lista)
 const HAB_LIBERADAS = [];
@@ -286,7 +286,7 @@ function faixaLoja(area, b) { const HH = 30, gap = SP.md, sg = SP.lg*2; let x = 
 const ABA_NOME = ['Torre', 'Bônus', 'Vila', 'Poder', 'Arma'];
 // resumo de uma linha para o cartão de oferta (a descrição inteira não cabe no celular pequeno)
 const CURTO = { gelo:'Deixa lentos', mira:'Acerta longe', alqui:'Fura armadura', druida:'Raízes prendem', lanca:'Fura a fila', bando:'Mais arqueiros', balista:'Fura vários', oleo:'Poça quente', ouro:'+20 de ouro', portao:'+20 de vida',
-  premio:'Ouro a cada onda', desconto:'Torres mais baratas', nivel3:'Mais um nível', obra:'Obra mais rápida', hab_raio:'Raio em cadeia', hab_meteoro:'Rochas em brasa', hab_escudo:'Protege torres', hab_tempo:'Congela 4 s' };
+  premio:'Ouro a cada onda', desconto:'Torres mais baratas', nivel3:'Mais um nível', obra:'Obra mais rápida', hab_raio:'Raio em cadeia', hab_meteoro:'Três rojões', hab_escudo:'Protege torres', hab_tempo:'Congela 4 s' };
 /* um tamanho só de letra para a fileira: o do texto mais comprido, para um cartão não sair com letra menor que o vizinho */
 function tetoFileira(textos, k, w) { if (!C) return 0; const t = Math.max(TIPO[k].size*(C.kf || C.k), 12.4*DPR/Math.hypot(ctx.getTransform().a, ctx.getTransform().b)); ctx.font = `${TIPO[k].weight || C.wf || 600} ${t}px ${FT}`;
   return Math.min(t, t*w/(Math.max(...textos.map(s => ctx.measureText(s).width)) + t*.07)); }

@@ -52,10 +52,11 @@ const TorreFx = (() => {
   function borrao(ctx, ang, frente, pinta, forca = 1) { for (const [k, a] of [[2.4, .16], [1.7, .28]]) { ctx.save(); ctx.globalAlpha *= a*forca; ctx.rotate(ang); ctx.translate(frente, 0); ctx.scale(k, .82); ctx.translate(-frente, 0); ctx.rotate(-ang); pinta(); ctx.restore(); } }
   // tiro em (x, y) indo no ângulo ang; atras(j) devolve onde ele estava há j passos (para o rastro)
   function voo(ctx, tipo, x, y, ang, p, atras) { C = ctx; atual = tipo; const R = RASTRO[tipo];
-    if (CAUDA[tipo]) { const [nome, L] = CAUDA[tipo]; ctx.save(); ctx.translate(x, y); ctx.rotate(ang); cauda(ctx, nome, Math.min(L, Math.hypot(x - (p.x0 ?? x), y - (p.y0 ?? y))*.9)); ctx.restore(); }
+    let pressa = 1;   // no alto do arco a bola quase para e vira: rastro e borrão encolhem, senão deitam de lado
+    if (CAUDA[tipo]) { const [nome, L] = CAUDA[tipo], [ax, ay] = atras(1); pressa = Math.max(.25, Math.min(1, Math.hypot(x - ax, y - ay)/.028/260)); ctx.save(); ctx.translate(x, y); ctx.rotate(ang); cauda(ctx, nome, Math.min(L, Math.hypot(x - (p.x0 ?? x), y - (p.y0 ?? y))*.9)*pressa); ctx.restore(); }
     if (R) for (let j = 4; j >= 1; j--) { const [px, py] = atras(j), q = j/5; img(j % 2 ? R[0] : R[1], px + Math.sin(j*4 + S.time*20)*2, py + R[3]*q*q*PEQUENO*.5, R[2]*(1 - q*.5)*PEQUENO*1.3, { a:1 - q, r:j*2 + S.time*4 }); }
     const figura = () => T[tipo].voo([0, 0], { n:p.n, via:p.via }, ang, S.time*1.5);
-    C.save(); C.translate(x, y); C.scale(PEQUENO, PEQUENO); borrao(C, ang, BORRAO[tipo][0], figura, BORRAO[tipo][1]); figura(); C.restore(); }
+    C.save(); C.translate(x, y); C.scale(PEQUENO, PEQUENO); borrao(C, ang, BORRAO[tipo][0], figura, BORRAO[tipo][1]*pressa*pressa); figura(); C.restore(); }
   // rajada do gaúcho: nasce na boca, cresce até o tamanho cheio e só então solta a cauda (nunca o jato inteiro de uma vez);
   // ao bater, a cauda corre atrás e apaga. Os três quadros do vento se revezam; a ponta do desenho fica à direita
   // o eixo da rajada é sempre a reta da boca até a ponta: a direção do tiro muda quando o monstro anda, e o desenho saía da boca e entortava
