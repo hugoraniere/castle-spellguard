@@ -43,7 +43,8 @@ const TorreArte = (() => {
   function figura(ctx, t, px, py, n, o = {}) { const im = peca(n); if (!im) return; const [ax, ay] = TORRES_DADOS.bonecos[n], g = ELEM[t.type], ex = g && n.startsWith(g + 'x'), s = tamanho(t)*(ex ? TORRES_DADOS.extraK[g] : 1);
     ctx.save(); ctx.translate(px, py); ctx.rotate(o.r || 0); ctx.scale((o.esp ?? (t.face || 1))*(o.sx ?? 1)*s, (o.sy ?? 1)*s); ctx.drawImage(im, -ax, -ay); ctx.restore(); }
   function boneco(ctx, t, px, py, j) { const fase = j*.06, [k, u] = pose(t, fase), costas = t.atk && at(t.atk.target.d)[1] < SPOTS[t.spot][1] - 40 ? 4 : 0, g = ELEM[t.type];
-    let n = BONECO[t.type] + (k + (k ? costas : 0)), sx = 1, sy = 1 + .015*Math.sin(S.time*4 + t.spot + j*2), ex = 0, dy = t.bob < -7 ? t.bob : 0;
+    const kp = k === 2 && t.type === 'mago' ? 1 : k;   // o atirador não ergue a arma antes do tiro: segue apontando (a pose erguida fica para a comemoração)
+    let n = BONECO[t.type] + (kp + (k ? costas : 0)), sx = 1, sy = 1 + .015*Math.sin(S.time*4 + t.spot + j*2), ex = 0, dy = t.bob < -7 ? t.bob : 0;
     if (k === 1) sy = .95; else if (k === 2) sy = 1; else if (k === 3) { const q = 1 - cl((u - .34)/.21); ex = -t.face*2.5*q*q; sy = 1 + .06*q; sx = 1 - .04*q; }
     const e = extra(t, j); if (e >= 0) n = g + 'x' + e;
     // nível novo: agacha, pula de braços abertos, pousa e sorri
