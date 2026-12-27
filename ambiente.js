@@ -15,7 +15,7 @@ const RAD = Math.PI/180, LONGE = 70, rnd = (a, b) => a + Math.random()*(b - a), 
 const PECAS = [], AGUA = []; let atlas = null, W = 1268, H = 712, PATH = [], SPOTS = [], T = 0;
 const vento = { base: .55, rajada: 0, alvo: 0, prox: rnd(6, 12) };   // rajada de vento sorteada de tempos em tempos
 const folhas = [], borbs = [], bandos = [], pousados = [], fumaca = [], brilhos = [], vaga = [];
-let CHAMINE = [1197.5, 250], BANDEIRA = [1247, 183, 21, 22];   // pixels do mapa: topo da chaminé; retângulo da bandeira (o mastro fica parado à esquerda)
+let CHAMINE = [1193, 247], BANDEIRA = [1210, 236, 24, 16];   // pixels do mapa: topo da chaminé; retângulo da bandeira (o mastro fica parado à esquerda)
 let FLORES = [[212,97],[505,82],[848,62],[968,82],[312,303],[674,402],[838,462],[945,628],[1195,472],[288,652],[247,637],[1083,648],[660,410]];   // flores pintadas no mapa: borboletas visitam
 let NINHOS = [[230,90],[160,90],[60,520],[100,560],[200,660],[1110,640],[1060,600],[800,300],[1080,300],[1180,560],[600,660]];   // grama perto das árvores: pássaros pousam
 const stat = { ms: 0, n: 0 };
