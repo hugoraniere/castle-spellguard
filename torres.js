@@ -23,7 +23,7 @@ const TorreArte = (() => {
     const poe = (dx, dy) => g.drawImage(f, d[1], d[2], d[3], d[4], o + dx, o + dy, d[3], d[4]);
     if (o) { for (let i = 0; i < 12; i++) poe(Math.cos(i*Math.PI/6)*o, Math.sin(i*Math.PI/6)*o); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#14304f'; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; }
     poe(0, 0); return PECAS[n] = c; }
-  const CONTORNO = new Set(['gelofx0', 'gelox6', 'gelox7']);   // azul claro sumindo na torre e nos escombros azuis: ganha contorno escuro
+  const CONTORNO = new Set(['gelox6', 'gelox7']);   // azul claro sumindo na torre e nos escombros azuis: ganha contorno escuro
   const ELEM = { fogo:'fogo', gelo:'gelo', alqui:'alquimia', druida:'druida' };   // quem tem poses extras, queda e escombros próprios
   const vaga = t => t.runa ? (t.runa === 'A' ? 3 : 4) : t.lvl;
   const nome = t => ARTE[t.type][vaga(t)];
@@ -38,30 +38,45 @@ const TorreArte = (() => {
   // parado: de vez em quando pisca, olha para o lado ou sorri
   function extra(t, j) { const g = ELEM[t.type]; if (!g || t.atk) return -1; const T = 4.2, q = S.time + t.spot*1.37 + j*.9, u = q % T, c = Math.floor(q/T);
     return u > .5 && u < .66 ? 1 : u > 2 && u < 3 ? (c % 2 ? 0 : g === 'fogo' ? 0 : 2) : -1; }
-  function pose(t, fase) { const u = t.atk ? t.atk.t - fase : -1; if (u < 0 || u >= .55) return [0, u]; return [u < .2 ? 1 : u < .34 ? 2 : 3, u]; }
+  function pose(t, fase) { const u = t.atk ? t.atk.t - fase : -1; if (u < 0 || u >= (t.type === 'gelo' ? .8 : .55)) return [0, u];   // o gaúcho segura o sopro enquanto a rajada vai
+    return [u < .2 ? 1 : u < (t.type === 'gelo' ? .3 : .34) ? 2 : 3, u]; }   // o gaúcho já está soprando quando a rajada sai (.32)
+  // o gaúcho não desvira logo depois do sopro: segue de costas enquanto o alvo de cima estiver vivo
+  function gaucho(t) { if (t.type !== 'gelo') return null; if (t.atk) { t.mirou = t.atk.target; t.mirouT = S.time; }
+    return t.mirou && alive(t.mirou) && S.time - t.mirouT < 1.2 && at(t.mirou.d)[1] < SPOTS[t.spot][1] - 40 ? 4 : 0; }
+  const deCostas = t => t.atk && at(t.atk.target.d)[1] < SPOTS[t.spot][1] - 40 ? 4 : 0;
   function sombra(ctx, px, py, rx) { for (const [k, a, dy] of [[1.15, .24, 1], [.78, .3, 0], [.45, .28, 0]]) { ctx.fillStyle = `rgba(20,14,30,${a})`; ctx.beginPath(); ctx.ellipse(px, py + dy - .4, rx*k, rx*k*.36, 0, 0, 7); ctx.fill(); } }
   // desenha a pose e (ou e extra x0..x7) com os pés em (px, py)
   function figura(ctx, t, px, py, n, o = {}) { const im = peca(n); if (!im) return; const [ax, ay] = TORRES_DADOS.bonecos[n], g = ELEM[t.type], ex = g && n.startsWith(g + 'x'), s = tamanho(t)*(ex ? TORRES_DADOS.extraK[g] : 1);
     ctx.save(); ctx.translate(px, py); ctx.rotate(o.r || 0); ctx.scale((o.esp ?? (t.face || 1))*(o.sx ?? 1)*s, (o.sy ?? 1)*s); ctx.drawImage(im, -ax, -ay); ctx.restore(); }
-  function boneco(ctx, t, px, py, j) { const fase = j*.06, [k, u] = pose(t, fase), costas = (geo(t).d.canhao ? t.atk && Math.sin(t.cang ?? .7) < -.38 : t.atk && at(t.atk.target.d)[1] < SPOTS[t.spot][1] - 40) ? 4 : 0, g = ELEM[t.type];   // o artilheiro fica de costas só quando o canhão aponta para o fundo
+  function boneco(ctx, t, px, py, j) { const fase = j*.06, [k, u] = pose(t, fase), mirando = gaucho(t), costas = mirando ?? (geo(t).d.canhao ? t.atk && Math.sin(t.cang ?? .7) < -.38 : t.atk && at(t.atk.target.d)[1] < SPOTS[t.spot][1] - 40) ? 4 : 0, g = ELEM[t.type];   // o artilheiro fica de costas só quando o canhão aponta para o fundo
     const kp = k === 2 && t.type === 'mago' ? 1 : k;   // o atirador não ergue a arma antes do tiro: segue apontando (a pose erguida fica para a comemoração)
-    let n = bon(t) + (kp + (k ? costas : 0)), sx = 1, sy = 1 + .015*Math.sin(S.time*4 + t.spot + j*2), ex = 0, dy = t.bob < -7 ? t.bob : 0;
+    let esp, n = bon(t) + (kp + (k || mirando ? costas : 0)), sx = 1, sy = 1 + .015*Math.sin(S.time*4 + t.spot + j*2), ex = 0, dy = t.bob < -7 ? t.bob : 0;
     if (k === 1) sy = .95; else if (k === 2) sy = 1; else if (k === 3) { const q = 1 - cl((u - .34)/.21); ex = -t.face*2.5*q*q; sy = 1 + .06*q; sx = 1 - .04*q; }
-    const e = extra(t, j); if (e >= 0) n = g + 'x' + e;
+    const e = mirando ? -1 : extra(t, j); if (e >= 0) n = g + 'x' + e;
+    let ey = 0;
+    if (bon(t) === 'mago') { const o = lado(t), [d, f] = DIRS[o], v = t.atk ? t.atk.t - TIRO : -1, q = v >= 0 && v < .23 ? 1 - v/.23 : 0;
+      n = (v >= 0 && v < CLARAO ? 'magof' : 'magom') + d; esp = f; ex = -Math.cos(o*OITAVO)*2.5*q*q; ey = -Math.sin(o*OITAVO)*1.5*q*q; }
     // nível novo: agacha, pula de braços abertos, pousa e sorri
     const d = t.festa && t.lvlT ? .9 - t.lvlT - j*.04 : -1;
-    if (d >= 0) { sx = sy = 1; if (d < .14) { n = g ? g + 'x3' : bon(t) + 0; sy = .9; sx = 1.07; } else if (d < .66) { const q = (d - .14)/.52; n = g ? g + 'x4' : bon(t) + 2; dy = -Math.sin(q*Math.PI)*26; }
+    if (d >= 0) { sx = sy = 1; esp = undefined; ex = ey = 0; if (d < .14) { n = g ? g + 'x3' : bon(t) + 0; sy = .9; sx = 1.07; } else if (d < .66) { const q = (d - .14)/.52; n = g ? g + 'x4' : bon(t) + 2; dy = -Math.sin(q*Math.PI)*26; }
       else if (d < .76) { n = bon(t) + 0; sy = .9; sx = 1.08; } else n = g ? g + 'x2' : bon(t) + 0; }
-    figura(ctx, t, px + ex, py + dy, n, { sx, sy }); }
+    figura(ctx, t, px + ex, py + dy + ey, n, { sx, sy, esp }); }
   function bonecos(ctx, t) { const L = lugares(t), alt = (peca(bon(t) + 0)?.height || 0)*tamanho(t), lado = t.type === 'lanca' ? -11 : 0;
     for (const [px, py] of L) sombra(ctx, px + lado, py, alt*.24);
     L.forEach(([px, py], j) => boneco(ctx, t, px + lado, py, j)); canhao(ctx, t); }
-  // canhão (caminho B do atirador): gira até o alvo trocando de desenho (5 direções; espelhadas dão 8), recua no tiro. Por oitavo de volta, a partir da direita, no sentido da tela: [desenho, espelho]
+  // canhão e bacamarteiro giram até o alvo trocando de desenho (5 direções; espelhadas dão 8). Por oitavo de volta, a partir da direita, no sentido da tela: [desenho, espelho]
   const DIRS = [[2, 1], [1, 1], [0, 1], [1, -1], [2, -1], [3, -1], [4, 1], [3, 1]], KC = .74, OITAVO = Math.PI/4;
-  // chamado a cada passo do jogo: vira o canhão para o alvo pelo caminho mais curto (meia volta em 0,26 s, antes de o tiro sair aos 0,32 s)
-  function gira(t, dt) { const g = geo(t); if (!g.d.canhao || !t.atk) return; const [cx, cy] = g.p(g.d.canhao), [mx, my] = at(t.atk.target.d), a = t.cang ?? .7;
+  const TIRO = .32, CLARAO = .12;   // quando o tiro sai (igual ao index.html) e quanto dura o desenho do disparo
+  // chamado a cada passo do jogo: vira para o alvo pelo caminho mais curto (meia volta em 0,26 s, antes de o tiro sair).
+  // O bacamarteiro continua acompanhando o último alvo entre um tiro e outro, enquanto ele estiver vivo e no alcance
+  function gira(t, dt) { const g = geo(t), boneco = bon(t) === 'mago'; if (!g.d.canhao && !boneco) return;
+    if (t.atk) t.alvo = t.atk.target; else if (!boneco || !t.alvo || !alive(t.alvo)) return;
+    const [cx, cy] = boneco ? SPOTS[t.spot] : g.p(g.d.canhao), [mx, my] = at(t.alvo.d), a = t.cang ?? .7;
+    if (!t.atk && Math.hypot(mx - cx, my - cy) > rangeOf(t)) return;
     let d = Math.atan2((my - cy)*1.4, mx - cx) - a; d = Math.atan2(Math.sin(d), Math.cos(d)); t.cang = a + Math.sign(d)*Math.min(Math.abs(d), 12*dt); }
   const oitavo = a => ((Math.round(a/OITAVO) % 8) + 8) % 8;
+  // o bacamarteiro não usa a pose de costas inteira (no tamanho do jogo vira uma bola): para o fundo, fica em três quartos
+  function lado(t) { const a = t.cang ?? .7, o = oitavo(a); return o !== 6 ? o : Math.cos(a) >= 0 ? 7 : 5; }
   function canhao(ctx, t) { const g = geo(t); if (!g.d.canhao) return; const k = oitavo(t.cang ?? .7), [n, f] = DIRS[k], im = peca('canhao' + n); if (!im) return;
     const [px, py] = g.p(g.d.canhao), [ax, ay] = TORRES_DADOS.bonecos['canhao' + n], s = KC*g.e, u = t.atk ? t.atk.t - .32 : -1, rec = u >= 0 && u < .25 ? 5*(1 - u/.25) : 0;
     ctx.save(); ctx.translate(px - Math.cos(k*OITAVO)*rec, py - Math.sin(k*OITAVO)*rec*.6); ctx.scale(f*s, s); ctx.drawImage(im, -ax, -ay); ctx.restore(); }
@@ -79,8 +94,14 @@ const TorreArte = (() => {
       const v = (S.time*1.5 + j*.37) % 1; uma(px + W*.28*Math.sin(v*5 + j), py - W*(.75 + v*1.15), W*.26*(1 - v*.6), 1, .3*Math.sin(v*6), 1 - v); }); }
   // de onde sai o tiro do defensor j (mão da frente)
   // caixa do telhado no mapa quando o canhão atira para o fundo: a bala passa por baixo dele e só aparece do outro lado
-  function teto(t) { const g = geo(t); if (!g.d.canhao || Math.sin(t.cang ?? .7) >= -.38) return null; const P = g.d.frente[0].map(g.p), X = P.map(q => q[0]), Y = P.map(q => q[1]); return [Math.min(...X), Math.min(...Y), Math.max(...X), g.p(g.d.canhao)[1] + 8]; }
-  function mao(t, j = 0) { if (geo(t).d.canhao) return boca(t); const L = lugares(t), [px, py] = L[j % L.length], im = peca(bon(t) + 0), s = tamanho(t); return [px + (t.face || 1)*(im?.width || 200)*s*.3, py - (im?.height || 300)*s*.5]; }
+  function teto(t) { const g = geo(t), boneco = bon(t) === 'mago' && g.d.frente.length > 1; if (!(g.d.canhao || boneco) || Math.sin(t.cang ?? .7) >= -.38) return null; const P = g.d.frente[0].map(g.p), X = P.map(q => q[0]), Y = P.map(q => q[1]); return [Math.min(...X), Math.min(...Y), Math.max(...X), boneco ? Math.max(...Y) : g.p(g.d.canhao)[1] + 8]; }
+  const BOCA_MIRA = [[168, 248], [265, 261], [265, 193], [258, 108], [183, 61]];   // boca do bacamarte em cada desenho de tiro (magof0..4), em pixels da peça
+  function mao(t, j = 0) { if (geo(t).d.canhao) return boca(t); const L = lugares(t), [px, py] = L[j % L.length], s = tamanho(t);
+    if (bon(t) === 'mago') { const [n, f] = DIRS[lado(t)], [ax, ay] = TORRES_DADOS.bonecos['magof' + n], [bx, by] = BOCA_MIRA[n]; return [px + f*(bx - ax)*s, py + (by - ay)*s]; }
+    const n = bon(t) + (3 + deCostas(t)), q = TORRES_DADOS.bocas?.[n];   // quem sopra: a boca da pose de sopro
+    if (q) { const [ax, ay] = TORRES_DADOS.bonecos[n]; return [px + (t.face || 1)*(q[0] - ax)*s, py + (q[1] - ay)*s]; }
+    const im = peca(bon(t) + 0);
+    return [px + (t.face || 1)*(im?.width || 200)*s*.3, py - (im?.height || 300)*s*.5]; }
   const piso = t => geo(t).p(geo(t).d.centro);
   return { ASSETS, BONECO, bon, gira, teto, ARTE, chave, peca, ELEM, ESC, vaga, geo, bonecos, figura, lugares, tamanho, frente, chamas, mao, piso };
 })();

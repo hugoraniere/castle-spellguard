@@ -19,7 +19,7 @@ const TorreFx = (() => {
     cima(m, u, t) { const R = 70 + m.n*14, k = cl(u*4); if (k < 1) img(2, m.x, m.y + 6, R*(1 + 1.1*ease(k))*(m.via === 2 ? 1.35 : 1), { ay:.95, a:1 - k*k*k });
       for (let j = 0; j < 3; j++) { const q = cl(u*1.5 - .1 - j*.12); if (q > 0 && q < 1) img(5, m.x + (j - 1)*R*(.45 + q*.4), m.y - 24 - q*60, R*(.4 + q*.55), { a:(1 - q)*.9, r:(j - 1)*q*.5 }); }
       for (let j = 0; j < (m.via === 2 ? 4 : 2); j++) { const q = cl(u*2 - j*.1); if (q > 0 && q < 1) img(6, m.x + (rnd(j + 5) - .5)*R*2*q, m.y - 40 - Math.sin(q*3.14)*(45 + j*16), 46, { a:1 - q*q, r:q*3 + j }); } } },
-  gelo: { dur:.45, alto:30, fica:1.6, voo(p, f, ang, u) { const n = f.via === 2 ? 3 : 1; for (let j = 0; j < n; j++) img(0, p[0] - Math.sin(ang)*(j - (n - 1)/2)*28, p[1] + Math.cos(ang)*(j - (n - 1)/2)*28, 54 + f.n*14 + (f.via === 2 ? 20 : 0), { r:ang }); },
+  gelo: { dur:.45, alto:30, fica:1.6,
     chao(m, u, t) { const R = 70 + m.n*14, some = 1 - cl((u - .72)/.28), k = fora(cl(u*5));
       img(3, m.x, m.y + 4, R*2.2*k*(m.via === 1 ? 1.35 : 1), { a:some*.95 });
       const L = m.via === 2 ? [[-.55, 8, .8], [.55, 10, .75], [0, 18, 1]] : [[-.62, 6, .55], [.6, 12, .6]];
@@ -43,15 +43,27 @@ const TorreFx = (() => {
   const via = t => t.runa === 'A' ? 1 : t.runa === 'B' ? 2 : 0;
   const nivel = t => t.runa ? 3 : t.lvl;
   const PEQUENO = .75;   // tamanho do projétil no mundo, a partir das medidas do desenho
-  const RASTRO = { fogo:[1, 6, 18, -22], gelo:[1, 6, 14, 26], alqui:[5, 6, 12, 60], druida:[1, 1, 13, 45] };   // peças, largura e queda
+  const RASTRO = { fogo:[1, 6, 18, -22], alqui:[5, 6, 12, 60], druida:[1, 1, 13, 45] };   // peças, largura e queda
   // tiro em (x, y) indo no ângulo ang; atras(j) devolve onde ele estava há j passos (para o rastro)
   function voo(ctx, tipo, x, y, ang, p, atras) { C = ctx; atual = tipo; const R = RASTRO[tipo];
     for (let j = 4; j >= 1; j--) { const [px, py] = atras(j), q = j/5; img(j % 2 ? R[0] : R[1], px + Math.sin(j*4 + S.time*20)*2, py + R[3]*q*q*PEQUENO*.5, R[2]*(1 - q*.5)*PEQUENO*1.3, { a:1 - q, r:j*2 + S.time*4 }); }
-    C.save(); C.translate(x, y); C.scale(PEQUENO, PEQUENO); if (tipo === 'gelo') { const k = p.via === 2 ? 1.1 : 1.5; C.scale(k, k); } T[tipo].voo([0, 0], { n:p.n, via:p.via }, ang, S.time*1.5); C.restore(); }
+    C.save(); C.translate(x, y); C.scale(PEQUENO, PEQUENO); T[tipo].voo([0, 0], { n:p.n, via:p.via }, ang, S.time*1.5); C.restore(); }
+  // rajada do gaúcho: nasce na boca, cresce até o tamanho cheio e só então solta a cauda (nunca o jato inteiro de uma vez);
+  // ao bater, a cauda corre atrás e apaga. Os três quadros do vento se revezam; a ponta do desenho fica à direita
+  function jato(ctx, s, x, y, ang, fica, alfa) { C = ctx; atual = 'gelo'; const g = TorreArte.peca('vento' + (Math.floor(S.time*14) % 3)); if (!g) return;
+    const ando = Math.hypot(x - s.ox, y - s.oy), cheio = (112 + s.n*16)*(s.via === 2 ? 1.2 : 1);
+    // a ponta de trás nunca passa da boca (ando px atrás da frente): senão a rajada cobre o rosto
+    const w = Math.max(18, Math.min(cheio, ando + 14))*fica, h = w/fica*g.height/g.width*(s.via === 1 ? 2.1 : 1.75);
+    C.save(); C.globalAlpha *= alfa; C.translate(x, y); C.rotate(ang); if (Math.cos(ang) < 0) C.scale(1, -1); C.drawImage(g, Math.max(14 - w, -ando), -h/2, w, h); C.restore(); }
+  function sopro(ctx, s) { const ang = Math.atan2(s.vy, s.vx), ando = Math.hypot(s.x - s.ox, s.y - s.oy); jato(ctx, s, s.x, s.y, ang, 1, 1);
+    for (let j = 1; j <= 3; j++) if (j*18 < ando) img(1, s.x - s.vx*j*18 + Math.sin(j*4 + S.time*20)*4, s.y - s.vy*j*18 + Math.cos(j*3 + S.time*16)*6, 13 - j*2, { a:1 - j/4, r:j*2 + S.time*5 }); }
+  // o resto da rajada depois de bater em (tx, ty)
+  const resto = (s) => ({ kind:'impacto', tipo:'rajada', s, x:s.tx, y:s.ty, t:0, dur:.32 });
   // impacto: f = { kind:'impacto', tipo, x, y, r, n, via, t, dur }
   function novo(tipo, x, y, r, n, v) { return { kind:'impacto', tipo, x, y, r, n, via:v, t:0, dur:tipo === 'druida' ? 1.1 : T[tipo].fica }; }
-  function pinta(ctx, f, camada) { C = ctx; atual = f.tipo; const k = Math.max(.55, f.r/(70 + f.n*14)); C.save(); C.translate(f.x, f.y); C.scale(k, k); T[f.tipo][camada]({ x:0, y:0, n:f.n, via:f.via }, f.t/f.dur, S.time); C.restore(); }
+  function pinta(ctx, f, camada) { if (f.tipo === 'rajada') { const k = f.t/f.dur, s = f.s; if (camada === 'cima') jato(ctx, s, f.x, f.y, Math.atan2(s.vy, s.vx), 1 - .6*k, 1 - k*k); return; }
+    C = ctx; atual = f.tipo; const k = Math.max(.55, f.r/(70 + f.n*14)); C.save(); C.translate(f.x, f.y); C.scale(k, k); T[f.tipo][camada]({ x:0, y:0, n:f.n, via:f.via }, f.t/f.dur, S.time); C.restore(); }
   const chao = ctx => { ctx.save(); ctx.setTransform(WT); for (const f of S.fx) if (f.kind === 'impacto' && f.t >= 0) pinta(ctx, f, 'chao'); ctx.restore(); };
   const cima = (ctx, f) => pinta(ctx, f, 'cima');
-  return { voo, novo, chao, cima, via, nivel };
+  return { voo, sopro, resto, novo, chao, cima, via, nivel };
 })();
