@@ -20,7 +20,7 @@ const DESAFIO_ARTE = { descanso:'pressa', contado:'pobre', pacto:'pobre', neblin
 const MROLA = { on:false, mov:false, x0:0, s0:0, xu:0, tu:0, v:0 };   // arrasto da tela de modos
 let MODOS_RECT = null, MODOS_MAX = 0;
 
-const fundoSrc = f => `assets/${/muralha|sala/.test(f) ? '' : 'modos/'}fundo_${f}.jpg`;
+const fundoSrc = () => 'assets/fundo_vila.jpg';   // todos os modos usam a vila (as artes antigas, com o mago, seguem em assets/ sem uso)
 // na abertura, só o que o saguão mostra (o fundo e a arte do modo da vez); logo depois, com tudo = true, o resto. Dos chefões, só o deste evento e o do próximo. Imagem que falhar não trava o jogo
 function carregarModos(tudo) { const m = modoAtual(), e = PROG.fds(), L = [];
   const quer = (k, src, ja) => { if (!IM[k] && (tudo || ja)) L.push(load(k, src).catch(() => {})); };

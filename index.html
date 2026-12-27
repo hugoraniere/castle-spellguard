@@ -49,7 +49,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script src="bichos.js?v=5"></script>
 <script src="mapas.js?v=23"></script>
 <script src="loja.js?v=5"></script>
-<script src="modos.js?v=5"></script>
+<script src="modos.js?v=6"></script>
 <script src="tour.js?v=6"></script>
 <script src="campanha.js?v=4"></script>
 <script src="caixas.js?v=7"></script>
@@ -336,7 +336,7 @@ function at(d) { d = Math.max(0, Math.min(TOTAL, d)); let i = 1; while (i < CUM.
 // ---- imagens ----
 const IM = {};
 const load = (k, src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => { IM[k] = i; res(); }; i.onerror = () => rej(src); i.src = src; });
-const ASSETS = { torre:'assets/torres/mtorre2.png', titulo:'assets/titulo.jpg', fundo_patio:'assets/fundo_patio.jpg', portao1:'assets/mapa/portao1.png', portao2:'assets/mapa/portao2.png', obst0:'assets/mapa/obst0.png', obst1:'assets/mapa/obst1.png', obst2:'assets/mapa/obst2.png', mapa:'assets/mapa.jpg?v=3', mapa_ext:'assets/mapa_ext.jpg?v=4', abertura:'assets/abertura.jpg', 
+const ASSETS = { torre:'assets/torres/mtorre2.png', titulo:'assets/titulo.jpg', fundo_patio:'assets/fundo_vila.jpg', portao1:'assets/mapa/portao1.png', portao2:'assets/mapa/portao2.png', obst0:'assets/mapa/obst0.png', obst1:'assets/mapa/obst1.png', obst2:'assets/mapa/obst2.png', mapa:'assets/mapa.jpg?v=3', mapa_ext:'assets/mapa_ext.jpg?v=4', abertura:'assets/fundo_vila.jpg', 
   bal_base:'assets/castelo/bal_base.png', bal_corpo:'assets/castelo/bal_corpo.png', lanca:'assets/castelo/lanca.png', oleo_caldeirao:'assets/castelo/oleo_caldeirao.png', oleo_cavalete:'assets/castelo/oleo_cavalete.png', oleo_fogo:'assets/castelo/oleo_fogo.png', ic_balista:'assets/castelo/ic_balista.png', ic_oleo:'assets/castelo/ic_oleo.png',
   ic_terremoto:'assets/hud/ic_terremoto.png', ic_vendaval:'assets/hud/ic_vendaval.png', ic_desconto:'assets/hud/ic_desconto.png', ic_reparo:'assets/hud/ic_reparo.png', ic_bencao:'assets/hud/ic_bencao.png', ic_mago:'assets/hud/ic_mago.png', ic_fogo:'assets/hud/ic_fogo.png', ic_gelo:'assets/hud/ic_gelo.png', ic_mira:'assets/hud/ic_mira.png', ic_mira_cartao:'assets/hud/ic_mira_cartao.png', ic_mira_arqueiro:'assets/hud/ic_mira_arqueiro.png', ic_obra:'assets/hud/ic_obra.png', ic_raio:'assets/hud/ic_raio.png', ic_meteoro:'assets/hud/ic_meteoro.png', ic_tempo:'assets/hud/ic_tempo.png', ic_escudo:'assets/hud/ic_escudo.png', pac0:'assets/loja/pac0.png', pac2:'assets/loja/pac2.png', pac3:'assets/loja/pac3.png', pac4:'assets/loja/pac4.png', pac5:'assets/loja/pac5.png', diamante:'assets/loja/diamante.png', presente:'assets/ui/ui_presente.png', obra1:'assets/obra/obra1.png', obra2:'assets/obra/obra2.png', obra3:'assets/obra/obra3.png', andaime:'assets/obra/andaime.png', ruina:'assets/torre/ruina.png', ic_alqui:'assets/hud/ic_alqui.png', ic_druida:'assets/hud/ic_druida.png', ic_bando:'assets/hud/ic_bando.png', ic_lanca:'assets/hud/ic_lanca.png', ic_chefe:'assets/hud/ic_chefe.png',
   
@@ -2371,49 +2371,7 @@ function drawFds(b) { const e = PROG.fds(), cerco = e.tipo === 'cerco', d = PROG
   else if (!e.aberto) { const q = btn3d(br, BT.cinza, null, { box:b }); dlabel('Abre sexta às 18h', R(q.x + SP.sm, q.y, q.w - 2*SP.sm, q.h), 24, { box:b, parent:true }); } }   /* evento acabado: sem botão (o painel já diz o que houve e quando volta) */
 // ---- saguão (menu principal) no estilo Brawl Stars: cena viva, trilha do mago, missões, desafio do dia e presentes ----
 // a lógica fica em progresso.js (PROG); aqui só o desenho e os toques
-// ponto da imagem de abertura (1280×720) na tela, com o mesmo enquadramento de drawCover
-/* fundo novo do saguão (?fundo=patio|muralha|sala): pintado no Gemini, com movimento leve no código */
-const FUNDOS = { patio:{ ponta:[787, 351], roda:[671, 627, 184, 40], cor:'255,226,150' }, muralha:{ fy:.64, ponta:[823, 226], lua:[973, 138, 64], tochas:[[868, 458], [894, 452], [920, 445], [944, 440], [826, 488]], cor:'150,215,255' }, pantano:{ ponta:[790, 350], roda:[671, 622, 225, 46], cor:'150,240,255' }, campanha:{ ponta:[790, 354], roda:[671, 622, 200, 40], cor:'150,240,255' },
-  cerco:{ ponta:[791, 354], roda:[671, 622, 200, 40], cor:'150,240,255', tochas:[[80, 392], [205, 434], [370, 456], [462, 506], [880, 506], [978, 456], [1150, 442], [1265, 394]] }, sala:{ ponta:[804, 316], roda:[671, 673, 214, 50], cor:'160,230,255', velas:[[64, 452], [366, 434], [400, 470], [1291, 180], [1257, 476]] } };
-function fundoVida(t, zoom) { const F = FUNDOS[FUNDO], P = (u, v) => coverPt(u, v, zoom); ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  const glow = (x, y, r, a, cor) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${cor},${a})`); g.addColorStop(1, `rgba(${cor},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
-  const [px, py, sc] = P(F.ponta[0], F.ponta[1]), pul = .55 + .25*Math.sin(t*3) + .12*Math.sin(t*7.3);
-  glow(px, py, 46*sc/.75, .55*pul, F.cor);
-  for (let i = 0; i < 9; i++) { const k = ((t*.35 + i/9) % 1), a = Math.sin(k*Math.PI), x = px + Math.sin(i*2.1 + t*1.3)*18*k + (i - 4)*3, y = py - k*90*sc/.75; glow(x, y, 5 + 3*a, .8*a, '255,255,255'); }
-  if (F.roda) { const [cx, cy, s2] = P(F.roda[0], F.roda[1]), rx = F.roda[2]*s2, ry = F.roda[3]*s2, a = .22 + .14*Math.sin(t*2.2);
-    ctx.save(); ctx.translate(cx, cy); ctx.scale(1, ry/rx); const g = ctx.createRadialGradient(0, 0, rx*.5, 0, 0, rx); g.addColorStop(0, `rgba(${F.cor},0)`); g.addColorStop(.8, `rgba(${F.cor},${a})`); g.addColorStop(1, `rgba(${F.cor},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 7); ctx.fill(); ctx.restore(); }
-  if (F.lua) { const [lx, ly, s3] = P(F.lua[0], F.lua[1]); glow(lx, ly, F.lua[2]*s3*1.6, .16 + .05*Math.sin(t*.8), '220,235,255'); }
-  (F.tochas || F.velas || []).forEach(([u, v], i) => { const [x, y, s4] = P(u, v), f = .5 + .3*Math.sin(t*9 + i*1.7) + .2*Math.sin(t*15.1 + i); glow(x, y - 4*s4, (F.velas ? 26 : 16)*s4/.75, .45*f, '255,190,90'); });
-  ctx.restore(); }
-function coverPt(u, v, zoom) { const im = IM[FUNDO_K] || IM.abertura, vw = UV[2] - UV[0], vh = UV[3] - UV[1], s = Math.max(vw/im.width, vh/im.height)*zoom;
-  return [(UV[0] + UV[2])/2 + (u - im.width/2)*s, (UV[1] + UV[3])/2 + (v - im.height/2)*s - coverDy(IM[FUNDO_K] ? FUNDO_K : 'abertura', im, s, vh), s]; }
-// céu do saguão: um dragão voa do castelo para a torre; o mago acerta um raio contínuo e ele some numa nuvem de faíscas
-const MENU_P = 6.5, MENU_TIRO = .58, MAGO_PONTA = [357, 291];   // ciclo em segundos; fração do ciclo em que o raio acerta; ponta do cajado (px da imagem)
-function menuVida(t, zoom) { const q = (t/MENU_P) % 1, [mx, my] = coverPt(MAGO_PONTA[0], MAGO_PONTA[1], zoom);
-  const voo = k => { const x0 = UV[2] + 80, x1 = UV[0] + (UV[2] - UV[0])*.47; return [x0 + (x1 - x0)*k, UV[1] + (UV[3] - UV[1])*.42 - 40*(1 - k) - 20*Math.sin(k*Math.PI) + 6*Math.sin(t*5)]; };   /* entra alto sobre a coluna de botões e desce até o tiro */
-  const kv = Math.min(1, q/MENU_TIRO), [dx, dy] = voo(kv), H = 96;
-  ctx.save(); ctx.globalCompositeOperation = 'lighter';   /* brilho no cajado, mais forte antes do tiro */
-  const pre = cl((q - (MENU_TIRO - .12))/.1), br = .5 + .3*Math.sin(t*4) + .6*pre, gl = ctx.createRadialGradient(mx, my, 0, mx, my, 30 + 20*pre);
-  gl.addColorStop(0, `rgba(170,230,255,${Math.min(1, .7*br)})`); gl.addColorStop(1, 'rgba(120,200,255,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(mx, my, 30 + 20*pre, 0, 7); ctx.fill(); ctx.restore();
-  if (q < MENU_TIRO + .02) { const im = IM['m_drag' + [0, 1, 3, 2, 3, 1][Math.floor(t*9) % 6]];   /* batida de asa em ordem: cima, meio, baixo, meio */ if (im) { const w = H*im.width/im.height; ctx.save(); ctx.translate(dx, dy); ctx.scale(-1, 1);   /* olha para a esquerda, para onde voa */
-      if (q > MENU_TIRO) ctx.globalAlpha = 1 - (q - MENU_TIRO)/.02; ctx.drawImage(im, -w/2, -H/2, w, H); ctx.restore(); } }
-  const kr = (q - (MENU_TIRO - .04))/.04;   /* raio: cresce do cajado até o dragão, fica um instante e some */
-  if (kr > 0 && kr < 2.2) { const k = Math.min(1, kr), [hx, hy] = [dx, dy], cx = (mx + hx)/2, cy = Math.min(my, hy) - 70,   /* termina no centro do dragão */ u0 = kr > 1.4 ? Math.min(1, (kr - 1.4)/.6) : 0;
-    const pt = u => [(1 - u)**2*mx + 2*(1 - u)*u*cx + u*u*hx, (1 - u)**2*my + 2*(1 - u)*u*cy + u*u*hy], path = () => { ctx.beginPath(); for (let i = 0; i <= 20; i++) { const u = u0 + (k - u0)*i/20, [x, y] = pt(u), j = i && i < 20 ? Math.sin(i*2.7 + t*40)*3 : 0; i ? ctx.lineTo(x, y + j) : ctx.moveTo(x, y); } };
-    ctx.save(); ctx.lineCap = ctx.lineJoin = 'round';
-    if (u0 < 1) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; path(); ctx.lineWidth = 40; ctx.strokeStyle = 'rgba(90,190,255,.35)'; ctx.stroke(); ctx.restore();   /* brilho como o do cometa pintado */
-      for (const [w, c] of [[18, '#1b1030'], [12, '#4fc3ff'], [5, '#ffffff']]) { path(); ctx.lineWidth = w; ctx.strokeStyle = c; ctx.stroke(); }
-      const [ex, ey] = pt(k), g = ctx.createRadialGradient(ex, ey, 0, ex, ey, 34); g.addColorStop(0, '#ffffff'); g.addColorStop(.35, 'rgba(160,225,255,.9)'); g.addColorStop(1, 'rgba(90,190,255,0)');   /* cabeça de luz */
-      ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ex, ey, 34, 0, 7); ctx.fill(); }
-    ctx.restore(); }
-  const f = (q - MENU_TIRO)/.14; if (f > 0 && f < 1) { const [hx, hy] = [dx, dy + 10], a = 1, enc = 1, nf = f < .55 ? 1 : 1 - (f - .55)/.45;   /* acerto: nuvem de fumaça cartoon e faíscas voando */
-    ctx.save(); ctx.globalAlpha = a; ctx.lineJoin = 'round';
-    for (let j = 0; j < 8; j++) { const an = j*Math.PI/4 + .3, d = 26 + 70*f, x = hx + Math.cos(an)*d, y = hy + Math.sin(an)*d*.8, r = 11 - 4*f;
-      ctx.beginPath(); for (let i = 0; i < 8; i++) { const aa = -Math.PI/2 + i*Math.PI/4, rr = i % 2 ? r*.45 : r; ctx.lineTo(x + Math.cos(aa)*rr, y + Math.sin(aa)*rr); } ctx.closePath();
-      ctx.fillStyle = j % 2 ? '#ffb51e' : '#ffe27a'; ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.stroke(); ctx.fill(); }
-    const nuvem = () => { ctx.beginPath(); for (const [ox, oy, r0] of [[-18, 6, 22], [16, 8, 20], [0, -10, 26], [-4, 14, 18]]) { const r = r0*(.7 + .35*Math.min(f, .5)*2)*enc, x = hx + ox*(1 + .5*f), y = hy + oy*(1 + .5*f);   /* cresce pouco: não encosta no logo */ if (r > 1) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 7); } } };
-    if (nf > .05) { ctx.save(); ctx.translate(hx, hy); ctx.scale(nf, nf); ctx.translate(-hx, -hy); nuvem(); ctx.lineWidth = 8; ctx.strokeStyle = '#1b1030'; ctx.stroke(); nuvem(); ctx.fillStyle = '#efeae2'; ctx.fill(); ctx.restore(); }   /* a nuvem inteira encolhe até sumir: sem transparência, sem anéis */   /* contorno só por fora: uma nuvem, não bolhas */
-    ctx.restore(); } }
+const FUNDOS = { patio:{}, muralha:{}, pantano:{}, campanha:{}, cerco:{}, sala:{} };   // uma arte só para todos os modos: a vila do sertão com o cangaceiro, sem brilho desenhado por cima
 // meta da próxima estrela (as estrelas saem de 4, 8 e 12 ondas)
 const temAfford = () => LOJA.filter(it => lojaLv(it.id) < it.preco.length && !faltaPartidas(it) && essencia() >= it.preco[lojaLv(it.id)]).length;   // itens que dá para comprar agora
 const jogarAgora = () => { emPartida() ? go('game') : jogarModo(); };
@@ -2470,7 +2428,6 @@ const raridadeProx = () => PROG.raridade(PROG.proximoPresente());
 function abrirPresente() { UI.pres = { p:null, t:0 }; go('presente'); }
 
 function drawSaguao(b) { const t = UI.t, zoom = 1.03 + .02*Math.sin(t*.35), Q = 92, gap = SP.md, AH = 86;
-  if (FUNDO && IM[FUNDO_K]) fundoVida(t, zoom); else menuVida(t, zoom);
   const v = ctx.createLinearGradient(0, UV[1], 0, UV[3]); v.addColorStop(0, 'rgba(14,10,30,.35)'); v.addColorStop(.22, 'rgba(14,10,30,0)'); v.addColorStop(.7, 'rgba(14,10,30,0)'); v.addColorStop(1, 'rgba(14,10,30,.5)');
   ctx.fillStyle = v; ctx.fillRect(UV[0], UV[1], UV[2] - UV[0], UV[3] - UV[1]);   /* sem o véu escuro: só sombra em cima e embaixo */
   UI.saguaoB = b; const pw = saldo(b, b.x, false, true); debugDiam(b, b.x, pw, false); cornerBtns();
