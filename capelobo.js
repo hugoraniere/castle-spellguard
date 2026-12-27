@@ -4,12 +4,12 @@
 window.Capelobo = (() => {
 const cl = (k, a = 0, b = 1) => Math.max(a, Math.min(b, k)), mix = (a, b, k) => a + (b - a)*k, sm = k => { k = cl(k); return k*k*(3 - 2*k); }, G = Math.PI/180, S = Math.sin, C = Math.cos;
 const onda = (t, ...p) => { if (t <= p[0][0]) return p[0][1]; for (let i = 1; i < p.length; i++) if (t <= p[i][0]) return mix(p[i - 1][1], p[i][1], sm((t - p[i - 1][0])/(p[i][0] - p[i - 1][0]))); return p[p.length - 1][1]; };   // curva por pontos (t, valor)
-const VIRA = .3, CAVA = 2.3, SOME = 1.95, SAI = 2.3, EXPOE = [.35, 1.9], FURA = 16;   // segundos: virar para cavar, cavar, quando já sumiu, sair; barriga à mostra; quanto à frente fica o buraco
+const VIRA = .3, CAVA = 2.3, SOME = 1.95, SAI = 2.3, EXPOE = [.35, 1.9], FURA = 12;   // segundos: virar para cavar, cavar, quando já sumiu, sair; barriga à mostra; quanto à frente fica o buraco
 const FUNDO = [200, 280], RAPIDO = 1.8, CHANCE = .5, DOBRO = 2;                          // quanto anda por baixo, quantas vezes mais rápido, chance de cavar (o primeiro da partida sempre cava), dano na barriga
 const VOLTA = 23, RASTRO = 1.35, SECA = .95;                                           // quanto anda numa volta do passo; quanto o rastro dura inteiro e em quanto tempo some
 let J = null, D = null, IM = {}, FX = {}, solo = null, pronto = false, tela = null;
 async function load(dir, jogo) { J = jogo; const img = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(src); i.src = src; }), fx = dir.replace('capelobo/', 'fx/');
-  const [d, anda, atos, terra, chao, poeira, ...tufos] = await Promise.all([fetch(dir + 'capelobo.json?v=1').then(r => r.json()), ...['anda', 'atos', 'terra', 'solo'].map(n => img(`${dir}${n}.webp?v=1`)), img(fx + 'hab2/poeira.webp'), ...[0, 2, 4].map(i => img(`${fx}tufo${i}.png?v=3`))]);
+  const [d, anda, atos, terra, chao, poeira, ...tufos] = await Promise.all([fetch(dir + 'capelobo.json?v=3').then(r => r.json()), ...['anda', 'atos', 'terra', 'solo'].map(n => img(`${dir}${n}.webp?v=3`)), img(fx + 'hab2/poeira.webp'), ...[0, 2, 4].map(i => img(`${fx}tufo${i}.png?v=3`))]);
   D = d; IM = { anda, atos }; const inteira = im => [im, 0, 0, im.width, im.height]; for (const n in d.terra) FX[n] = [terra, ...d.terra[n]]; Object.assign(FX, { poeira:inteira(poeira), tufo0:inteira(tufos[0]), tufo2:inteira(tufos[1]), tufo4:inteira(tufos[2]) }); solo = chao; pronto = true; }
 
 // ---- regras ----
@@ -21,17 +21,18 @@ const cai = () => false, pega = () => null, aneis = () => {};
 // em que ponto da estrada este vai cavar: longe da entrada e do portão, com espaço para sair e ser atingido
 function sorteia(tr, S) { const n = Math.min(260, J.TOTAL*.12); if (S.cavou && Math.random() >= CHANCE) return 1e9; S.cavou = true; const L = mix(...FUNDO, Math.random()), a = Math.max(tr.d + 30, n), b = J.TOTAL - L - 420; tr.fundoL = L; return b > a ? mix(a, b, Math.random()*.8) : 1e9; }
 const PX = 4, trecho = (a, b) => { const P = []; for (let d = a; d <= b + PX; d += PX) { const [x, y] = J.at(d), [x0, y0] = J.at(d - 4), [x1, y1] = J.at(d + 4), h = Math.hypot(x1 - x0, y1 - y0) || 1; P.push([d, x, y, -(y1 - y0)/h, (x1 - x0)/h*.7]); } return P; };   // a estrada por onde o rastro passa: ponto e lado, medidos uma vez só
+const ESPERA = 90, plano = d => { const [x0, y0] = J.at(d), [x1, y1] = J.at(d + FURA); return Math.abs(y1 - y0) <= .45*Math.abs(x1 - x0); };   // cava onde a estrada segue de lado: o buraco fica bem na frente dele e o corpo não precisa recuar nem andar de banda (espera até 90 pontos por um trecho assim)
 const lado = tr => C(tr.ang) < 0 ? -1 : 1, vira = (tr, a, dt) => { tr.ang += Math.atan2(S(a - tr.ang), C(a - tr.ang))*Math.min(1, dt*9); };
 const boca = t => onda(t, [.55, 0], [.95, 1]), fecha = t => 1 - onda(t, [.4, 0], [1, 1]), pulo = t => t > .05 && t < .5 ? 95*S(Math.PI*(t - .05)/.45)*75/480 : 0;   // tamanho do buraco cavando e saindo; altura do pulo de saída
-// onde o corpo está enquanto cava: chega por trás do buraco e entra de cabeça
-const noBuraco = tr => { const [x, y] = J.at(tr.d), [bx, by] = J.at(tr.d + FURA), t = tr.ct, q = onda(t, [.25, 0], [.75, 1]); return [mix(x, bx - tr.mir*onda(t, [.55, 24], [.95, 7], [1.6, 20]), q), mix(y, by, q)]; };
+// o buraco abre logo à frente dos pés e ele cava parado: o corpo não anda nem desliza enquanto cava (Hugo, 27/12: "ele deveria ficar parado cavando")
+const furo = tr => { const [x, y] = J.at(tr.d); return [x + (tr.mir || 1)*FURA, y]; };
 // um passo do relógio; devolve true quando o monstro está numa ação daqui (o jogo não mexe nele)
 function passo(tr, dt, S) { if (!tem(tr.kind)) return false; const s = tr.state;
   if (tr.ras) { tr.ras.t += dt; if (tr.ras.fim && tr.ras.t - tr.ras.fim > 1) tr.ras = null; }
   if (s === 'walk') { if (S.mode === 'lost') return false; if (tr.cavaD == null) tr.cavaD = sorteia(tr, S); if (tr.d < tr.cavaD) return false;
-    if (tr.d > tr.cavaD + 40) { tr.cavaD = 1e9; return false; } tr.cavaD = 1e9; tr.state = 'cava'; tr.ct = -VIRA; tr.mir = lado(tr); return true; }
-  if (s === 'cava') { const a = tr.ct; tr.ct += dt*J.velK(tr); vira(tr, (tr.mir > 0 ? 44 : 136)*G, dt); tr.fora = noBuraco(tr); tr.buraco = [...J.at(tr.d + FURA), boca(tr.ct), 0]; if (a < .34 && tr.ct >= .34) J.SFX.play('construir'); if (tr.ct >= SOME) Object.assign(tr, LIMPA, { state:'tampa' }); return true; }
-  if (s === 'tampa') { if (S.parado > 0) return true; tr.ct += dt; if (tr.ct >= CAVA) { tr.fora = tr.buraco = null; tr.d += FURA; tr.state = 'terra'; tr.ct = 0; tr.ras = { de:tr.d, ate:tr.d + tr.fundoL, v:tr.speed*RAPIDO, t:0, fim:0, P:trecho(tr.d, tr.d + tr.fundoL) }; } return true; }
+    if (tr.d > tr.cavaD + ESPERA + 40) { tr.cavaD = 1e9; return false; } if (tr.d < tr.cavaD + ESPERA && !plano(tr.d)) return false; tr.cavaD = 1e9; tr.state = 'cava'; tr.ct = -VIRA; tr.mir = lado(tr); return true; }
+  if (s === 'cava') { const a = tr.ct; tr.ct += dt*J.velK(tr); vira(tr, (tr.mir > 0 ? 44 : 136)*G, dt); tr.buraco = [...furo(tr), boca(tr.ct), 0]; if (a < .34 && tr.ct >= .34) J.SFX.play('construir'); if (tr.ct >= SOME) Object.assign(tr, LIMPA, { state:'tampa' }); return true; }
+  if (s === 'tampa') { if (S.parado > 0) return true; tr.ct += dt; if (tr.ct >= CAVA) { tr.buraco = null; tr.d += FURA; tr.state = 'terra'; tr.ct = 0; tr.ras = { de:tr.d, ate:tr.d + tr.fundoL, v:tr.speed*RAPIDO, t:0, fim:0, P:trecho(tr.d, tr.d + tr.fundoL) }; } return true; }
   if (s === 'terra') { if (S.parado > 0) { tr.ras.t -= dt; return true; } tr.ct += dt; tr.d = Math.min(tr.ras.ate, tr.d + tr.ras.v*dt); if (tr.d >= tr.ras.ate) { const [x0] = J.at(tr.d), [x1] = J.at(tr.d + 20); tr.state = 'sai'; tr.ct = 0; tr.ras.fim = tr.ras.t; tr.mir = x1 < x0 - 2 ? -1 : 1; tr.ang = (tr.mir > 0 ? 40 : 140)*G; J.SFX.play('golpe_morte'); } return true; }
   if (s === 'sai') { tr.ct += dt; tr.buraco = [...J.at(tr.d), fecha(tr.ct), pulo(tr.ct)]; if (tr.ct >= SAI) { tr.buraco = null; tr.state = 'walk'; tr.t = 0; } return true; }
   return false; }
@@ -55,7 +56,7 @@ function vista(tr) { const [b, m] = angDe(tr); let v = VE.get(tr); if (!v) VE.se
 function draw(g, WT, o) { if (!pronto) return; g.save(); g.setTransform(WT); g.globalAlpha = o.alpha ?? 1; g.imageSmoothingQuality = 'high'; corpo(g, o, o.ref); g.restore(); }
 function corpo(g, o, tr) { const { x, y } = o; if (!tr) { sombra(g, x, y, 17); quadro(g, 'atos', 'retrato', x, y, 1); return; } const s = tr.state, t = tr.ct, m = tr.mir || 1;
   if (s === 'die') return morre(g, tr, x, y);
-  if (s === 'cava' && t >= 0 || s === 'tampa') { const [bx, by] = J.at(tr.d + FURA), k = onda(t, [.3, 0], [.95, 1]), kb = boca(t), fe = onda(t, [1.95, 0], [2.25, 1]);
+  if (s === 'cava' && t >= 0 || s === 'tampa') { const [bx, by] = furo(tr), k = onda(t, [.3, 0], [.95, 1]), kb = boca(t), fe = onda(t, [1.95, 0], [2.25, 1]);
     sombra(g, x, y, 17, 0, 1 - onda(t, [.8, 0], [1.4, 1])); if (t < .95) fx(g, 'rastro', bx, by + 1, 46*k, k, .8); if (kb > .02 && fe < 1) fx(g, 'buraco', bx, by - 1, 76*kb, kb*1.6, .92); torroes(g, t, .34, 1.85, .11, bx - 2*m, by - 4, -m, 1.15, 1.25, 200);
     if (t < SOME) ato(g, 'cava', t, 20, x, y, m, o.flash); if (kb > .02 && fe < 1) fx(g, 'borda', bx, by - 1, 76*kb, kb*1.6, .92); torroes(g, t, .34, 1.85, .1, bx + 12*m, by - 1, -m, .9, 1.25, 0);
     if (fe > .12) fx(g, 'monte0', bx, by + 6, 60*(.45 + .55*fe), 1, .95*fe*(1 + .16*S(Math.PI*Math.min(1, (t - 1.95)/.4))), .8); return; }
