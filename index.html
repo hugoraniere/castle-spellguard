@@ -42,7 +42,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script src="estados.js?v=1"></script>
 <script src="chefoes.js?v=36"></script>
 <script src="fogo.js?v=1"></script>
-<script src="ambiente.js?v=6"></script>
+<script src="ambiente.js?v=7"></script>
 <script src="som.js?v=6"></script>
 <script src="progresso.js?v=18"></script>
 <script src="pantano.js?v=9"></script>
@@ -57,6 +57,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script src="torres.js?v=23"></script>
 <script src="torres_obra.js?v=7"></script>
 <script src="torres_fx.js?v=13"></script>
+<script src="vida.js?v=1"></script>
 <script src="fim.js?v=1"></script>
 <script src="logo.js?v=2"></script>
 <script src="sertao.js?v=10"></script>
@@ -1165,7 +1166,7 @@ function drawTorreCorpo(t) {
     if (t.cai != null) { const g = TorreArte.geo(t); Fogo.desaba(ctx, WT, t.cai, x, y, torreEstrago(g, 2), g.ox, g.oy, g.e, () => drawRuina(t, true)); TorreObra.jogado(ctx, t, t.cai, t.cai/Fogo.CAI); } else { drawRuina(t); TorreObra.tonto(ctx, t, (S.time + t.spot) % 6 < 3); } return; }
   if (t.obra > 0 && !TorreObra.emPe(t)) { if (t.ruina) { if (TorreObra.temRuina(t)) TorreObra.ruina(ctx, t); else drawRuina(t); } drawObra(t); return; }   // obra: só o estágio desenhado, ainda sem o defensor
   // torre, defensor no centro do piso com a sombra e a borda da frente por cima dele
-  ctx.save(); ctx.setTransform(WT); const im = towerImg(t); TorreArte.bonecos(ctx, t); TorreArte.frente(ctx, t, im); if (t.type === 'fogo') TorreArte.chamas(ctx, t); ctx.restore();
+  ctx.save(); ctx.setTransform(WT); const im = towerImg(t); TorreArte.bonecos(ctx, t); TorreArte.frente(ctx, t, im); if (t.type === 'fogo') TorreArte.chamas(ctx, t); VidaTorre.desenha(ctx, t); ctx.restore();
   if (LK.maquina) { const [mx, my] = maquinaPos(t), b = IM.arco_gigante, bw = 56 + 3*t.lvl, bh = bw*b.height/b.width, a = t.ang ?? Math.PI*.85, flip = Math.cos(a) > 0, rc = 7*Math.sin(Math.PI*cl((t.recuo || 0)/.3));
     ctx.save(); ctx.setTransform(WT); ctx.translate(mx, my); ctx.rotate(flip ? a : a - Math.PI); if (flip) ctx.scale(-1, 1); ctx.drawImage(b, -bw/2 + rc, -bh/2, bw, bh); ctx.restore(); }   /* a arte aponta para a esquerda */
   // brilho do cristal (a besta não brilha)

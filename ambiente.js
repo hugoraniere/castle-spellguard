@@ -199,6 +199,6 @@ function ave(ctx, x, y, fase, cor, k, dir) { const b = .15 + .85*(.5 + .5*Math.s
   asa(0, cor);   // asa da frente
   ctx.restore(); }
 
-const api = { load, init, update, draw, toque, revoada, noite: 0, on: true, stat, _: { bando, PECAS, folhas, borbs, bandos, pousados, fumaca, vento, longeDaEstrada } };
+const api = { load, init, update, draw, toque, revoada, passaro, ave, noite: 0, on: true, stat, _: { bando, PECAS, folhas, borbs, bandos, pousados, fumaca, vento, longeDaEstrada } };
 return api;
 })();
