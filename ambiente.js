@@ -142,8 +142,8 @@ function draw(ctx, WT, VR) { const t0 = performance.now(); if (!atlas || !api.on
     if (p.kind === 'arvore') ctx.rotate(a); else ctx.transform(1, 0, Math.tan(a)*1.2, 1 - Math.abs(a)*.6, 0, 0);   // moita: o topo desliza, a base fica
     ctx.drawImage(atlas, p.ax, p.ay, p.w, p.h, p.x - p.px, p.y - p.py, p.w, p.h); ctx.restore(); }
   // bandeira do castelo: colunas de 1 px sobem e descem numa onda que cresce longe do mastro
-  if (mapaIm && visivel(BANDEIRA[0], BANDEIRA[1], BANDEIRA[0] + BANDEIRA[2], BANDEIRA[1] + BANDEIRA[3])) { const [bx, by, bw, bh] = BANDEIRA;
-    for (let i = 0; i < bw; i++) { const dy = Math.sin(i*.42 - T*(6 + 3*forca))*(.25 + .75*i/bw)*2.8*(.6 + .4*forca); ctx.drawImage(mapaIm, bx + i, by, 1, bh, bx + i, by + dy, 1.05, bh); } }
+  if (mapaIm && visivel(BANDEIRA[0], BANDEIRA[1], BANDEIRA[0] + BANDEIRA[2], BANDEIRA[1] + BANDEIRA[3])) { const [bx, by, bw, bh] = BANDEIRA, k = mapaIm.width/W;   // o mapa pode ter mais pixels que unidades do mundo
+    for (let i = 0; i < bw; i++) { const dy = Math.sin(i*.42 - T*(6 + 3*forca))*(.25 + .75*i/bw)*2.8*(.6 + .4*forca); ctx.drawImage(mapaIm, (bx + i)*k, by*k, k, bh*k, bx + i, by + dy, 1.05, bh); } }
   // fumaça
   if (nuvem) for (const f of fumaca) { const k = f.t/f.vida, s = f.s*(.22 + .4*k); ctx.globalAlpha = .8*Math.min(1, f.t*6)*(k > .45 ? Math.max(0, 1 - (k - .45)/.55) : 1); ctx.drawImage(nuvem, f.x - 20*s, f.y - 15*s, 40*s, 30*s); }   // nasce do tamanho da boca da chaminé, cresce subindo e some pela transparência ainda sobre o castelo
   ctx.globalAlpha = 1;

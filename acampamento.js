@@ -35,7 +35,7 @@ const Acampamento = (() => {
     else if (S.sel === t.spot) { ctx.save(); ctx.setTransform(WT); for (let i = 0; i <= t.lvl; i++) star(x - (t.lvl*7) + i*14, y + 8, 6); ctx.restore(); }
     lvlFlash(t); }
   function liga() {
-    for (const n of [2, 3]) { ASSETS['ac_mapa' + n] = DIR + 'mapa' + n + '.jpg'; ASSETS['ac_ext' + n] = DIR + 'mapa_ext' + n + '.jpg'; }
+    for (const n of [2, 3]) { ASSETS['ac_mapa' + n] = DIR + 'mapa' + n + '.jpg?v=2x'; ASSETS['ac_ext' + n] = DIR + 'mapa_ext' + n + '.jpg'; }
     for (const n of [1, 2, 3]) { for (const e of [1, 2, 'f']) ASSETS[`ac_porta${n}_${e}`] = `${DIR}porta${n}_${e}.png`; for (const e of [0, 1, 2]) ASSETS[`ac_escudo${n}_${e}`] = `${DIR}escudo${n}_${e}.png`; }
     for (const i of [0, 1, 2]) ASSETS['ac_guarda' + i] = DIR + 'guarda' + i + '.png';
     for (const n of ['india0', 'india1', 'indio', 'pote']) ASSETS['ac_' + n] = DIR + 'def_' + n + '.png';

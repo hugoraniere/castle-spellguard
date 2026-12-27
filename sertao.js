@@ -266,7 +266,7 @@ function ligaVento() { ASSETS.s_vento = DIR + 'vento.png';
 function liga() {
   ligaVento();
   const zera = reset; reset = (...a) => { zera(...a); aplica(1); };   // toda partida começa na cerca
-  for (const n of [1, 2]) ASSETS['s_mapa' + n] = DIR + 'mapa' + n + '.jpg';
+  for (const n of [1, 2]) ASSETS['s_mapa' + n] = DIR + 'mapa' + n + '.jpg?v=2x';
   for (const n of [2, 3]) ASSETS['ic_def' + n] = DIR + 'ic_def' + n + '.png';
   POCA.splice(0, 2, 945, 440);   // o óleo cai na frente do portão da vila
   GATE_AT.splice(0, 2, 962, 428); GATE_BOX.splice(0, 4, 938, 310, 48, 150); ARQUEIROS.splice(0, 2, [1046, 262], [1150, 420]);   // as flechas que defendem o portão saem de dentro da vila

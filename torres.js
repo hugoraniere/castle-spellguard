@@ -49,7 +49,7 @@ const TorreArte = (() => {
   // O defensor aparece 5 a 6 vezes menor que o desenho. Reduzido de uma vez só, serrilha e apaga o rosto:
   // aqui a redução é feita pela metade, passo a passo, até o tamanho da tela, e guardada.
   const MENORES = new Map(); let escalaMenores = 0;
-  function menor(n, im, s) { if (SC !== escalaMenores) { MENORES.clear(); escalaMenores = SC; } const w = Math.round(im.width*s*SC); if (w < 1 || w*1.5 > im.width) return im; const k = n + ':' + w; let c = MENORES.get(k); if (c) return c;
+  function menor(n, im, s) { const sc = Cam.nitida(); if (sc !== escalaMenores) { MENORES.clear(); escalaMenores = sc; } const w = Math.round(im.width*s*sc); if (w < 1 || w*1.5 > im.width) return im; const k = n + ':' + w; let c = MENORES.get(k); if (c) return c;
     const h = Math.max(1, Math.round(im.height*w/im.width)), passo = (de, lw, lh) => { const q = document.createElement('canvas'); q.width = lw; q.height = lh; const g = q.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(de, 0, 0, lw, lh); return q; };
     for (c = im; c.width > 2*w;) c = passo(c, Math.ceil(c.width/2), Math.ceil(c.height/2));
     c = passo(c, w, h); nitidez(c, .7); MENORES.set(k, c); return c; }

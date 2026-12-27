@@ -26,7 +26,7 @@ const MAPAS = {
     // a regra "Enxame" (desafio, fase e torneio) aqui é de sapos e cabeças-de-cuia; b = contagem do campo
     enxame:{ regra:'Só sapos e cabeças-de-cuia, e o dobro deles', nomeFase:'Ninho de sapos', mon:'sapo',
       onda:(i, b) => ({ nt:0, ns:0, ng:0, nc:0, nd:0, nsa:0, nj:0, nz:0, nsp:3 + 2*i + Math.round(b.ns*.6), ncu:i >= 1 ? 1 + Math.floor(i/2) : 0 }) },
-    geo: () => Pantano.MAPA, img:{ mapa:'assets/pantano/mapa.jpg?v=12', mapa_ext:'assets/pantano/mapa_ext.jpg?v=3', lado_esq:'assets/pantano/lado_esq.jpg?v=4' },
+    geo: () => Pantano.MAPA, img:{ mapa:'assets/pantano/mapa.jpg?v=13x', mapa_ext:'assets/pantano/mapa_ext.jpg?v=3', lado_esq:'assets/pantano/lado_esq.jpg?v=4' },
     ladoEsqW:500, ladoRua:[[-520,301.7],[-491,313.7],[-471,326.2],[-451,344.9],[-431,362.7],[-411,375.9],[-391,381.9],[-371,385.8],[-351,389.3],[-331,390.4],[-311,392.0],[-291,396.2],[-271,405.3],[-251,418.5],[-231,438.4],[-211,462.4],[-191,485.0],[-171,508.8],[-151,530.1],[-131,543.1],[-111,550.6],[-91,556.1],[-71,561.7],[-51,564.4],[-40,568]],   /* largura da arte lado_esq (x -500 a 0) e o meio do caminho pintado nela: a estrada de inverno continua por ele */
     amb:{ dir:'assets/pantano/amb/', CHAMINE:[1212, 320], BANDEIRA:[-200, -200, 1, 1],   // a fumaça sai da fogueira do acampamento
       FLORES:[[365,79],[208,87],[222,96],[302,303],[985,82]],
@@ -34,7 +34,7 @@ const MAPAS = {
 // a vila do sertão (sertao.js): muralha com portão, 13 plataformas e 3 moradores e o óleo no muro. Aberta desde o começo, para testar (Hugo, 26/12)
 MAPAS.sertao = { id:'sertao', nome:'Sertão', mini:'assets/sertao/mini.jpg?v=1', libera:null, sertao:true, semTempo:true, chamada:'Defenda a vila!', habSpot:1, MAPX_Y:-771, SAFE_Y:706, encostaDir:false,
   inimigos:'Os monstros estão chegando na vila!', estreias:{}, onda:null, geo:() => Sertao.MAPA,
-  img:{ mapa:'assets/sertao/mapa.jpg?v=1', mapa_ext:'assets/sertao/mapa_ext.jpg?v=1', estrada_inv:'assets/sertao/estrada_inverno.png?v=1' },
+  img:{ mapa:'assets/sertao/mapa.jpg?v=2x', mapa_ext:'assets/sertao/mapa_ext.jpg?v=1', estrada_inv:'assets/sertao/estrada_inverno.png?v=1' },
   amb:{ dir:'assets/sertao/', CHAMINE:[-200, -200], BANDEIRA:[-200, -200, 1, 1], FLORES:[[120,160],[620,60],[560,660],[760,300]], NINHOS:[[250,60],[620,160],[760,680],[240,680],[860,600]] } };
 const MAPA_ORDEM = Object.keys(MAPAS);
 // mapas abertos neste aparelho (lê o save direto: roda antes do SAVE do index existir)
